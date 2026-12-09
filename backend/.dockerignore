@@ -1,0 +1,10 @@
+# Só o necessário para o build entra no contexto (nada de segredos, IDE ou artefatos locais).
+target/
+.idea/
+*.iml
+.env
+.env.*
+carga/
+docs/
+HELP.md
+*.log

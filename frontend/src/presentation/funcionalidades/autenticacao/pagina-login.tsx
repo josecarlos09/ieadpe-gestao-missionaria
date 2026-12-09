@@ -29,7 +29,9 @@ import { CampoTexto, GrupoCampo } from '@/presentation/componentes/ui/campos'
 import { useCasosDeUso } from '@/presentation/contexto/casos-de-uso'
 import { CHAVE_SESSAO_ENCERRADA } from '@/application/portas/armazenamento-sessao'
 import { useSessao } from '@/presentation/contexto/sessao'
-import { administrativo } from '@/domain/permissoes'
+import type { PerfilUsuario } from '@/domain/entidades/enumeracoes'
+import { administrativo, podeExecutar } from '@/domain/permissoes'
+import { ITENS_MENU } from '@/presentation/componentes/layout/itens-menu'
 import { aplicarErrosNoFormulario } from '@/presentation/lib/erros'
 
 const esquemaLogin = z.object({
@@ -263,11 +265,15 @@ export function PaginaLogin() {
   )
 }
 
-/** Para onde ir depois de entrar: a página pedida, se houver; senão o Início (ou Meus dados, para o agente). */
-function destinoDe(
-  perfil: Parameters<typeof administrativo>[0],
-  pedido: string | undefined,
-): string {
-  if (pedido && pedido !== '/') return pedido
-  return administrativo(perfil) ? '/' : '/meus-dados'
+/**
+ * Para onde ir depois de entrar: a página pedida, se o perfil puder abri-la; senão o Início (ou Meus dados, para o
+ * agente). A página pedida pode ter ficado de outra pessoa que saiu nesta mesma aba.
+ */
+function destinoDe(perfil: PerfilUsuario, pedido: string | undefined): string {
+  const inicio = administrativo(perfil) ? '/' : '/meus-dados'
+  if (!pedido || pedido === '/') return inicio
+  const area = ITENS_MENU.filter(
+    (item) => item.caminho !== '/' && pedido.startsWith(item.caminho),
+  ).sort((a, b) => b.caminho.length - a.caminho.length)[0]
+  return area?.acao && !podeExecutar(perfil, area.acao) ? inicio : pedido
 }

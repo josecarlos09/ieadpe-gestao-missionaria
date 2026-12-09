@@ -1,0 +1,13 @@
+# Caddy (docker-compose.https.yml): HTTPS automático com Let's Encrypt (emissão e renovação sozinhas),
+# redirecionamento HTTP -> HTTPS automático e cabeçalhos de segurança. DOMINIO vem do .env.
+{$DOMINIO} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	# O nginx do front só aceita X-Forwarded-For/Proto deste container (IP fixo 172.40.10.20).
+	reverse_proxy frontend:8080
+}

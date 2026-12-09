@@ -1,0 +1,165 @@
+# Sistema de Missões IEADPE Caruaru — front-end (nginx), back-end (Spring Boot), PostgreSQL e Redis.
+# Uso: copie .env.example para .env, preencha os segredos e rode `docker compose up -d --build`.
+# Guia completo: docs/OPERACAO_DOCKER.md. NUNCA use `docker compose down -v` (apaga o volume do banco).
+
+name: missoes
+
+# Logs dos containers com rotação (PP-17): até 5 arquivos de 10 MB por serviço.
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    logging: *logs
+    image: postgres:17.12-alpine         # versão fixada (a mesma 17.12 já em uso; troque de propósito, nunca por "latest")
+    environment:
+      POSTGRES_DB: ${DB_NAME:-missoes}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      TZ: ${APP_TIMEZONE:-America/Recife}
+      # Usuário da aplicação (sem privilégio de dono), criado na 1ª subida por scripts/docker/initdb.
+      DB_APP_USERNAME: ${DB_APP_USERNAME:-}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+      - ./scripts/docker/initdb:/docker-entrypoint-initdb.d:ro
+    networks:
+      - dados                            # rede interna, sem porta publicada
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    shm_size: 256mb
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  # Redis: só dados temporários e reconstruíveis (contadores do limite de login, com TTL).
+  # Sem persistência em disco (save '' / appendonly no): reiniciar zera os contadores, e o limite continua valendo
+  # porque a API consulta também o PostgreSQL. Sem porta publicada; senha obrigatória; noeviction = memória cheia
+  # recusa escrita (a API cai no PostgreSQL) em vez de apagar contadores de bloqueio.
+  redis:
+    logging: *logs
+    image: redis:7.4.9-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --maxmemory $${REDIS_MAXMEMORY:-64mb} --maxmemory-policy noeviction --save '' --appendonly no --protected-mode yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD no .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD no .env}
+      REDIS_MAXMEMORY: ${REDIS_MAXMEMORY:-64mb}
+    networks:
+      - dados                            # mesma rede interna do banco: sem porta publicada, sem internet
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: ${REDIS_MEM_LIMIT:-128m}
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  backend:
+    logging: *logs
+    # Pasta do back-end: ./backend no repositório (padrão). Uma cópia local com outra estrutura define BACKEND_BUILD_CONTEXT.
+    build: ${BACKEND_BUILD_CONTEXT:-./backend}
+    # Nome no Docker Hub (ex.: usuario/missoes-backend); sem BACKEND_IMAGE, fica só local.
+    image: ${BACKEND_IMAGE:-missoes-backend}:${APP_VERSION:-local}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-missoes}
+      # A API conecta com o usuário da aplicação (só DML); o Flyway migra com o dono (DB_USERNAME).
+      # Sem DB_APP_USERNAME, usa o dono (como antes; não recomendado em produção).
+      DB_USERNAME: ${DB_APP_USERNAME:-${DB_USERNAME:-postgres}}
+      DB_PASSWORD: ${DB_APP_PASSWORD:-${DB_PASSWORD:?Defina DB_PASSWORD no .env}}
+      SPRING_FLYWAY_USER: ${DB_USERNAME:-postgres}
+      SPRING_FLYWAY_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+      # Redis (rede interna "dados"): contadores do limite de login.
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD no .env}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env (openssl rand -base64 64)}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-43200000}
+      # Primeiro ADMIN (só se ainda não houver ADMIN ativo). Remova do .env depois do primeiro acesso.
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-}
+      ADMIN_NOME: ${ADMIN_NOME:-}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Recife}
+      # O navegador fala com o nginx (mesma origem); o CORS só precisa do endereço público.
+      CORS_ALLOWED_ORIGINS: ${APP_PUBLIC_URL:-http://localhost:8080}
+      SWAGGER_ENABLED: "false"
+      # Só o nginx (IP fixo 172.40.10.10) é proxy confiável. Aceitar a sub-rede inteira incluiria o
+      # gateway do Docker (172.40.10.1), por onde chegam conexões externas: X-Forwarded-For forjado burlaria o limite.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172\.40\.10\.10}
+      FORWARD_HEADERS_STRATEGY: native
+      JAVA_OPTS: ${BACKEND_JAVA_OPTS:--XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError}
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+      # Sem o Redis a API sobe e funciona (contadores no PostgreSQL, sem cache): basta ele ter sido iniciado.
+      redis:
+        condition: service_started
+    networks:
+      dados:
+      borda:
+        aliases: [api-borda]             # nome que o nginx usa (frontend/docker/nginx.conf)
+    healthcheck:
+      # Liveness (01/12/2026): o processo está vivo e respondendo. Não depende do banco nem do Redis, para uma
+      # dependência fora não marcar a API como doente; a API travada não responde em 5 s e fica "unhealthy".
+      # Disponibilidade para o usuário (inclui o PostgreSQL): /actuator/health/readiness, no monitor externo.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8088/missoes/actuator/health/liveness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s                 # 1ª subida aplica as migrações do Flyway
+    mem_limit: ${BACKEND_MEM_LIMIT:-1g}
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  frontend:
+    logging: *logs
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /missoes
+    image: ${FRONTEND_IMAGE:-missoes-frontend}:${APP_VERSION:-local}
+    ports:
+      # Único ponto de entrada. Em servidor: APP_PORT=80 (ou atrás do Caddy, docker-compose.https.yml).
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      borda:
+        ipv4_address: 172.40.10.10       # IP fixo: é o único proxy em que a API confia (TRUSTED_PROXIES)
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/saude || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  # Front ↔ API (sub-rede fixa para o TRUSTED_PROXIES).
+  borda:
+    ipam:
+      config:
+        - subnet: 172.40.10.0/24
+          # IPs dinâmicos só abaixo de .128 (a faixa alta fica livre para um proxy de borda fixo).
+          ip_range: 172.40.10.0/25
+  # API ↔ banco: interna, sem saída para a internet e sem porta publicada.
+  dados:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.40.20.0/24
+
+volumes:
+  dados-postgres:
+    name: missoes_dados-postgres

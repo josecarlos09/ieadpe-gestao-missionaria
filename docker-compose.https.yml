@@ -1,0 +1,28 @@
+# HTTPS com certificado automático (Let's Encrypt) pelo Caddy, na frente do nginx do front.
+# Pré-requisitos (fora do Docker): servidor com IP público, DOMINIO no .env apontado para esse IP no DNS,
+# portas 80 e 443 liberadas no firewall. No .env: APP_BIND=127.0.0.1 e APP_PUBLIC_URL=https://<DOMINIO>.
+# Uso:  docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+
+services:
+  proxy:
+    image: caddy:2.10-alpine
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment:
+      DOMINIO: ${DOMINIO:?Defina DOMINIO no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificados-caddy:/data         # certificados emitidos (não apagar)
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+    networks:
+      borda:
+        ipv4_address: 172.40.10.20       # IP fixo: o nginx só aceita X-Forwarded-For/Proto vindos daqui
+    restart: unless-stopped
+
+volumes:
+  certificados-caddy:
+    name: missoes_certificados-caddy

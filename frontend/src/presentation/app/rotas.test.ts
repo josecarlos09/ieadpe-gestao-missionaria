@@ -19,8 +19,8 @@ describe('Rotas', () => {
   })
 
   it('a tela sob demanda chega pronta para mostrar', async () => {
-    const usuarios = todas(rotas).find((rota) => rota.path === 'usuarios')
-    const carregada = typeof usuarios?.lazy === 'function' ? await usuarios.lazy() : {}
+    const meusDados = todas(rotas).find((rota) => rota.path === 'meus-dados')
+    const carregada = typeof meusDados?.lazy === 'function' ? await meusDados.lazy() : {}
     expect(carregada).toHaveProperty('element')
     // A primeira importação compila a tela e suas dependências: em máquina carregada passa de 15 s.
   }, 60_000)

@@ -69,6 +69,41 @@ describe('PaginaLogin', () => {
     await waitFor(() => expect(roteador.state.location.pathname).toBe('/meus-dados'))
   })
 
+  it('volta para a página pedida quando o perfil pode abri-la', async () => {
+    const { casos, definirSessao } = criarCasosDeUsoFalsos()
+    vi.mocked(casos.autenticacao.entrar.executar).mockImplementation(async () => {
+      const sessao = sessaoDe('COORDENACAO')
+      definirSessao(sessao)
+      return sessao
+    })
+    vi.mocked(casos.auditoria.listar.executar).mockResolvedValue({
+      itens: [],
+      numero: 0,
+      tamanho: 20,
+      totalItens: 0,
+      totalPaginas: 0,
+    })
+    const { roteador } = renderizarEm('/auditoria', casos)
+    await userEvent.type(await screen.findByLabelText('Usuário'), 'maria')
+    await userEvent.type(screen.getByLabelText('Senha'), 'Senha2026')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/auditoria'))
+  })
+
+  it('ignora a página pedida quando o perfil não pode abri-la (outro usuário saiu dela)', async () => {
+    const { casos, definirSessao } = criarCasosDeUsoFalsos()
+    vi.mocked(casos.autenticacao.entrar.executar).mockImplementation(async () => {
+      const sessao = sessaoDe('AGENTE')
+      definirSessao(sessao)
+      return sessao
+    })
+    const { roteador } = renderizarEm('/usuarios', casos)
+    await userEvent.type(await screen.findByLabelText('Usuário'), 'joao')
+    await userEvent.type(screen.getByLabelText('Senha'), 'Senha2026')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/meus-dados'))
+  })
+
   it('mostra a mensagem da API quando as credenciais são recusadas', async () => {
     const { casos } = criarCasosDeUsoFalsos()
     vi.mocked(casos.autenticacao.entrar.executar).mockRejectedValue(

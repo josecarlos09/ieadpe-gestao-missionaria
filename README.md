@@ -1,0 +1,69 @@
+# Sistema de Gestão do Departamento de Missões — IEADPE Filial Caruaru
+
+Plataforma para a coordenação do Departamento de Missões da Assembleia de Deus em Pernambuco, Filial Caruaru, gerenciar
+agentes missionários, talões de contribuição, prestações de contas, relatórios e auditoria, substituindo as planilhas.
+
+> **Situação (09/12/2026): Fase 1 concluída** — estrutura, segurança, perfis, login, layout institucional, gestão de
+> usuários, trilha de auditoria e implantação em Docker. Próximas fases: agentes e talões (2), prestações de contas e
+> relatórios (3), importação de planilhas e e-mail (4). Design e plano: [`docs/superpowers`](docs/superpowers).
+
+## Perfis
+
+ADMIN, PASTOR, COORDENACAO e FINANCEIRO (administrativos, com acesso idêntico) e AGENTE (somente os próprios dados).
+Toda autorização é feita no backend: ver [matriz de permissões](docs/MATRIZ-PERMISSOES.md).
+
+## Arquitetura
+
+```
+Navegador ──► frontend (nginx) ──► /missoes/ ──► backend (Spring Boot 4.2) ──► PostgreSQL 17
+                                                                         └──► Redis 7.4
+```
+
+| Camada | Tecnologias |
+|---|---|
+| Backend | Java 21, Spring Boot 4.2.0 (Web MVC, Security, Data JPA, Validation, Actuator, Data Redis), Flyway, jjwt 0.12.6, springdoc 3.2.1, specification-arg-resolver 4.2.1 |
+| Frontend | React 19, TypeScript, Vite 8, TanStack Query/Table, Tailwind CSS 4, react-hook-form + zod, Vitest |
+| Infra | Docker Compose, nginx 1.30, PostgreSQL 17.12, Redis 7.4.9, Caddy (HTTPS opcional) |
+
+Padrões técnicos herdados do projeto de referência Bruno Cestas Básicas (linha Spring Boot 4.2).
+
+## Estrutura
+
+| Caminho | Conteúdo |
+|---|---|
+| `backend/` | API ([README](backend/README.md)) |
+| `frontend/` | SPA ([README](frontend/README.md)) |
+| `docker-compose*.yml`, `scripts/docker/`, `infra/` | implantação, backup e restauração ([guia](docs/OPERACAO_DOCKER.md)) |
+| `docs/` | [contrato da API](docs/CONTRATO_API.md), [permissões](docs/MATRIZ-PERMISSOES.md), [operação](docs/OPERACAO_DOCKER.md), design e planos |
+
+## Executar com Docker
+
+```bash
+cp .env.example .env          # preencha senhas, JWT_SECRET e o primeiro ADMIN
+docker compose up -d --build
+docker compose ps             # tudo "healthy"
+```
+
+Abra `http://localhost:<APP_PORT>` e entre com `ADMIN_LOGIN`/`ADMIN_SENHA`.
+
+## Desenvolvimento
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis   # banco e Redis locais
+cd backend && ./mvnw spring-boot:run      # com as variáveis de backend/.env.example (perfil dev)
+cd frontend && pnpm install && pnpm dev   # http://localhost:5173 (proxy /missoes → :8088)
+```
+
+## Testes
+
+| Onde | Comando | Situação (09/12/2026) |
+|---|---|---|
+| Backend | `cd backend && ./mvnw clean verify -Ddependency-check.skip=true` | 206 testes, 0 falhas; SpotBugs/FindSecBugs e PMD sem achados altos |
+| Frontend | `cd frontend && pnpm verificar` | typecheck, lint e 249 testes, 0 falhas |
+
+Os testes de integração do backend usam PostgreSQL e Redis reais em contêiner (Testcontainers; exige Docker).
+
+## Pendências com a coordenação
+
+Ver a seção 13 do [documento de design](docs/superpowers/specs/2026-12-09-sistema-missoes-design.md): planilhas atuais,
+definição dos indicadores, lista de áreas e congregações, logotipos oficiais autorizados e conta de e-mail.

@@ -1,0 +1,13 @@
+# Desenvolvimento local: SOMA-SE ao docker-compose.yml, abrindo portas só em 127.0.0.1 para depuração.
+# Uso:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# NUNCA use este arquivo no servidor: em produção o PostgreSQL e o Redis não têm porta publicada.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORTA_DEV:-15433}:5432"   # psql -h 127.0.0.1 -p 15433 (a 5432 costuma ser do PostgreSQL local)
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORTA_DEV:-16380}:6379" # redis-cli -h 127.0.0.1 -p 16380 --askpass
+  backend:
+    environment:
+      LOGGING_LEVEL_API_MISSOES_CONFIGS: DEBUG

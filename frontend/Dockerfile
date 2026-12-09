@@ -1,6 +1,6 @@
-# Front-end Bruno Cesta Básica — React 19 + Vite 8 (pnpm 9.12.0, Node >= 22.22).
+# Front-end do Sistema de Missões IEADPE Caruaru — React 19 + Vite 8 (pnpm 9.12.0, Node >= 22.22).
 # Estágio 1 gera o build de produção; estágio 2 é um nginx sem root que serve os arquivos e
-# encaminha /cesta-basica/ para a API pela rede interna do Docker (mesma origem: sem CORS e sem localhost).
+# encaminha /missoes/ para a API pela rede interna do Docker (mesma origem: sem CORS e sem localhost).
 
 # ---------- Estágio 1: build ----------
 FROM node:22-alpine AS build
@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 # Caminho relativo: o navegador chama o próprio endereço público e o nginx repassa para a API.
-ARG VITE_API_URL=/cesta-basica
+ARG VITE_API_URL=/missoes
 ENV VITE_API_URL=$VITE_API_URL
 RUN pnpm build
 
