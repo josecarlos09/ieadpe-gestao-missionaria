@@ -26,7 +26,7 @@ public abstract class IntegracaoBase {
     public static final String JWT_SECRET_TESTE =
             "dGVzdGUtbWlzc29lcy1zZWdyZWRvLWp3dC1jb20tc2Vzc2VudGEtZS1xdWF0cm8tYnl0ZXMtcGFyYS10ZXN0ZXM=";
 
-    protected static final PostgreSQLContainer POSTGRES =
+    public static final PostgreSQLContainer POSTGRES =
             new PostgreSQLContainer(DockerImageName.parse("postgres:17.12-alpine"))
                     .withDatabaseName("missoes")
                     .withUsername("missoes_dono")
