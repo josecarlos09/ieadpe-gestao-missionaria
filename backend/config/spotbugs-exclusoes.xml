@@ -7,4 +7,9 @@
         <Class name="Api.Missoes.configs.observabilidade.RequisicaoIdFilter"/>
         <Bug pattern="HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
     </Match>
+    <!-- A consulta concatena somente marcadores "?" (um por chave); os valores vão como parâmetros do JDBC. -->
+    <Match>
+        <Class name="Api.Missoes.configs.security.ArmazenamentoTentativasBanco"/>
+        <Bug pattern="SQL_INJECTION_SPRING_JDBC"/>
+    </Match>
 </FindBugsFilter>
