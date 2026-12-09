@@ -52,5 +52,7 @@ public abstract class IntegracaoBase {
         registro.add("spring.data.redis.password", () -> SENHA_REDIS);
         registro.add("aplicacao.redis.habilitado", () -> "true");
         registro.add("autorizacao.jwtSecret", () -> JWT_SECRET_TESTE);
+        // Todos os testes fazem login do mesmo IP (127.0.0.1): o limite por IP não pode vazar de um teste para outro.
+        registro.add("aplicacao.login.max-falhas-ip", () -> "100000");
     }
 }

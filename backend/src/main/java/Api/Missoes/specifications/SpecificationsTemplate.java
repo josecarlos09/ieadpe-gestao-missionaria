@@ -1,5 +1,13 @@
 package Api.Missoes.specifications;
 
+import Api.Missoes.models.UsuarioModel;
+import net.kaczmarzyk.spring.data.jpa.domain.Equal;
+import net.kaczmarzyk.spring.data.jpa.domain.LikeIgnoreCase;
+import net.kaczmarzyk.spring.data.jpa.web.annotation.And;
+import net.kaczmarzyk.spring.data.jpa.web.annotation.OnTypeMismatch;
+import net.kaczmarzyk.spring.data.jpa.web.annotation.Spec;
+import org.springframework.data.jpa.domain.Specification;
+
 /**
  * Filtros dinâmicos das listagens (specification-arg-resolver), um por recurso.
  *
@@ -10,5 +18,15 @@ package Api.Missoes.specifications;
 public final class SpecificationsTemplate {
 
     private SpecificationsTemplate() {
+    }
+
+    /** {@code GET /usuarios?nome=&login=&perfil=&status=} */
+    @And({
+            @Spec(path = "nome", spec = LikeSemAcento.class),
+            @Spec(path = "login", spec = LikeIgnoreCase.class),
+            @Spec(path = "perfil", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION),
+            @Spec(path = "status", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION)
+    })
+    public interface UsuarioSpec extends Specification<UsuarioModel> {
     }
 }
