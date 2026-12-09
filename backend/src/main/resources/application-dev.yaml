@@ -1,0 +1,21 @@
+# Perfil de desenvolvimento: logs detalhados e SQL no console.
+# Ative explicitamente com SPRING_PROFILES_ACTIVE=dev (o padrão é prod).
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  output:
+    ansi:
+      enabled: always  # Logs coloridos no console
+
+logging:
+  level:
+    Api.Missoes: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG
+    # Valores dos parâmetros SQL (CPF, hash de senha...) não são registrados nem em dev.
+    # Para depurar pontualmente, ative com: LOGGING_LEVEL_ORG_HIBERNATE_ORM_JDBC_BIND=TRACE
+    org.hibernate.orm.jdbc.bind: INFO

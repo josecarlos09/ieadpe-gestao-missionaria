@@ -1,0 +1,204 @@
+server:
+  port: ${SERVER_PORT:8088}
+  servlet:
+    context-path: /missoes   # Todas as rotas ficam sob http://localhost:8088/missoes
+  # Atrás de proxy reverso (nginx, balanceador): o Tomcat lê X-Forwarded-For / X-Forwarded-Proto SOMENTE quando a
+  # conexão vem de um proxy confiável (TRUSTED_PROXIES). Assim o limitador de login usa o IP real do cliente e
+  # ninguém consegue burlar o limite trocando o cabeçalho. Sem TRUSTED_PROXIES nenhum cabeçalho encaminhado é aceito.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:native}
+  tomcat:
+    remoteip:
+      # Expressão regular com os IPs dos proxies confiáveis. Ex.: 10\.0\.0\.5|192\.168\.1\.\d{1,3}
+      # Vazio (padrão) = nenhum proxy confiável: X-Forwarded-* é ignorado e vale o IP da conexão.
+      internal-proxies: ${TRUSTED_PROXIES:}
+
+# Configuração do Springdoc para a geração da documentação da API
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /v3/api-docs  # JSON da documentação: http://localhost:8088/missoes/v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html  # Interface: http://localhost:8088/missoes/swagger-ui/index.html
+
+# Configuração do spring
+spring:
+  application:
+    name: missoes
+
+  # Quantidades são inteiras: 1.7 é recusado com 400 em vez de virar 1 silenciosamente.
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:prod}  # Perfis: prod (padrão seguro) e dev (ative explicitamente no ambiente local)
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/missoes}  # URL do banco PostgreSQL
+    username: ${DB_USERNAME:postgres}  # Usuário do banco
+    password: ${DB_PASSWORD}  # Senha do banco (obrigatória, lida da variável de ambiente)
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Pool revisado na correção de desempenho (docs/AUDITORIA-TECNICA-2026-11-20.md, seção G).
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      # Sem conexão livre em 5 s: a requisição falha rápido (503) em vez de ficar presa 30 s.
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:5000}
+      # Conexão presa por mais de 60 s é registrada no log (vazamento de conexão).
+      leak-detection-threshold: ${DB_POOL_LEAK_DETECTION_MS:60000}
+      # Tempo-limite de cada conexão (auditoria do banco, BD-03). Sem eles, uma linha bloqueada por outra
+      # transação (ou uma consulta travada) prendia a requisição indefinidamente e esgotava o pool:
+      # - lock_timeout: espera máxima por um bloqueio (SELECT ... FOR UPDATE, UPDATE) -> HTTP 409 "tente de novo";
+      #   menor que o connection-timeout do pool, para as requisições na fila ainda conseguirem conexão;
+      # - statement_timeout: duração máxima de um comando SQL -> HTTP 503;
+      # - idle_in_transaction_session_timeout: transação aberta e parada é encerrada pelo banco.
+      connection-init-sql: >-
+        SET lock_timeout = '${DB_LOCK_TIMEOUT:3s}';
+        SET statement_timeout = '${DB_STATEMENT_TIMEOUT:60s}';
+        SET idle_in_transaction_session_timeout = '${DB_IDLE_IN_TRANSACTION_TIMEOUT:60s}'
+
+  # Versionamento do banco: as migrations ficam em src/main/resources/db/migration
+  flyway:
+    enabled: true
+    # Usuário das migrações: o do datasource, a não ser que SPRING_FLYWAY_USER/SPRING_FLYWAY_PASSWORD sejam definidos
+    # (no Docker Compose: o dono do esquema, enquanto a API conecta com um usuário só de DML; PP-16).
+    locations: classpath:db/migration
+    # Permite adotar o Flyway em um banco que já existia (criado antes pelo ddl-auto: update).
+    baseline-on-migrate: true
+    baseline-version: 0
+
+  # Relatórios PDF são escritos em streaming (StreamingResponseBody, processamento assíncrono do Spring MVC).
+  mvc:
+    async:
+      request-timeout: ${RELATORIO_TIMEOUT_MS:120000}
+
+  jpa:
+    open-in-view: false  # Evita consultas ao banco fora da camada de serviço
+    hibernate:
+      # O esquema é criado pelo Flyway; o Hibernate apenas confere se as entidades batem com as tabelas.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+
+  data:
+    web:
+      pageable:
+        max-page-size: ${PAGINACAO_MAX_ITENS:20}  # Limite de itens por página (size maior é reduzido para 20)
+    # Redis (29/11/2026): só é usado com aplicacao.redis.habilitado=true. No Docker: host "redis", rede interna.
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: ${REDIS_TIMEOUT:500ms}        # comando lento/indisponível falha rápido e cai no PostgreSQL
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
+      repositories:
+        enabled: false                       # nenhum repositório Spring Data Redis (o JPA cuida das entidades)
+
+# Configuração de níveis de log (detalhamento por perfil em application-dev.yaml / application-prod.yaml)
+logging:
+  level:
+    root: INFO
+    Api.Missoes: INFO
+  pattern:
+    # Toda linha de log leva o ID da requisição (X-Request-Id) e o usuário autenticado,
+    # o que permite seguir uma requisição de ponta a ponta. Ex.: "INFO [req=3f2a...] [usr=maria]"
+    level: "%5p [req=%X{requestId:-}] [usr=%X{usuario:-}]"
+
+# Observabilidade (Spring Boot Actuator + Micrometer). Rotas sob o context-path: /missoes/actuator/...
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true               # /actuator/health/liveness e /actuator/health/readiness (Docker, monitor externo)
+      show-details: when-authorized # Detalhes (motivo, tempos) só para perfis administrativos
+      # Antes (até 01/12/2026) "roles" estava em management.health.redis e era ignorado: qualquer perfil logado via
+      # os detalhes. O lugar certo é aqui.
+      roles: ADMIN,PASTOR,COORDENACAO,FINANCEIRO
+      # Saúde separada por finalidade (01/12/2026):
+      #  - liveness: o processo está vivo e responde. Não depende de banco nem de Redis (uma dependência fora não
+      #    pode levar a reiniciar a API). É o healthcheck do Docker.
+      #  - readiness: pronta para atender = estado da aplicação + PostgreSQL (essencial). Banco fora → 503.
+      #    É a URL do monitor externo de disponibilidade.
+      #  - dependencias: PostgreSQL e Redis, cada um com o seu estado (detalhes para perfis administrativos).
+      #  - /actuator/health (geral): DOWN (503) se o banco cair; DEGRADADO (200) se só o Redis, opcional, estiver
+      #    lento ou fora. Degradação parcial não é queda.
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+        dependencias:
+          include: db,redis
+          show-details: when-authorized
+          roles: ADMIN,PASTOR,COORDENACAO,FINANCEIRO
+      # O componente "redis" só existe com REDIS_ENABLED=true; o grupo não deve falhar sem ele.
+      validate-group-membership: false
+      status:
+        order: DOWN,OUT_OF_SERVICE,DEGRADADO,UNKNOWN,UP
+        # O mapeamento informado SUBSTITUI o padrão: DOWN e OUT_OF_SERVICE precisam continuar em 503 (sem isto, banco
+        # fora respondia 200 com status DOWN; achado na validação de 01/12/2026).
+        http-mapping:
+          DOWN: 503
+          OUT_OF_SERVICE: 503
+          DEGRADADO: 200
+  health:
+    # Checagens padrão substituídas por RedisSaudeIndicator e BancoSaudeIndicator (com prazo máximo): a padrão do
+    # Redis chegou a levar 17,5 s e marcou a aplicação inteira como DOWN com o Redis só lento.
+    redis:
+      enabled: false
+    db:
+      enabled: false
+  info:
+    env:
+      enabled: false  # /actuator/info exige perfil administrativo e não expõe versões da aplicação nem do Java
+  metrics:
+    tags:
+      application: ${spring.application.name}  # Tag comum em todas as métricas (Prometheus/Grafana)
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true  # Histograma de latência por rota (p95/p99 no Prometheus)
+
+# Dados exibidos em /actuator/info (versão preenchida pelo Maven na compilação)
+
+# Configurações da aplicação
+aplicacao:
+  saude:
+    prazo-banco-ms: ${SAUDE_PRAZO_BANCO_MS:2000}  # tempo máximo da checagem do PostgreSQL (passou → DOWN)
+    prazo-redis-ms: ${SAUDE_PRAZO_REDIS_MS:1000}  # tempo máximo da checagem do Redis (passou → DEGRADADO)
+  redis:
+    habilitado: ${REDIS_ENABLED:false}           # true no Docker Compose; false = contadores no PostgreSQL e sem cache
+    cache-ttl-segundos: ${REDIS_CACHE_TTL_SEGUNDOS:300}
+  observabilidade:
+    # Requisições mais lentas que este limite são registradas no log com nível WARN.
+    requisicao-lenta-ms: ${REQUISICAO_LENTA_MS:2000}
+  relatorios:
+    # Período máximo (em dias) aceito pelos relatórios com data inicial e final.
+    periodo-maximo-dias: ${RELATORIO_PERIODO_MAXIMO_DIAS:366}
+    # Número máximo de linhas de um relatório PDF; acima disso a API responde 400 pedindo um período menor.
+    max-linhas: ${RELATORIO_MAX_LINHAS:10000}
+  login:
+    # Limite de tentativas com senha errada (bloqueio temporário com HTTP 429).
+    # Contadores no PostgreSQL (tb_tentativa_login, V23): valem para todas as réplicas e sobrevivem a reinícios.
+    max-falhas-usuario: ${LOGIN_MAX_FALHAS_USUARIO:5}  # por usuário + IP
+    max-falhas-conta: ${LOGIN_MAX_FALHAS_CONTA:20}      # por conta, de qualquer IP (ataque distribuído)
+    max-falhas-ip: ${LOGIN_MAX_FALHAS_IP:100}           # por IP, somando todos os usuários (alto: NAT de escritório)
+    bloqueio-minutos: ${LOGIN_BLOQUEIO_MINUTOS:15}      # janela de contagem e 1º bloqueio (depois dobra)
+    bloqueio-maximo-minutos: ${LOGIN_BLOQUEIO_MAXIMO_MINUTOS:1440}  # teto do bloqueio progressivo
+  timezone: ${APP_TIMEZONE:America/Recife}  # Fuso horário usado nas datas de registro/atualização
+  cors:
+    # Origens do frontend autorizadas, separadas por vírgula (servidor de desenvolvimento do Vite por padrão).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  # ADMIN criado automaticamente na primeira inicialização (somente se ainda não existir nenhum ADMIN ativo).
+  # Se as variáveis não forem informadas, nenhum usuário é criado.
+  admin-inicial:
+    login: ${ADMIN_LOGIN:}
+    nome: ${ADMIN_NOME:}
+    senha: ${ADMIN_SENHA:}
+
+# Configuração de autorização via JWT
+autorizacao:
+  jwtSecret: ${JWT_SECRET}  # Segredo em Base64 com pelo menos 32 bytes (gere com: openssl rand -base64 64)
+  jwtExpirationMs: ${JWT_EXPIRATION_MS:43200000} # Tempo de expiração do token JWT em milissegundos (12 horas)

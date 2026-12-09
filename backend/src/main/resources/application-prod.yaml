@@ -1,0 +1,18 @@
+# Perfil de produção: logs enxutos, sem SQL no console e sem Swagger por padrão.
+# Ative com SPRING_PROFILES_ACTIVE=prod.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: INFO
+    Api.Missoes: INFO
+    org.springframework.web: WARN
+    org.hibernate: WARN

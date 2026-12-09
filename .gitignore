@@ -1,1 +1,29 @@
+# Espaço de trabalho do executor de planos
 .superpowers/
+
+# Variáveis de ambiente locais (nunca versionar)
+.env
+*.env.local
+
+# Backups do banco
+backups/
+
+# Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+HELP.md
+
+# Node / Vite
+node_modules/
+dist/
+coverage/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/

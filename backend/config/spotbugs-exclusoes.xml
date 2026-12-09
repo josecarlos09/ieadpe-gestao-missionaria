@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exclusões do SpotBugs, cada uma com o motivo. Achados de prioridade ALTA não são excluídos sem justificativa. -->
+<FindBugsFilter>
+    <!-- X-Request-Id recebido só é devolvido no cabeçalho de resposta depois de validado contra
+         [A-Za-z0-9_-]{1,64} (sem CR/LF): não há injeção de cabeçalho. Caso contrário um UUID novo é gerado. -->
+    <Match>
+        <Class name="Api.Missoes.configs.observabilidade.RequisicaoIdFilter"/>
+        <Bug pattern="HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
+    </Match>
+</FindBugsFilter>
