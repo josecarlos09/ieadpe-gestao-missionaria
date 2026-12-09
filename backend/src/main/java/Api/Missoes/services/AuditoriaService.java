@@ -9,6 +9,9 @@ import Api.Missoes.repositorys.AuditoriaRepository;
 import Api.Missoes.utils.Relogio;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.MDC;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -56,6 +59,11 @@ public class AuditoriaService {
     public void registrarIsolado(OperacaoAuditoria operacao, String entidade, Object registroId, Object depois,
                                  ResultadoAuditoria resultado, String loginInformado) {
         gravar(operacao, entidade, registroId, null, depois, resultado, null, loginInformado);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuditoriaModel> listar(Specification<AuditoriaModel> filtro, Pageable pageable) {
+        return repositorio.findAll(filtro, pageable);
     }
 
     private void gravar(OperacaoAuditoria operacao, String entidade, Object registroId, Object antes, Object depois,
