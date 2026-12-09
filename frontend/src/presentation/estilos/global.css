@@ -1,0 +1,432 @@
+@import 'tailwindcss';
+/* As fontes (Inter e Sora) entram pelo main.tsx, não aqui: importadas pelo CSS, o Tailwind
+   reescrevia o caminho dos arquivos no Windows e o navegador caía na Arial. */
+
+/*
+ * Identidade visual do Sistema de Missões (IEADPE Filial Caruaru), derivada do impresso do talão
+ * "Minha contribuição missionária": azul royal profundo na moldura e nas ações, azul céu como acento
+ * (somente marca e contadores sobre o azul, nunca cor de botão), superfícies claras azuladas.
+ *   #0B2A6F tinta: moldura, menu lateral, botões principais
+ *   #123A8C marinho-2: realce dentro da moldura, item ativo
+ *   #1E4FB0 marinho-3: superfícies elevadas no escuro
+ *   #7CB8F2 céu: acento sobre o azul; #1659B3 céu-texto: acento sobre fundo claro
+ * Semântica: azul = identidade e ações; laranja-escuro = atenção (--atencao); verde = sucesso;
+ * vermelho = erro; cinza = neutro. Status sempre com palavra, nunca só cor.
+ * Contrastes conferidos em contraste.test.ts (WCAG AA).
+ */
+:root {
+  /* Paleta base (originais do projeto) */
+  --tinta: #0b2a6f;
+  --marinho-2: #123a8c;
+  --marinho-3: #1e4fb0;
+  --ardosia: #26324f;
+  --aco: #6b7a9c;
+  --prata: #b4c3e3;
+  --gelo: #eff3fa;
+  --ceu: #7cb8f2;
+  --ceu-texto: #1659b3;
+  --marinho: var(--tinta);
+  --ceu-suave: #e6f1fd;
+  --nevoa: #d3e4f8;
+
+  /* Papéis */
+  --chao: #f4f6fa;
+  --superficie: #ffffff;
+  --texto: var(--ardosia);
+  --texto-forte: var(--tinta);
+  --suave: #56607a;
+  --borda: #e3e8f1;
+  --borda-forte: #cdd4e3;
+  /* Contorno de campo: acima de 3:1 no branco e no chão (WCAG 1.4.11). */
+  --borda-campo: #7b86a3;
+
+  /* Ação: o azul original; seleção e foco em azuis claros da mesma família. */
+  --acao: var(--tinta);
+  --acao-forte: #14388f;
+  --acao-suave: #e7eefa;
+  --acao-suave-hover: #d8e4f7;
+  --acao-sobre-tinta: var(--ceu);
+
+  /* Estados (sempre com palavra, nunca só cor) */
+  --sucesso: #166b3d;
+  --sucesso-fundo: #e2f3e9;
+  --atencao: #b54708;
+  --atencao-fundo: #fff0e3;
+  --perigo: #b42318;
+  --perigo-forte: #912018;
+  --perigo-fundo: #fde8e6;
+
+  --sombra-cor: 10 26 64;
+}
+
+/*
+ * Superfície escura (resumo da venda, painéis em marinho): os mesmos componentes, com os papéis
+ * de cor trocados para tons claros. Como as cores do Tailwind apontam para as variáveis, basta
+ * redefini-las aqui. É o que a classe `moldura` faz com o foco, para áreas que pintam o fundo.
+ */
+.tema-escuro {
+  --texto-forte: #ffffff;
+  --texto: rgb(255 255 255 / 0.86);
+  --suave: rgb(255 255 255 / 0.7);
+  --aco: rgb(255 255 255 / 0.5);
+  --borda: rgb(255 255 255 / 0.1);
+  --borda-forte: rgb(255 255 255 / 0.18);
+  --gelo: rgb(255 255 255 / 0.07);
+  --superficie: var(--marinho-2);
+  color: var(--texto);
+}
+
+@theme inline {
+  --color-tinta: var(--tinta);
+  --color-marinho: var(--marinho);
+  --color-marinho-2: var(--marinho-2);
+  --color-marinho-3: var(--marinho-3);
+  --color-ceu-suave: var(--ceu-suave);
+  --color-nevoa: var(--nevoa);
+  --color-ceu: var(--ceu);
+  --color-ceu-texto: var(--ceu-texto);
+  --color-ardosia: var(--ardosia);
+  --color-aco: var(--aco);
+  --color-prata: var(--prata);
+  --color-gelo: var(--gelo);
+
+  --color-chao: var(--chao);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-texto-forte: var(--texto-forte);
+  --color-suave: var(--suave);
+  --color-borda: var(--borda);
+  --color-borda-forte: var(--borda-forte);
+  --color-borda-campo: var(--borda-campo);
+
+  --color-acao: var(--acao);
+  --color-acao-forte: var(--acao-forte);
+  --color-acao-suave: var(--acao-suave);
+  --color-acao-suave-hover: var(--acao-suave-hover);
+  --color-acao-sobre-tinta: var(--acao-sobre-tinta);
+
+  --color-sucesso: var(--sucesso);
+  --color-sucesso-fundo: var(--sucesso-fundo);
+  --color-atencao: var(--atencao);
+  --color-atencao-fundo: var(--atencao-fundo);
+  --color-perigo: var(--perigo);
+  --color-perigo-fundo: var(--perigo-fundo);
+  --color-perigo-forte: var(--perigo-forte);
+
+  --font-sans: 'Inter Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  /* Títulos, a marca e os números em destaque. O texto corrido e as tabelas ficam em Inter. */
+  /* Títulos e marca em Sora (a tipografia da identidade original); o resto em Inter. */
+  --font-titulo: 'Sora Variable', 'Inter Variable', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Ponta das barras de gráfico. */
+  /* Cantos suaves e consistentes (nem quadrado, nem cápsula): campos e botões 8-10px, cartões 14px. */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+
+  /* Sombras discretas e naturais: profundidade sem contornos pesados. */
+  --shadow-cartao:
+    0 1px 2px rgb(var(--sombra-cor) / 0.04), 0 3px 12px -4px rgb(var(--sombra-cor) / 0.08);
+  --shadow-flutuante:
+    0 -1px 0 rgb(var(--sombra-cor) / 0.04), 0 -8px 24px -8px rgb(var(--sombra-cor) / 0.12);
+  --shadow-folha: 0 -12px 40px -8px rgb(var(--sombra-cor) / 0.25);
+  --shadow-elevado:
+    0 1px 2px rgb(var(--sombra-cor) / 0.05), 0 10px 30px -10px rgb(var(--sombra-cor) / 0.18);
+  --shadow-menu:
+    0 0 0 1px rgb(var(--sombra-cor) / 0.06), 0 12px 32px -8px rgb(var(--sombra-cor) / 0.2);
+
+  --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /*
+   * Escala de texto com nome e papel (ver DESIGN.md › Typography). Nada de tamanho solto nas
+   * telas: quem precisa de um tamanho novo acrescenta aqui, com o papel dele.
+   * text-xs (12) aba e legenda · text-mini (11) número de selo · text-rotulo (13) rótulo, cabeçalho
+   * de tabela, metadado · text-sm (14) apoio · text-corpo (15) corpo · text-base (16) título de
+   * cartão e campos no celular · text-destaque (17) nome em destaque · text-lg (18) seção ·
+   * text-titulo (28) / text-titulo-grande (32) título de tela · text-vitrine (44) boas-vindas.
+   */
+  --text-mini: 0.6875rem;
+  --text-rotulo: 0.8125rem;
+  --text-corpo: 0.9375rem;
+  --text-destaque: 1.0625rem;
+  --text-titulo: 1.5rem;
+  --text-titulo-grande: 1.75rem;
+  --text-vitrine: 2.25rem;
+  --text-vitrine-grande: 2.75rem;
+
+  --tracking-titulo: -0.02em;
+  --tracking-marca: -0.02em;
+  /* Só no login, onde a referência pede maiúsculas. */
+  --tracking-maiusculas: 0.05em;
+}
+
+@layer base {
+  * {
+    @apply border-borda;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--prata) transparent;
+  }
+  body {
+    @apply bg-chao font-sans text-texto antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+  }
+  ::selection {
+    background: var(--acao-suave);
+    color: var(--tinta);
+  }
+  input,
+  textarea {
+    caret-color: var(--acao);
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-acao;
+  }
+  /* O foco que o app põe no título ou no conteúdo ao trocar de tela não desenha contorno:
+     ele serve ao leitor de tela, não é um controle. */
+  h1[tabindex='-1']:focus,
+  main[tabindex='-1']:focus {
+    outline: none;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  dialog::backdrop {
+    background: rgb(var(--sombra-cor) / 0.45);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * Áreas em marinho (barra lateral, cabeçalho do celular, topo do Início, login): o contorno de
+ * foco marinho sumiria; lá ele é ceu (6,5:1 sobre o marinho).
+ */
+.moldura :focus-visible,
+.tema-escuro :focus-visible {
+  outline-color: var(--ceu);
+}
+
+/* Login (27/11/2026): sem tema escuro, arcos ou vidro; usa os mesmos componentes das outras telas. */
+
+/* Rolagem fina e discreta (menu lateral): sem as setas da barra padrão do Windows. */
+@utility rolagem-discreta {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+/*
+ * Entrada discreta dos blocos de conteúdo (cartões do painel, resultados de relatório):
+ * sobem 6px e aparecem. Use `animar-surgir` e, para cascata, um `animation-delay` curto.
+ */
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+/*
+ * Lista que chega depois do esqueleto: só aparece, sem subir (é rápida e não briga com a
+ * opacidade de "atualizando"; por isso sem fill-mode).
+ */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@utility animar-aparecer {
+  animation: aparecer 200ms var(--ease-saida);
+}
+@utility animar-surgir {
+  animation: surgir 150ms ease-out both;
+}
+
+/*
+ * Folha (componentes/ui/folha.tsx): sobe ao abrir e desce ao fechar, mais rápido na saída.
+ * O fundo escurece e clareia junto. "data-saindo" é posto pelo componente antes de fechar.
+ */
+.folha[open] {
+  animation: folha-sobe 280ms var(--ease-saida);
+}
+.folha[open]::backdrop {
+  animation: fundo-aparece 280ms var(--ease-saida);
+}
+.folha[open][data-saindo] {
+  animation: folha-desce 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.folha[open][data-saindo]::backdrop {
+  animation: fundo-some 180ms ease-in forwards;
+}
+
+@keyframes folha-sobe {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes folha-desce {
+  to {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+@keyframes fundo-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fundo-some {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * Troca de tela (View Transitions, ligadas nos links com `viewTransition`).
+ * A casca (cabeçalho, barra inferior, barra lateral) tem nome próprio e fica parada;
+ * só o conteúdo some rápido e o novo chega subindo 6px. O carnê de cada venda tem
+ * nome próprio (carne-<id>): ao abrir a ficha, ele viaja do canhoto até o lugar dele.
+ */
+::view-transition-old(root) {
+  animation: conteudo-sai 80ms ease-out both;
+}
+::view-transition-new(root) {
+  animation: conteudo-entra 120ms ease-out both;
+}
+::view-transition-group(*) {
+  animation-duration: 160ms;
+  animation-timing-function: var(--ease-saida);
+}
+@keyframes conteudo-sai {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes conteudo-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Troca de tela sem deslizar para os lados (27/11/2026): só o esmaecimento curto acima. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Barra fina de progresso: um trecho azul que corre da esquerda para a direita. */
+@keyframes progresso-corre {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* Esqueleto: a forma do conteúdo, com um brilho lento passando enquanto a API responde. */
+@keyframes esqueleto-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@utility esqueleto {
+  background-color: var(--gelo);
+  background-image: linear-gradient(
+    90deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.7) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: esqueleto-brilho 1.4s ease-in-out infinite;
+}
+
+/*
+ * Resposta ao toque em tudo que leva a algum lugar (cartões, linhas, abas): afunda de leve.
+ * O realce nativo do toque fica desligado no html; isto o substitui com a cara do app.
+ */
+@utility tocavel {
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-saida);
+}
+
+/* Números de dinheiro e contagens: mesma largura por dígito, para alinhar em listas. */
+@utility numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-progresso {
+  opacity: 0;
+  animation: aparece-depois 150ms ease-out 250ms forwards;
+}
+@keyframes aparece-depois {
+  to {
+    opacity: 1;
+  }
+}
+.barra-progresso > span {
+  animation: progresso-corre 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem movimento: a barra fica parada e inteira, só para dizer "esperando". */
+  .barra-progresso > span {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/*
+ * Quitação: o carnê termina de encher e o carimbo "Quitado" bate no papel, como o carimbo do
+ * caderno de cobrança. Um momento só, depois que o carnê completa (atraso de 450ms).
+ */
+@keyframes carimbo-bate {
+  from {
+    opacity: 0;
+  }
+}
+/* Selo "Quitado": aparece sem girar nem quicar (27/11/2026). */
+@utility carimbo {
+  animation: carimbo-bate 200ms ease-out 200ms both;
+}
+
+/*
+ * Primeiros passos: a dica nova entra do lado para onde a pessoa andou (Próximo, da direita;
+ * Voltar, da esquerda), como quem vira a página do caderno.
+ */
+@keyframes passo-entra {
+  from {
+    opacity: 0;
+    transform: translateX(var(--passo-de, 1.25rem));
+  }
+}
+.passo-entra {
+  animation: passo-entra 260ms var(--ease-saida) both;
+}
+.passo-entra[data-direcao='voltar'] {
+  --passo-de: -1.25rem;
+}
