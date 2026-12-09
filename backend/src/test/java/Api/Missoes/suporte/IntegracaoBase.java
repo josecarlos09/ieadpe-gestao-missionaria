@@ -1,6 +1,8 @@
 package Api.Missoes.suporte;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -14,6 +16,8 @@ import org.testcontainers.utility.DockerImageName;
  * <p>As mesmas imagens do Docker Compose de produção, para que o comportamento testado seja o mesmo do implantado.</p>
  */
 @SpringBootTest
+@AutoConfigureMockMvc
+@Import(UsuariosTeste.class)
 public abstract class IntegracaoBase {
 
     public static final String SENHA_REDIS = "senha-redis-de-teste";

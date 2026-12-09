@@ -479,11 +479,11 @@ public class GlobalExceptionHandler {
         }
         String mensagem;
         if (ex instanceof BadCredentialsException) {
-            mensagem = "Nome de usuário ou senha inválidos.";
+            mensagem = "Login ou senha inválidos.";
         } else if (ex instanceof DisabledException) {
-            mensagem = "Usuário inativo. Procure o gerente do sistema.";
+            mensagem = "Usuário inativo. Procure a coordenação.";
         } else if (ex instanceof LockedException) {
-            mensagem = "Usuário bloqueado. Procure o gerente do sistema.";
+            mensagem = "Usuário bloqueado. Procure a coordenação.";
         } else {
             mensagem = "Falha na autenticação.";
         }
