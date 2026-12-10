@@ -26,7 +26,7 @@ public class CpfConstraintImpl implements ConstraintValidator<CpfConstraint, Str
             for (int i = 0; i < k; i++) {
                 soma += (d.charAt(i) - '0') * (k + 1 - i);
             }
-            int resto = (soma * 10) % 11;
+            int resto = soma * 10 % 11;
             if ((resto == 10 ? 0 : resto) != d.charAt(k) - '0') {
                 return false;
             }

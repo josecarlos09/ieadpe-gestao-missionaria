@@ -8,7 +8,7 @@ import java.util.List;
 
 public class ValorFaceConstraintImpl implements ConstraintValidator<ValorFaceConstraint, BigDecimal> {
 
-    public static final List<BigDecimal> VALORES = List.of(new BigDecimal("2"), new BigDecimal("10"),
+    public static final List<BigDecimal> VALORES = List.of(BigDecimal.TWO, BigDecimal.TEN,
             new BigDecimal("20"), new BigDecimal("50"), new BigDecimal("100"));
 
     @Override
