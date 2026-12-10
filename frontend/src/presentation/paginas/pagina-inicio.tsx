@@ -50,7 +50,7 @@ export function PaginaInicio() {
         </h2>
         {/* Uma grade de links num só painel: as divisórias são as bordas de cada célula. */}
         <div className="overflow-hidden rounded-xl border border-borda bg-superficie">
-        <ul className="-mr-px -mb-px grid sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-r [&>li]:border-b [&>li]:border-borda">
+        <ul className="-mr-px -mb-px grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-r [&>li]:border-b [&>li]:border-borda">
           {atalhos.map(({ caminho, rotulo, descricao, icone: Icone }) => (
             <li key={caminho}>
               <Link

@@ -89,6 +89,16 @@ services:
       ADMIN_NOME: ${ADMIN_NOME:-}
       ADMIN_SENHA: ${ADMIN_SENHA:-}
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Recife}
+      # E-mail (Fase 4): relatórios por e-mail e recuperação de senha. Sem MAIL_HOST, os dois ficam desligados.
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      # Endereço público usado no link de "redefinir senha" do e-mail.
+      APP_URL_PUBLICA: ${APP_PUBLIC_URL:-http://localhost:8080}
       # O navegador fala com o nginx (mesma origem); o CORS só precisa do endereço público.
       CORS_ALLOWED_ORIGINS: ${APP_PUBLIC_URL:-http://localhost:8080}
       SWAGGER_ENABLED: "false"

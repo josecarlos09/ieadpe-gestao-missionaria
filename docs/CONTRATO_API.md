@@ -1,4 +1,4 @@
-# Contrato da API — Fase 1
+# Contrato da API
 
 Base: `/missoes` (via nginx: `http://<servidor>:<APP_PORT>/missoes`). JSON em UTF-8. Autenticação:
 `Authorization: Bearer <token>` obtido em `POST /autenticacao/login`. Documentação interativa (somente com
@@ -154,8 +154,47 @@ Tipos: `arrecadacao-periodo`, `por-agente`, `por-area`, `por-congregacao`, `gera
 
 | Método e rota | Resposta |
 |---|---|
-| `GET /relatorios/{tipo}` | 200 `{ tipo, titulo, filtros, colunas: [{ chave, titulo, tipo: texto\|moeda\|inteiro\|data }], linhas, totais, geradoEm }`; 404 tipo desconhecido |
+| `GET /relatorios/{tipo}` | 200 `{ tipo, titulo, filtros, colunas: [{ chave, titulo, tipo: texto\|moeda\|inteiro\|data }], linhas, totais, geradoEm, historico? }`; 404 tipo desconhecido. `historico` (só `por-agente` e `por-congregacao`): `{ meses: ["jan/2026"…], linhas: [{ rotulo, valores, total }], totais }`, também no PDF e numa aba do Excel |
 | `GET /relatorios/{tipo}/arquivo?formato=pdf\|xlsx` | 200 arquivo para download, com os mesmos totais da tela; grava `RELATORIO_GERADO` na auditoria |
+
+## Relatórios por e-mail (perfis administrativos)
+
+Exige SMTP configurado (`MAIL_HOST`); sem ele, `POST` responde 409. Envio com até 3 tentativas e disjuntor; a falha
+fica registrada (`situacao: FALHOU`, `erro`) para reenvio.
+
+| Método e rota | Resposta |
+|---|---|
+| `GET /emails/configuracao` | 200 `{ habilitado }` |
+| `POST /emails` | corpo `{ tipo, formato: pdf\|xlsx, desde, ate, areaId?, congregacaoId?, agenteId?, destinatario, assunto? (≤200), mensagem? (≤2000) }` → 201 `EnvioEmail`; 400 validação; 409 sem SMTP |
+| `POST /emails/{id}/reenvio` | 201 `EnvioEmail` novo (`reenvioDeId` aponta o original), mesmos filtros e destinatário |
+| `GET /emails?situacao=ENVIADO\|FALHOU` | paginação → 200 página de `{ id, relatorio, titulo, formato, filtros, destinatario, assunto, mensagem, situacao, erro, tentativas, enviadoPor, criadoEm, enviadoEm, reenvioDeId }` |
+
+## Recuperação de senha (pública)
+
+| Método e rota | Resposta |
+|---|---|
+| `GET /autenticacao/recuperacao/disponivel` | 200 `{ habilitado }` (SMTP configurado) |
+| `POST /autenticacao/recuperacao` | corpo `{ identificador }` (login ou e-mail) → 202 sempre, exista ou não o cadastro. Link válido por 30 min, uso único, no máximo 3 pedidos por hora por usuário |
+| `POST /autenticacao/recuperacao/redefinir` | corpo `{ token, novaSenha }` → 204; encerra as sessões abertas. 422 link inválido, usado ou expirado; 400 senha fora da regra |
+
+## Importação de planilhas (perfis administrativos)
+
+Tipos: `AGENTES`, `TALOES`, `PRESTACOES`. Arquivo `.xlsx` até 5 MB e 5.000 linhas (primeira aba; cabeçalho na
+primeira linha preenchida). Nada é gravado antes da confirmação; a confirmação confere tudo de novo, na transação.
+
+| Método e rota | Resposta |
+|---|---|
+| `GET /importacoes/modelo/{tipo}` | 200 planilha modelo (abas Dados e Instruções) |
+| `POST /importacoes` | multipart `tipo`, `arquivo` → 201 `Importacao` (`situacao: ENVIADA`, `colunas`, `mapeamento` sugerido, `campos`); 422 arquivo que não é .xlsx ou grande demais |
+| `POST /importacoes/{id}/previa` | corpo `{ mapeamento: { campo: coluna } }` → 200 `Importacao` `VALIDADA` com `linhasValidas`, `linhasDuplicadas`, `linhasErro` |
+| `GET /importacoes/{id}/linhas?situacao=VALIDA\|DUPLICADA\|ERRO\|IMPORTADA` | paginação → 200 página de `{ numeroLinha, dados, situacao, mensagens }` |
+| `POST /importacoes/{id}/confirmacao` | corpo `{ confirmarRepeticao? }` → 200 `Importacao` `CONCLUIDA`; 409 se o mesmo arquivo já foi importado e `confirmarRepeticao` não veio `true` |
+| `POST /importacoes/{id}/descarte` | 200 `Importacao` `DESCARTADA` |
+| `GET /importacoes`, `GET /importacoes/{id}` | 200 página / `Importacao` (com `jaImportado`) |
+
+Regras: agente duplicado (mesmo nome na mesma congregação, ou mesmo CPF), talão duplicado (número + valor de face)
+e prestação duplicada (mesma data, talão, agente e folhas) não entram. Área ou congregação inexistente na
+importação de agentes é cadastrada (avisado na prévia). Prestação importada tem origem `IMPORTACAO`.
 
 ## Área do agente (somente AGENTE)
 

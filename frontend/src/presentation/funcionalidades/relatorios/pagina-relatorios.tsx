@@ -116,10 +116,10 @@ export function PaginaRelatorios() {
         }
       />
       {/* Tipo de relatório: abas com sublinhado (um rádio por aba, para o leitor de tela). */}
-      <fieldset className="mb-4">
+      <fieldset className="mb-4 min-w-0">
         <legend className="sr-only">Relatório</legend>
         <div
-          className="-mx-4 flex [scrollbar-width:none] gap-1 overflow-x-auto border-b border-borda px-4 lg:mx-0 lg:px-0"
+          className="relative -mx-4 flex [scrollbar-width:none] gap-1 overflow-x-auto border-b border-borda px-4 lg:mx-0 lg:px-0"
           role="radiogroup"
           aria-label="Relatório"
         >
@@ -153,7 +153,7 @@ export function PaginaRelatorios() {
         aria-label="Filtros do relatório"
         className="mb-4 grid gap-4 rounded-xl border border-borda bg-superficie p-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-0 lg:p-0"
       >
-        <fieldset className="flex flex-col gap-3 lg:border-r lg:border-borda lg:p-4">
+        <fieldset className="flex min-w-0 flex-col gap-3 lg:border-r lg:border-borda lg:p-4">
           <legend className="float-left mb-1 text-xs font-semibold tracking-wider text-aco uppercase">Período</legend>
           <AtalhosLista
             rotulo="Período do relatório"
@@ -175,7 +175,7 @@ export function PaginaRelatorios() {
             </GrupoCampo>
           </div>
         </fieldset>
-        <fieldset className="flex flex-col gap-3 lg:p-4">
+        <fieldset className="flex min-w-0 flex-col gap-3 lg:p-4">
           <legend className="float-left mb-1 text-xs font-semibold tracking-wider text-aco uppercase">Recorte</legend>
           <div className="clear-left grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <GrupoCampo rotulo="Área">

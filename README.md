@@ -52,6 +52,13 @@ docker compose ps             # tudo "healthy"
 
 Abra `http://localhost:<APP_PORT>` e entre com `ADMIN_LOGIN`/`ADMIN_SENHA`.
 
+### E-mail (opcional)
+
+Relatórios por e-mail e "Esqueceu a senha?" usam SMTP. Preencha no `.env` `MAIL_HOST`, `MAIL_PORT` (587),
+`MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` e confira `APP_PUBLIC_URL` (vai no
+link de redefinição). Sem `MAIL_HOST` o sistema funciona normalmente: o botão de envio aparece desativado e o login
+continua orientando a falar com a coordenação.
+
 ## Desenvolvimento
 
 ```bash

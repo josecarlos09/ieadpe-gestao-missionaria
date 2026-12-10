@@ -56,6 +56,16 @@ já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 | `GET /relatorios/{tipo}`, `GET /relatorios/{tipo}/arquivo` | sim | 403 | 401 |
 | `GET /me/prestacoes`, `GET /me/resumo`, `GET /me/entregas` | 403 | sim (somente os próprios) | 401 |
 
+## Fase 4 (implementada)
+
+| Rota | Administrativos | AGENTE | Sem token |
+|---|---|---|---|
+| `GET/POST /emails`, `GET /emails/configuracao`, `POST /emails/{id}/reenvio` | sim | 403 | 401 |
+| `GET/POST /importacoes`, `GET /importacoes/{id}`, `GET /importacoes/{id}/linhas`, `POST /importacoes/{id}/previa\|confirmacao\|descarte`, `GET /importacoes/modelo/{tipo}` | sim | 403 | 401 |
+| `GET /autenticacao/recuperacao/disponivel`, `POST /autenticacao/recuperacao`, `POST /autenticacao/recuperacao/redefinir` | público | público | público |
+
+Conferido por `MatrizPermissoesIntegracaoTest` (420 combinações de rota × perfil).
+
 ### Regras de serviço da Fase 3
 
 - Prestação só para talão que está com o agente informado (bloqueio pessimista no talão); senão 409 e nada é gravado.
