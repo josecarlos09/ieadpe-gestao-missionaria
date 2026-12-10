@@ -326,39 +326,38 @@ function BarraLateral({
   return (
     <aside
       className={cn(
-        // Menu em azul petróleo (cor do letreiro da logomarca); `moldura` deixa o foco em azul-céu.
-        'moldura sticky top-0 hidden h-dvh shrink-0 flex-col bg-tinta text-white md:flex',
+        // Menu branco, da mesma cor do fundo da logomarca: o emblema fica integrado, sem placa.
+        // O azul e o vermelho da IEADPE marcam a navegação (item ativo, ícones, faixa).
+        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-borda bg-superficie md:flex',
         recolhida ? 'w-[4.5rem]' : 'w-[4.5rem] lg:w-64',
         'transition-[width] duration-200 ease-saida',
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
-      {/* A logomarca em destaque, numa placa clara (o letreiro azul não se lê sobre o azul), com
-          a faixa das quatro cores institucionais embaixo. */}
-      <div className={cn('shrink-0 p-2.5', !recolhida && 'lg:p-4')}>
-        <div className="overflow-hidden rounded-xl bg-superficie shadow-cartao">
-          <div
-            className={cn(
-              'flex flex-col items-center gap-2 p-1.5 text-center',
-              !recolhida && 'lg:px-3 lg:pt-4 lg:pb-3',
-            )}
-          >
-            <MarcaMissoes
-              tamanho="pequena"
-              className={cn('h-9', !recolhida && 'lg:h-20')}
-            />
-            <NomeMissoes
-              className={cn('items-center text-sm', recolhida ? 'hidden' : 'hidden lg:flex')}
-            />
-          </div>
-          <FaixaInstitucional />
+      {/* Logomarca direto sobre o branco do menu, com a faixa das quatro cores embaixo. Em telas
+          baixas (notebooks de 768px) o emblema encolhe para todas as opções caberem sem rolagem. */}
+      <div className="shrink-0">
+        <div
+          className={cn(
+            'flex flex-col items-center gap-1.5 px-2 py-3 text-center',
+            !recolhida && 'lg:px-4 lg:pt-5 lg:pb-4 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-3',
+          )}
+        >
+          <MarcaMissoes
+            tamanho="pequena"
+            className={cn('h-10', !recolhida && 'lg:h-[4.5rem] lg:[@media(max-height:820px)]:h-14')}
+          />
+          <NomeMissoes className={cn('items-center text-sm', recolhida ? 'hidden' : 'hidden lg:flex')} />
         </div>
+        <FaixaInstitucional />
       </div>
       <nav
         aria-label="Menu principal"
         className={cn(
-          'flex flex-1 flex-col gap-6 overflow-y-auto px-2.5 pt-4 pb-4 [scrollbar-width:thin]',
-          !recolhida && 'lg:px-4',
+          // Cabe na altura da tela em notebooks e monitores; a rolagem só existe como último recurso
+          // (janelas muito baixas), e então fina e discreta, para nenhuma opção ficar inacessível.
+          'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2.5 pt-4 pb-3 [scrollbar-color:var(--borda-forte)_transparent] [scrollbar-width:thin] [@media(max-height:760px)]:gap-2.5 [@media(max-height:760px)]:pt-2.5',
+          !recolhida && 'lg:px-3',
         )}
       >
         {GRUPOS.map((grupo) => {
@@ -368,14 +367,14 @@ function BarraLateral({
             <div key={grupo}>
               <p
                 className={cn(
-                  'mb-2 px-3 text-[0.6875rem] font-semibold tracking-wider text-white/55 uppercase',
+                  'mb-1.5 px-3 text-[0.6875rem] font-semibold tracking-wider text-aco uppercase',
                   soLarga,
                 )}
               >
                 {grupo}
               </p>
-              <div aria-hidden className={cn('mx-2 mb-2 h-px bg-white/15', soEstreita)} />
-              <ul className="flex flex-col gap-1">
+              <div aria-hidden className={cn('mx-2 mb-1.5 h-px bg-borda', soEstreita)} />
+              <ul className="flex flex-col gap-0.5">
                 {doGrupo.map(({ caminho, rotulo, icone: Icone }) => {
                   const contagem = contagens[caminho]
                   return (
@@ -387,14 +386,14 @@ function BarraLateral({
                         title={recolhida ? rotulo : undefined}
                         className={({ isActive }) =>
                           cn(
-                            // Item ativo: placa clara com o texto em azul e um fio da cor da chama;
-                            // os demais em branco translúcido, com um realce suave ao passar o mouse.
-                            'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.875rem] transition-colors duration-150',
-                            'before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full',
+                            // Item ativo: azul da IEADPE com um fio vermelho (a chama do emblema);
+                            // os demais em texto escuro, com realce azul-claro ao passar o mouse.
+                            'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.875rem] transition-[background-color,color,transform] duration-150 active:scale-[0.98] [@media(max-height:760px)]:h-9',
+                            'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full',
                             recolhida ? 'justify-center' : 'max-lg:justify-center',
                             isActive
-                              ? 'bg-superficie font-semibold text-tinta shadow-cartao before:bg-brasa'
-                              : 'font-medium text-white/80 hover:bg-white/10 hover:text-white',
+                              ? 'bg-tinta font-semibold text-white shadow-cartao before:bg-brasa'
+                              : 'font-medium text-texto hover:bg-acao-suave hover:text-tinta',
                           )
                         }
                       >
@@ -404,7 +403,7 @@ function BarraLateral({
                               <Icone
                                 className={cn(
                                   'size-[1.125rem] transition-colors',
-                                  isActive ? 'text-acao' : 'text-white/70 group-hover:text-white',
+                                  isActive ? 'text-white' : 'text-acao group-hover:text-tinta',
                                 )}
                                 aria-hidden
                               />
@@ -435,7 +434,7 @@ function BarraLateral({
                               <span
                                 aria-hidden
                                 className={cn(
-                                  'rounded-sm bg-white/15 px-1.5 py-px text-xs font-semibold text-white numeros',
+                                  'rounded-sm bg-gelo px-1.5 py-px text-xs font-semibold text-tinta numeros',
                                   soLarga,
                                 )}
                               >
@@ -463,19 +462,22 @@ function BarraLateral({
           )
         })}
       </nav>
-      <div className={cn('shrink-0 border-t border-white/12 p-2.5', !recolhida && 'lg:px-4')}>
+      {/* Rodapé numa linha só: quem está usando e o botão de recolher (economiza altura). */}
+      <div
+        className={cn(
+          'flex shrink-0 items-center gap-2 border-t border-borda p-2.5',
+          recolhida ? 'flex-col' : 'max-lg:flex-col lg:px-3',
+        )}
+      >
         {usuario && (
           <div
-            className={cn(
-              'mb-1 flex items-center gap-2.5 px-2 py-1.5',
-              recolhida ? 'justify-center' : 'max-lg:justify-center',
-            )}
+            className="flex min-w-0 flex-1 items-center gap-2.5 px-1"
             title={recolhida ? `${usuario.nome} · ${ROTULO_PERFIL[usuario.perfil]}` : undefined}
           >
-            <Iniciais nome={usuario.nome} className="size-7 text-[0.6875rem]" />
+            <Iniciais nome={usuario.nome} className="size-8 text-[0.6875rem]" />
             <span className={cn('min-w-0 leading-tight', recolhida ? 'sr-only' : 'max-lg:sr-only')}>
-              <span className="block truncate text-rotulo font-medium text-white">{usuario.nome}</span>
-              <span className="block text-xs text-white/65">{ROTULO_PERFIL[usuario.perfil]}</span>
+              <span className="block truncate text-rotulo font-semibold text-texto-forte">{usuario.nome}</span>
+              <span className="block text-xs text-suave">{ROTULO_PERFIL[usuario.perfil]}</span>
             </span>
           </div>
         )}
@@ -483,14 +485,13 @@ function BarraLateral({
           type="button"
           onClick={aoAlternar}
           aria-label={recolhida ? 'Abrir a barra lateral' : 'Recolher a barra lateral'}
-          className="hidden h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-rotulo font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:flex"
+          title={recolhida ? 'Abrir menu' : 'Recolher menu'}
+          className="hidden size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-suave transition-colors hover:bg-acao-suave hover:text-tinta lg:grid"
         >
           {recolhida ? (
-            <PanelLeftOpen className="mx-auto size-4" aria-hidden />
+            <PanelLeftOpen className="size-[1.125rem]" aria-hidden />
           ) : (
-            <>
-              <PanelLeftClose className="size-4" aria-hidden /> Recolher menu
-            </>
+            <PanelLeftClose className="size-[1.125rem]" aria-hidden />
           )}
         </button>
       </div>

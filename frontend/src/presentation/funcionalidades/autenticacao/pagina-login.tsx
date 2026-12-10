@@ -8,7 +8,6 @@ import { z } from 'zod'
 import type { Credenciais } from '@/application/portas/repositorio-autenticacao'
 import { AvisoConexao } from '@/presentation/componentes/layout/aviso-conexao'
 import {
-  FaixaInstitucional,
   FOTO_LOGIN,
   INSTITUICAO_COMPLETA,
   LEMA,
@@ -97,103 +96,53 @@ export function PaginaLogin() {
 
   const { errors } = formulario.formState
   return (
-    <div className="flex min-h-dvh flex-col bg-tinta">
+    // Composição do modelo login01.jpg (pasta "desing"): fundo azul, um cartão central com o painel
+    // de boas-vindas à esquerda (borda curva e esferas em azul) e o formulário à direita; a logomarca
+    // da IEADPE fica no lado branco, onde se lê com as cores originais.
+    <div className="flex min-h-dvh flex-col bg-[linear-gradient(180deg,var(--marinho-3)_0%,var(--marinho-2)_55%,var(--tinta)_100%)]">
       <AvisoConexao className="fixed inset-x-0 top-0 z-50" />
 
-      {/* Barra institucional: a logomarca em destaque sobre o claro, o nome da Secretaria e o acesso. */}
-      <header>
-        <section aria-label={NOME_MARCA} className="bg-superficie">
-          <div className="mx-auto flex max-w-6xl items-center gap-3.5 px-4 py-2.5 sm:px-6 lg:gap-5 lg:px-8 lg:py-3.5">
-            <MarcaMissoes tamanho="cabecalho" />
-            <div className="min-w-0 leading-tight">
-              <p className="text-base font-semibold tracking-titulo text-tinta lg:text-lg">
-                {NOME_MARCA}
-              </p>
-              <p className="text-rotulo text-suave">
-                <span className="max-sm:hidden">{INSTITUICAO_COMPLETA}</span>
-                <span className="sm:hidden" aria-hidden>
-                  IEADPE · Filial Caruaru
-                </span>
-              </p>
-            </div>
-            <nav
-              aria-label="Acesso"
-              className="ml-auto hidden items-center gap-1 text-sm font-medium md:flex"
-            >
-              <a
-                href="#formulario-login"
-                className="rounded-lg bg-acao-suave px-3.5 py-2 font-semibold text-tinta"
-              >
-                Entrar
-              </a>
-              {recuperacaoDisponivel.data && (
-                <Link
-                  to="/recuperar-senha"
-                  className="rounded-lg px-3.5 py-2 text-suave transition-colors hover:bg-gelo hover:text-tinta"
-                >
-                  Recuperar senha
-                </Link>
-              )}
-            </nav>
-          </div>
-          <FaixaInstitucional />
-        </section>
-      </header>
-
-      <main className="relative isolate flex flex-1 items-center justify-center overflow-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-12">
-        {/* Dois círculos de fundo em tons do próprio azul, ecoando o globo do emblema. */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -top-48 -left-40 -z-10 size-[34rem] rounded-full bg-marinho-2/70"
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-40 -bottom-56 -z-10 size-[30rem] rounded-full bg-marinho-3/25"
-        />
-
-        <div className="grid w-full max-w-xl lg:max-w-5xl overflow-hidden rounded-[1.25rem] bg-superficie shadow-elevado lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-          {/* Painel de boas-vindas: a frase da Secretaria. Com foto autorizada, ela fica ao fundo. */}
-          <div className="moldura relative isolate flex flex-col justify-between overflow-hidden bg-marinho-2 px-6 py-7 text-white sm:px-8 lg:px-12 lg:py-12">
+      <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 lg:px-10 lg:py-12">
+        <div className="relative isolate grid w-full max-w-md overflow-hidden rounded-2xl bg-superficie shadow-elevado lg:max-w-[60rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+          {/* Painel de boas-vindas: azul, com a borda direita curva e duas esferas, como no modelo. */}
+          <div className="moldura relative isolate flex min-h-[13rem] flex-col justify-center overflow-hidden bg-[linear-gradient(160deg,var(--marinho-3),var(--marinho-2))] px-7 pt-8 pb-16 text-white sm:px-9 lg:min-h-[34rem] lg:rounded-tr-[55%_42%] lg:px-12 lg:pt-10 lg:pb-28">
             {FOTO_LOGIN && (
               <>
-                <img
-                  src={FOTO_LOGIN}
-                  alt=""
-                  className="absolute inset-0 -z-20 size-full object-cover"
-                />
+                <img src={FOTO_LOGIN} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
                 <span aria-hidden className="absolute inset-0 -z-10 bg-tinta/75" />
               </>
             )}
             <span
               aria-hidden
-              className="pointer-events-none absolute -right-28 -bottom-28 -z-10 size-80 rounded-full bg-white/[0.06]"
+              className="pointer-events-none absolute -bottom-24 -left-20 -z-10 size-56 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--marinho-3),var(--tinta))] opacity-90 lg:-bottom-28 lg:-left-24 lg:size-72"
             />
-            <div>
-              <p className="text-xs font-semibold tracking-maiusculas text-ceu uppercase">
-                Secretaria de Missões · Caruaru
-              </p>
-              <p className="mt-3 text-xl leading-tight font-semibold tracking-titulo text-balance lg:text-[2rem]">
-                Gestão missionária da IEADPE Caruaru
-              </p>
-              <p className="mt-3 max-w-sm text-sm text-white/75 max-lg:hidden">
-                Agentes missionários, talões, contribuições e relatórios do departamento, em um só
-                lugar.
-              </p>
-            </div>
-            <figure className="mt-6 lg:mt-20">
-              <span aria-hidden className="block h-[3px] w-10 rounded-full bg-brasa" />
-              <blockquote className="mt-4 text-base leading-snug font-medium text-balance text-white lg:text-[1.375rem]">
-                <span aria-hidden>“</span>
-                {LEMA}
-                <span aria-hidden>”</span>
-              </blockquote>
-            </figure>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -bottom-10 left-[52%] -z-10 hidden size-44 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--marinho-3),var(--tinta))] shadow-elevado lg:block"
+            />
+            <p className="text-3xl font-extrabold tracking-wide uppercase lg:text-[2.5rem] lg:leading-none">
+              Bem-vindo
+            </p>
+            <p className="mt-2 text-sm font-bold tracking-maiusculas uppercase lg:text-base">
+              Secretaria de Missões
+            </p>
+            <blockquote className="mt-4 max-w-xs text-sm leading-relaxed text-white/85 lg:mt-5">
+              <span aria-hidden>“</span>
+              {LEMA}
+              <span aria-hidden>”</span>
+            </blockquote>
           </div>
 
-          {/* Área de autenticação. */}
+          {/* Esfera no canto inferior direito do lado branco, como no modelo. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-14 -bottom-14 -z-10 hidden size-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--marinho-3),var(--marinho-2))] lg:block"
+          />
+
+          {/* Área de autenticação, com a logomarca da IEADPE no topo. */}
           <div
             id="formulario-login"
-            className="flex justify-center px-6 py-8 sm:px-10 lg:items-center lg:px-12 lg:py-12"
+            className="flex justify-center px-6 py-8 sm:px-10 lg:items-center lg:px-14 lg:py-10"
           >
             <form
               noValidate
@@ -201,13 +150,21 @@ export function PaginaLogin() {
                 // Um envio por vez: o botão já fica desativado, e isto cobre o Enter repetido.
                 if (!login.isPending) login.mutate(valores)
               })}
-              className="flex w-full max-w-[400px] flex-col gap-5"
+              className="flex w-full max-w-[22rem] flex-col gap-4"
             >
-              <div>
-                <h1 className="font-titulo text-titulo leading-tight font-semibold tracking-titulo text-texto-forte lg:text-titulo-grande">
+              <section aria-label={NOME_MARCA} className="flex items-center gap-3">
+                <MarcaMissoes tamanho="cabecalho" />
+                <div className="min-w-0 leading-tight">
+                  <p className="text-sm font-semibold text-tinta">{NOME_MARCA}</p>
+                  <p className="text-xs text-suave">{INSTITUICAO_COMPLETA}</p>
+                </div>
+              </section>
+
+              <div className="mt-1">
+                <h1 className="font-titulo text-titulo-grande leading-tight font-bold tracking-titulo text-tinta">
                   Entrar no sistema
                 </h1>
-                <p className="mt-1.5 text-corpo text-suave">
+                <p className="mt-1 text-sm text-suave">
                   Use o usuário e a senha que a coordenação cadastrou.
                 </p>
               </div>
@@ -246,11 +203,15 @@ export function PaginaLogin() {
                 )}
               </GrupoCampo>
               {capsLock && (
-                <p
-                  role="status"
-                  className="-mt-2 flex items-center gap-1.5 text-sm font-medium text-atencao"
-                >
+                <p role="status" className="-mt-2 flex items-center gap-1.5 text-sm font-medium text-atencao">
                   <ArrowBigUp className="size-4" aria-hidden /> Caps Lock está ligado.
+                </p>
+              )}
+              {recuperacaoDisponivel.data && (
+                <p className="-mt-1 text-right text-sm">
+                  <Link to="/recuperar-senha" className="font-semibold text-acao hover:underline">
+                    Esqueceu a senha?
+                  </Link>
                 </p>
               )}
               <Botao
@@ -259,7 +220,7 @@ export function PaginaLogin() {
                 largo
                 disabled={login.isPending}
                 aria-busy={login.isPending}
-                className="mt-1 h-12 rounded-lg shadow-cartao lg:h-12"
+                className="mt-1 h-12 rounded-lg bg-tinta shadow-cartao hover:bg-marinho-2 lg:h-12"
               >
                 {login.isPending ? (
                   <>
@@ -269,28 +230,16 @@ export function PaginaLogin() {
                   'Entrar'
                 )}
               </Botao>
-              {/* Com o e-mail configurado, a própria pessoa recupera a senha; sem ele, quem cuida das
-              senhas e dos acessos é a coordenação. Não há "criar conta". */}
-              {recuperacaoDisponivel.data ? (
-                <p className="flex flex-col items-center gap-1 text-center text-sm text-suave">
-                  <Link to="/recuperar-senha" className="font-medium text-acao hover:underline">
-                    Esqueceu a senha?
-                  </Link>
-                  <span>Ainda não tem acesso? Fale com a coordenação do departamento.</span>
-                </p>
-              ) : (
-                <p className="text-center text-sm text-balance text-suave">
-                  Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação do departamento.
-                </p>
-              )}
+              {/* Não há "criar conta": quem cuida dos acessos é a coordenação. */}
+              <p className="text-center text-xs text-balance text-suave">
+                {recuperacaoDisponivel.data
+                  ? 'Ainda não tem acesso? Fale com a coordenação do departamento.'
+                  : 'Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação do departamento.'}
+              </p>
             </form>
           </div>
         </div>
       </main>
-
-      <footer className="px-4 pt-2 pb-6 text-center text-xs text-white/60">
-        © {new Date().getFullYear()} {NOME_MARCA} · {INSTITUICAO_COMPLETA}
-      </footer>
     </div>
   )
 }
