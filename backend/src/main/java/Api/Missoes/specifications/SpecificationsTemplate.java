@@ -80,4 +80,15 @@ public final class SpecificationsTemplate {
             return comTalao ? cb.exists(sub) : cb.not(cb.exists(sub));
         };
     }
+
+    /** {@code GET /taloes?numero=&valorFace=&situacao=&agenteAtualId=} */
+    @And({
+            @Spec(path = "numero", spec = LikeIgnoreCase.class),
+            @Spec(path = "valorFace", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION),
+            @Spec(path = "situacao", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION),
+            @Spec(path = "agenteAtual.agenteId", params = "agenteAtualId", spec = Equal.class,
+                    onTypeMismatch = OnTypeMismatch.EXCEPTION)
+    })
+    public interface TalaoSpec extends Specification<Api.Missoes.models.TalaoModel> {
+    }
 }

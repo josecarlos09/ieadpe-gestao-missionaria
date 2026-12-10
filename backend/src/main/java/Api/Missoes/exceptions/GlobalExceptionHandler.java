@@ -67,7 +67,8 @@ public class GlobalExceptionHandler {
     // Enums que podem aparecer nos filtros dinâmicos (@Spec), usados para informar os valores permitidos
     // quando o filtro recebe um valor inválido (issue #4).
     private static final List<Class<? extends Enum<?>>> ENUMS_DOS_FILTROS = List.of(
-            PerfilUsuario.class, StatusUsuario.class, OperacaoAuditoria.class);
+            PerfilUsuario.class, StatusUsuario.class, OperacaoAuditoria.class,
+            Api.Missoes.enums.SituacaoAgente.class, Api.Missoes.enums.SituacaoTalao.class);
 
     // Tipos inteiros dos DTOs (quantidades): valor fracionário é recusado, não truncado.
     private static final Set<Class<?>> TIPOS_INTEIROS = Set.of(Integer.class, int.class, Long.class, long.class,
