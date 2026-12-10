@@ -9,7 +9,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import Api.Missoes.services.ExtratoTalaoService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,8 +24,11 @@ public class MeController {
 
     private final MeService servico;
 
-    public MeController(MeService servico) {
+    private final ExtratoTalaoService extratos;
+
+    public MeController(MeService servico, ExtratoTalaoService extratos) {
         this.servico = servico;
+        this.extratos = extratos;
     }
 
     @GetMapping("/agente")
@@ -46,5 +51,10 @@ public class MeController {
     @GetMapping("/taloes/{id}/associacoes")
     public ResponseEntity<List<AssociacaoResponseDto>> associacoes(@PathVariable UUID id) {
         return ResponseEntity.ok(servico.minhasAssociacoes(id).stream().map(AssociacaoResponseDto::de).toList());
+    }
+
+    @GetMapping(value = "/taloes/{id}/extrato.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> extrato(@PathVariable UUID id) {
+        return ArquivoHttp.anexo(extratos.meuExtrato(id), MediaType.APPLICATION_PDF);
     }
 }

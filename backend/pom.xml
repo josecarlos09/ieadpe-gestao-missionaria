@@ -110,6 +110,13 @@
         </dependency>
 
         <!-- Dependências do Spring Security-->
+        <!-- OpenPDF (LGPL-2.1/MPL-2.0), mesma versão da referência: extratos e relatórios em PDF. -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>3.0.6</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
@@ -151,6 +158,14 @@
         </dependency>
 
         <!-- Testes -->
+        <!-- Só nos testes: lê o texto dos PDFs gerados (Apache-2.0). -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

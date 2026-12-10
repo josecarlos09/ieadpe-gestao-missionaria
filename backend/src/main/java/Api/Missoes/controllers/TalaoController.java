@@ -9,7 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import Api.Missoes.services.ExtratoTalaoService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -25,8 +27,11 @@ public class TalaoController {
 
     private final TalaoService servico;
 
-    public TalaoController(TalaoService servico) {
+    private final ExtratoTalaoService extratos;
+
+    public TalaoController(TalaoService servico, ExtratoTalaoService extratos) {
         this.servico = servico;
+        this.extratos = extratos;
     }
 
     @GetMapping
@@ -87,5 +92,10 @@ public class TalaoController {
     public ResponseEntity<Void> excluir(@PathVariable UUID id) {
         servico.excluir(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(value = "/{id}/extrato.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> extrato(@PathVariable UUID id) {
+        return ArquivoHttp.anexo(extratos.extrato(id), MediaType.APPLICATION_PDF);
     }
 }
