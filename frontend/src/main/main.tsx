@@ -1,5 +1,4 @@
 import '@fontsource-variable/inter'
-import '@fontsource-variable/sora'
 import '@/presentation/estilos/global.css'
 
 import { StrictMode } from 'react'

@@ -1,64 +1,77 @@
-import { Earth } from 'lucide-react'
-
 import { cn } from '@/presentation/lib/cn'
 
 /**
- * Identificação institucional em texto. Os logotipos oficiais (agentes missionários IEADPE e o selo da
- * Filial Caruaru) só entram quando a coordenação fornecer os arquivos autorizados: até lá, nada de imagem
- * que pareça um logotipo oficial.
+ * Identidade institucional. O emblema é a logomarca da Assembleia de Deus · Caruaru fornecida pela
+ * coordenação (10/12/2026), recortada do fundo original sem nenhuma alteração do desenho. Arquivo em
+ * public/marca/ieadpe-caruaru.png: para trocar por uma versão em melhor resolução, basta substituir o
+ * arquivo (mesma proporção, fundo transparente).
  */
-export const NOME_MARCA = 'Departamento de Missões'
+export const NOME_MARCA = 'Secretaria de Missões'
 export const INSTITUICAO = 'IEADPE · Filial Caruaru'
-export const LEMA = 'Doe para semear, semeie para salvar.'
+export const INSTITUICAO_COMPLETA = 'Assembleia de Deus em Pernambuco · Filial Caruaru'
+export const LEMA =
+  'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.'
+export const ARQUIVO_MARCA = '/marca/ieadpe-caruaru.png'
+const NOME_EMBLEMA = 'Assembleia de Deus · Caruaru'
 
-/** Símbolo neutro (globo), referência discreta à obra missionária. Não é o logotipo da igreja. */
+const TAMANHOS = {
+  /** Cabeçalho do celular e barra lateral recolhida. */
+  pequena: 'h-8',
+  /** Barra lateral aberta e telas de senha. */
+  media: 'h-11',
+  /** Login. */
+  grande: 'h-28 lg:h-44',
+} as const
+
+/**
+ * O emblema oficial, sempre sobre fundo claro: o letreiro azul da marca some sobre o azul da
+ * interface. Proporção original (≈ 1,19 : 1), sem esticar nem recortar.
+ */
 export function MarcaMissoes({
-  compacta = false,
-  sobreClaro = false,
+  tamanho = 'media',
+  decorativa = false,
   className,
 }: {
-  compacta?: boolean
-  /** No fundo branco: quadrado em azul royal com o globo branco. */
-  sobreClaro?: boolean
+  tamanho?: keyof typeof TAMANHOS
+  /** Ao lado do nome por extenso: o leitor de tela não precisa ouvir a marca duas vezes. */
+  decorativa?: boolean
   className?: string
 }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'grid shrink-0 place-items-center rounded-md',
-        sobreClaro ? 'bg-tinta text-white' : 'bg-white text-tinta',
-        compacta ? 'size-8' : 'size-10',
-        className,
-      )}
-    >
-      <Earth className={compacta ? 'size-4.5' : 'size-5.5'} strokeWidth={1.75} />
+    <img
+      src={ARQUIVO_MARCA}
+      alt={decorativa ? '' : NOME_EMBLEMA}
+      aria-hidden={decorativa || undefined}
+      width={393}
+      height={330}
+      decoding="async"
+      draggable={false}
+      className={cn('w-auto shrink-0 select-none', TAMANHOS[tamanho], className)}
+    />
+  )
+}
+
+/** Nome em duas linhas: "Secretaria de Missões" e, embaixo, "IEADPE · Filial Caruaru". */
+export function NomeMissoes({ className }: { className?: string }) {
+  return (
+    <span className={cn('flex flex-col leading-tight whitespace-nowrap', className)}>
+      <span className="font-semibold tracking-[-0.01em] text-texto-forte">{NOME_MARCA}</span>
+      <span className="text-[0.8em] font-medium text-suave">{INSTITUICAO}</span>
     </span>
   )
 }
 
-/** Nome em duas linhas: "Departamento de Missões" e, embaixo, "IEADPE · Filial Caruaru". */
-export function NomeMissoes({
-  sobreClaro = false,
-  className,
-}: {
-  sobreClaro?: boolean
-  className?: string
-}) {
+/**
+ * As quatro cores institucionais que acompanham o emblema (verde, vermelho, amarelo e azul), na
+ * mesma ordem do material oficial. Usada só como fio de identidade no topo do login e do menu.
+ */
+export function FaixaInstitucional({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        'flex flex-col font-titulo leading-none tracking-marca whitespace-nowrap',
-        sobreClaro ? 'text-tinta' : 'text-white',
-        className,
-      )}
-    >
-      <span className="font-bold">Missões</span>{' '}
-      <span
-        className={cn('mt-0.5 text-[0.75em] font-medium', sobreClaro ? 'text-suave' : 'text-ceu')}
-      >
-        {INSTITUICAO}
-      </span>
-    </span>
+    <div aria-hidden className={cn('flex h-1 w-full', className)}>
+      <span className="flex-1 bg-[#018c48]" />
+      <span className="flex-1 bg-[#be090e]" />
+      <span className="flex-1 bg-[#e3c72f]" />
+      <span className="flex-1 bg-[#029ddf]" />
+    </div>
   )
 }

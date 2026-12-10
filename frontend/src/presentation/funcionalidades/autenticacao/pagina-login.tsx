@@ -1,15 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import {
-  ArrowBigUp,
-  FileText,
-  Loader2,
-  Lock,
-  type LucideIcon,
-  ReceiptText,
-  User,
-  Users,
-} from 'lucide-react'
+import { ArrowBigUp, Loader2, Lock, type LucideIcon, User } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
@@ -17,11 +8,11 @@ import { z } from 'zod'
 import type { Credenciais } from '@/application/portas/repositorio-autenticacao'
 import { AvisoConexao } from '@/presentation/componentes/layout/aviso-conexao'
 import {
-  INSTITUICAO,
+  FaixaInstitucional,
+  INSTITUICAO_COMPLETA,
   LEMA,
   MarcaMissoes,
   NOME_MARCA,
-  NomeMissoes,
 } from '@/presentation/componentes/layout/marca'
 import { Aviso, AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Botao } from '@/presentation/componentes/ui/botao'
@@ -58,25 +49,6 @@ function ComIcone({ icone: Icone, children }: { icone: LucideIcon; children: Rea
   )
 }
 
-/** O que o sistema organiza, em três linhas (painel institucional, só no computador). */
-const DESTAQUES: { icone: LucideIcon; titulo: string; texto: string }[] = [
-  {
-    icone: Users,
-    titulo: 'Agentes missionários',
-    texto: 'Cadastro, congregação e área de atuação.',
-  },
-  {
-    icone: ReceiptText,
-    titulo: 'Talões e prestações de contas',
-    texto: 'Entregas, transferências e cada contribuição conferida.',
-  },
-  {
-    icone: FileText,
-    titulo: 'Relatórios do departamento',
-    texto: 'Arrecadação por agente, área e congregação.',
-  },
-]
-
 /** Lê (e apaga) o aviso de sessão encerrada deixado pelo cliente HTTP. */
 function useSessaoEncerrada(): boolean {
   const [encerrada] = useState(() => {
@@ -89,9 +61,10 @@ function useSessaoEncerrada(): boolean {
 
 /**
  * Login em duas áreas.
- * - Computador: à esquerda o painel institucional em azul royal (cor do impresso do talão), com o nome do
- *   departamento, o lema e três destaques; à direita o formulário.
- * - Celular: o painel vira uma faixa azul no topo e o formulário fica logo abaixo, sem rolagem.
+ * - Computador: à esquerda a identificação institucional sobre fundo claro (o emblema oficial só se lê
+ *   sobre o claro), com a faixa das quatro cores, o nome da Secretaria de Missões e a frase; à direita
+ *   o formulário.
+ * - Celular: o emblema e o nome no topo, o formulário logo abaixo.
  * Depois de entrar: administrativos vão para o Início; agentes, para Meus dados.
  */
 export function PaginaLogin() {
@@ -122,61 +95,41 @@ export function PaginaLogin() {
 
   const { errors } = formulario.formState
   return (
-    <main className="flex min-h-dvh flex-col bg-chao lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:bg-superficie">
+    <main className="flex min-h-dvh flex-col bg-superficie lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <AvisoConexao className="fixed inset-x-0 top-0 z-50" />
 
-      {/* Área institucional: faixa no celular, metade da tela no computador. */}
+      <FaixaInstitucional className="fixed inset-x-0 top-0 z-40" />
+
+      {/* Área institucional. Quando houver fotografia autorizada, ela entra aqui (FOTO_INSTITUCIONAL). */}
       <section
-        aria-label="Departamento de Missões"
-        className="moldura relative isolate overflow-hidden bg-tinta px-6 pt-8 pb-14 text-white lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-12 xl:px-20"
+        aria-label={NOME_MARCA}
+        className="relative flex flex-col items-center border-borda px-6 pt-10 pb-6 text-center lg:items-start lg:justify-center lg:border-r lg:bg-gelo lg:px-14 lg:py-16 lg:text-left xl:px-20"
       >
-
-        <div className="flex items-center gap-3">
-          <MarcaMissoes />
-          <NomeMissoes className="text-lg" />
+        <div className="flex max-w-lg flex-col items-center gap-5 lg:items-start lg:gap-9">
+          <MarcaMissoes tamanho="grande" />
+          <div>
+            <p className="text-xs font-semibold tracking-maiusculas text-balance text-ceu-texto uppercase">
+              {INSTITUICAO_COMPLETA}
+            </p>
+            <p className="mt-2 font-titulo text-2xl leading-tight font-semibold tracking-titulo text-tinta lg:text-vitrine-grande">
+              {NOME_MARCA}
+            </p>
+          </div>
+          <figure className="lg:border-t lg:border-borda lg:pt-8">
+            <blockquote className="text-sm leading-relaxed text-balance text-suave italic lg:text-xl lg:leading-snug lg:font-medium lg:text-texto-forte lg:not-italic">
+              <span aria-hidden>“</span>
+              {LEMA}
+              <span aria-hidden>”</span>
+            </blockquote>
+          </figure>
         </div>
-
-        <div className="mt-7 max-w-lg lg:mt-0">
-          <p className="text-xs font-semibold tracking-maiusculas text-ceu uppercase">
-            Assembleia de Deus em Pernambuco · Filial Caruaru
-          </p>
-          <p className="mt-3 font-titulo text-2xl leading-tight font-semibold tracking-titulo text-balance lg:text-vitrine">
-            Cada contribuição, um passo da missão.
-          </p>
-          <p className="mt-4 max-w-md text-base text-prata">
-            Agentes missionários, talões e prestações de contas do departamento, organizados em um
-            só lugar.
-          </p>
-          <ol className="mt-10 hidden max-w-md flex-col border-l border-white/12 lg:flex">
-            {DESTAQUES.map(({ icone: Icone, titulo, texto }) => (
-              <li key={titulo} className="relative flex items-start gap-4 py-3 pl-6">
-                <span
-                  aria-hidden
-                  className="absolute top-[1.15rem] -left-[5px] size-[9px] rounded-full border-2 border-tinta bg-ceu"
-                />
-                <Icone className="mt-0.5 size-5 shrink-0 text-ceu" aria-hidden />
-                <span>
-                  <span className="block font-semibold text-white">{titulo}</span>
-                  <span className="block text-sm text-prata">{texto}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <figure className="hidden lg:block">
-          <blockquote className="font-titulo text-lg font-medium text-white/90 italic">
-            “{LEMA}”
-          </blockquote>
-          <figcaption className="mt-1 text-xs text-prata">
-            {NOME_MARCA} · {INSTITUICAO}
-          </figcaption>
-        </figure>
-        <p className="mt-4 text-sm font-medium text-ceu italic lg:hidden">{LEMA}</p>
+        <p className="absolute bottom-8 hidden text-rotulo text-suave lg:block">
+          Gestão de agentes missionários, talões, contribuições e relatórios.
+        </p>
       </section>
 
       {/* Área de autenticação: o centro da tela. No celular sobe sobre a faixa azul. */}
-      <div className="relative z-10 -mt-6 flex flex-1 justify-center rounded-t-2xl bg-superficie px-6 pt-8 pb-10 lg:mt-0 lg:items-center lg:rounded-none lg:px-10">
+      <div className="flex flex-1 justify-center px-6 pt-2 pb-10 lg:items-center lg:px-10 lg:pt-10">
         <form
           noValidate
           onSubmit={formulario.handleSubmit((valores) => {
@@ -185,13 +138,6 @@ export function PaginaLogin() {
           })}
           className="flex w-full max-w-[400px] flex-col gap-5"
         >
-          {/* A marca acima do título, no fundo claro (referência de 04/12/2026). Só no computador:
-              no celular a faixa azul logo acima já mostra a marca. */}
-          <div className="hidden items-center gap-3 lg:flex">
-            <MarcaMissoes sobreClaro />
-            <NomeMissoes sobreClaro className="text-lg" />
-          </div>
-
           <div>
             <h1 className="font-titulo text-titulo leading-tight font-semibold tracking-titulo text-texto-forte lg:text-titulo-grande">
               Entrar no sistema

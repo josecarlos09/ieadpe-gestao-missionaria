@@ -17,8 +17,8 @@ function TelaPublica({ titulo, descricao, children }: { titulo: string; descrica
     <main className="flex min-h-dvh items-start justify-center bg-chao px-4 pt-16 pb-10 sm:items-center sm:pt-10">
       <div className="w-full max-w-[420px]">
         <div className="mb-6 flex items-center gap-3">
-          <MarcaMissoes sobreClaro />
-          <NomeMissoes sobreClaro className="text-base" />
+          <MarcaMissoes />
+          <NomeMissoes className="text-base" />
         </div>
         <section className="rounded-xl border border-borda bg-superficie p-6">
           <h1 className="font-titulo text-titulo font-semibold tracking-titulo text-texto-forte">{titulo}</h1>

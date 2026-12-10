@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,7 +22,11 @@ describe('PaginaLogin', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Entrar no sistema' }),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('Doe para semear, semeie para salvar.').length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByText(
+        'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.',
+      ).length,
+    ).toBeGreaterThan(0)
     expect(
       screen.getByText(
         'Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação do departamento.',
@@ -34,9 +38,13 @@ describe('PaginaLogin', () => {
     const { casos } = criarCasosDeUsoFalsos()
     renderizarEm('/login', casos)
     await screen.findByRole('button', { name: 'Entrar' })
-    const institucional = screen.getByRole('region', { name: 'Departamento de Missões' })
+    const institucional = screen.getByRole('region', { name: 'Secretaria de Missões' })
     expect(institucional).toHaveTextContent('Assembleia de Deus em Pernambuco')
     expect(institucional).toHaveTextContent('Filial Caruaru')
+    // A marca oficial (emblema da Assembleia de Deus · Caruaru), nunca um ícone genérico.
+    expect(
+      within(institucional).getByRole('img', { name: 'Assembleia de Deus · Caruaru' }),
+    ).toHaveAttribute('src', '/marca/ieadpe-caruaru.png')
     // Redesenho institucional (10/12/2026): o globo decorativo saiu; fica só a identificação.
     expect(institucional.querySelector('[data-motivo="meridianos"]')).toBeNull()
   })

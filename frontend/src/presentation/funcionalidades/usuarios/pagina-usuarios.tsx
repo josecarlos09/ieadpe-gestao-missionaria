@@ -264,7 +264,7 @@ function ListaUsuarios({
   return (
     <ul
       className={cn(
-        'grid animar-aparecer gap-3 transition-opacity md:grid-cols-2 xl:grid-cols-3',
+        'animar-aparecer transition-opacity overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda',
         carregando && 'opacity-55',
         visibilidade,
       )}
@@ -276,7 +276,7 @@ function ListaUsuarios({
         return (
           <li
             key={usuario.id}
-            className="rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao"
+            className="px-4 py-3.5"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

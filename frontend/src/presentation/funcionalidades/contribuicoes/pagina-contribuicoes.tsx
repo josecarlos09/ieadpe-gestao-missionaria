@@ -220,12 +220,12 @@ function CartoesPrestacoes({
     return <EstadoVazio {...vazio} className="lg:hidden" />
   }
   return (
-    <ul className={cn('grid gap-3 lg:hidden', carregando && 'opacity-55')} aria-busy={carregando}>
+    <ul className={cn('overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda lg:hidden', carregando && 'opacity-55')} aria-busy={carregando}>
       {prestacoes.map((p) => (
         <li
           key={p.id}
           className={cn(
-            'rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao',
+            'px-4 py-3.5',
             p.estornada && 'opacity-75',
           )}
         >

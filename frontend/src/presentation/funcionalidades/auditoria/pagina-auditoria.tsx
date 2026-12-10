@@ -115,7 +115,8 @@ export function PaginaAuditoria() {
         <>
           <ol
             className={cn(
-              'flex flex-col gap-2.5 transition-opacity',
+              // Um registro por linha, num painel só: é um livro de registros, não uma pilha de cartões.
+              'divide-y divide-borda overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao transition-opacity',
               consulta.isFetching && 'opacity-55',
             )}
             aria-busy={consulta.isFetching}
@@ -142,7 +143,7 @@ function ItemAuditoria({ registro }: { registro: RegistroAuditoria }) {
   const temEstado = Boolean(registro.antes ?? registro.depois)
   const idDetalhe = `auditoria-${registro.id}`
   return (
-    <li className="rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao">
+    <li className="px-5 py-3.5 transition-colors hover:bg-gelo/50">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold text-texto-forte">

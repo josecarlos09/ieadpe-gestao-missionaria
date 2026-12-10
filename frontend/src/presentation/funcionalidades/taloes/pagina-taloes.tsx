@@ -196,7 +196,7 @@ function CartoesTaloes({
   return (
     <ul
       className={cn(
-        'grid animar-aparecer gap-3 transition-opacity sm:grid-cols-2 xl:grid-cols-3',
+        'animar-aparecer transition-opacity overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda',
         carregando && 'opacity-55',
         visibilidade,
       )}
@@ -207,7 +207,7 @@ function CartoesTaloes({
           <Link
             viewTransition
             to={`/taloes/${talao.id}`}
-            className="relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border border-borda/80 bg-superficie p-4 pl-5 shadow-cartao transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-acao/70 hover:border-borda-forte"
+            className="relative flex h-full flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-gelo/60 hover:border-borda-forte"
           >
             <span className="flex items-start justify-between gap-2">
               <NumeroTalao numero={talao.numero} className="text-lg" />

@@ -36,7 +36,7 @@ import { MenuSuspenso } from '../ui/menu-suspenso'
 import { AvisoConexao } from './aviso-conexao'
 import { useFocoNaTrocaDeTela } from './foco-de-tela'
 import { BARRA_INFERIOR, type GrupoMenu, ITENS_MENU, type ItemMenu } from './itens-menu'
-import { MarcaMissoes, NOME_MARCA, NomeMissoes } from './marca'
+import { FaixaInstitucional, MarcaMissoes, NOME_MARCA, NomeMissoes } from './marca'
 import { ProvedorTrilha, Trilha } from './trilha'
 
 const GRUPOS: readonly GrupoMenu[] = ['Departamento', 'Administração']
@@ -123,7 +123,7 @@ function Casca({ usuario }: { usuario: UsuarioLogado }) {
               className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-borda bg-superficie px-4 text-texto-forte md:hidden"
               style={{ viewTransitionName: 'cabecalho' }}
             >
-              {voltar ? <BotaoVoltar para={voltar} naCasca /> : <MarcaMissoes compacta sobreClaro />}
+              {voltar ? <BotaoVoltar para={voltar} naCasca /> : <MarcaMissoes tamanho="pequena" />}
               <p className="truncate text-base font-semibold">{titulo ?? NOME_MARCA}</p>
               <BarraProgresso />
             </header>
@@ -332,15 +332,17 @@ function BarraLateral({
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
+      {/* Faixa das quatro cores + emblema oficial: 4px + 52px, alinhados ao cabeçalho de 56px. */}
+      <FaixaInstitucional />
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center gap-2.5 border-b border-borda px-3',
+          'flex h-13 shrink-0 items-center gap-3 border-b border-borda px-3',
           recolhida ? 'justify-center' : 'max-lg:justify-center lg:px-4',
         )}
       >
-        <MarcaMissoes compacta sobreClaro />
+        <MarcaMissoes tamanho="pequena" className={recolhida ? undefined : 'lg:h-10'} />
         {/* flex, e não block: o nome vem empilhado em duas linhas. */}
-        <NomeMissoes sobreClaro className={cn('text-sm', recolhida ? 'hidden' : 'hidden lg:flex')} />
+        <NomeMissoes className={cn('text-sm', recolhida ? 'hidden' : 'hidden lg:flex')} />
       </div>
       <nav
         aria-label="Menu principal"

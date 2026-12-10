@@ -6,6 +6,8 @@ const TAMANHOS = {
   pequeno: 'text-corpo lg:text-sm',
   medio: 'text-base',
   grande: 'text-2xl leading-none',
+  /** O número principal do painel. */
+  destaque: 'text-[2rem] leading-none tracking-[-0.02em] lg:text-[2.25rem]',
 } as const
 
 interface DinheiroProps {

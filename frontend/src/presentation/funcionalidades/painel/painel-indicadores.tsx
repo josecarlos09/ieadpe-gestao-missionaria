@@ -11,7 +11,7 @@ import { AtalhosLista } from '@/presentation/componentes/lista/atalhos-lista'
 import { ROTULO_SITUACAO_TALAO } from '@/presentation/componentes/rotulos-status'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Selecao } from '@/presentation/componentes/ui/campos'
-import { Cartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
+import { Cartao } from '@/presentation/componentes/ui/cartao'
 import { Dinheiro } from '@/presentation/componentes/ui/dinheiro'
 import { cn } from '@/presentation/lib/cn'
 import { dataDoFiltro, type DefinicaoFiltro, textoDoFiltro, useFiltrosNaUrl } from '@/presentation/lib/filtros-url'
@@ -115,43 +115,30 @@ export function PainelIndicadores() {
         <div className="h-36 rounded-xl esqueleto" aria-busy />
       ) : (
         <div className={cn('flex flex-col gap-4 transition-opacity', consulta.isFetching && 'opacity-60')}>
-          <Indicadores painel={painel} />
-          <div className="grid gap-4 xl:grid-cols-3">
-            <Cartao className="xl:col-span-2">
-              <TituloCartao className="mb-4">Arrecadação nos últimos 12 meses</TituloCartao>
-              <GraficoColunas
-                titulo="Arrecadação nos últimos 12 meses"
-                formatar={formatarMoeda}
-                formatarEixo={(n) => moedaCurta.format(n)}
-                colunas={painel.evolucaoMensal.map((m) => {
-                  const data = new Date(Number(m.mes.slice(0, 4)), Number(m.mes.slice(5, 7)) - 1, 1)
-                  return {
-                    chave: m.mes,
-                    rotulo: format(data, 'MMM', { locale: ptBR }),
-                    rotuloCompleto: format(data, "MMMM 'de' yyyy", { locale: ptBR }),
-                    valor: m.valor,
-                    detalhe: `${formatarQuantidade(m.folhas)} folhas`,
-                  }
-                })}
-              />
-            </Cartao>
-            <Cartao>
-              <TituloCartao className="mb-4">Situação dos talões</TituloCartao>
-              <SituacaoTaloes painel={painel} />
-            </Cartao>
+          {/* Linha 1: a arrecadação com a tendência de 12 meses; ao lado, a operação (talões e agentes). */}
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+            <Arrecadacao painel={painel} />
+            <Operacao painel={painel} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Ranking titulo="Por área" itens={painel.porArea} vazio="Nenhuma área com prestação no período." />
-            <Ranking
-              titulo="Congregações que mais arrecadaram"
-              itens={painel.porCongregacao}
-              vazio="Nenhuma congregação com prestação no período."
-            />
-            <Ranking
-              titulo="Agentes que mais arrecadaram"
-              itens={painel.desempenhoAgentes}
-              vazio="Nenhum agente com prestação no período."
-            />
+          {/* Linha 2: onde a arrecadação aconteceu, num painel só, dividido em três colunas. */}
+          <div className="overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao">
+            <div className="border-b border-borda px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-texto-forte">Onde a arrecadação aconteceu</h3>
+              <p className="text-rotulo text-suave">Áreas, congregações e agentes no período escolhido.</p>
+            </div>
+            <div className="grid divide-borda max-lg:divide-y lg:grid-cols-3 lg:divide-x">
+              <Ranking titulo="Por área" itens={painel.porArea} vazio="Nenhuma área com prestação no período." />
+              <Ranking
+                titulo="Congregações que mais arrecadaram"
+                itens={painel.porCongregacao}
+                vazio="Nenhuma congregação com prestação no período."
+              />
+              <Ranking
+                titulo="Agentes que mais arrecadaram"
+                itens={painel.desempenhoAgentes}
+                vazio="Nenhum agente com prestação no período."
+              />
+            </div>
           </div>
           <UltimasPrestacoes painel={painel} />
         </div>
@@ -160,48 +147,94 @@ export function PainelIndicadores() {
   )
 }
 
-function Indicadores({ painel }: { painel: Painel }) {
+const PAINEL = 'rounded-xl border border-borda bg-superficie shadow-cartao'
+
+/** O número que mais importa, com o contexto do dia e do mês e a tendência dos últimos 12 meses. */
+function Arrecadacao({ painel }: { painel: Painel }) {
+  const i = painel.indicadores
+  return (
+    <div className={cn(PAINEL, 'flex min-w-0 flex-col')}>
+      <div className="flex flex-col gap-4 px-5 pt-5 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <dl>
+          <div className="flex flex-col gap-2">
+            <dt className="text-sm font-medium text-suave">Arrecadado no período</dt>
+            <dd>
+              <Dinheiro valor={i.arrecadado} tamanho="destaque" className="text-tinta" />
+            </dd>
+          </div>
+          <p className="mt-2 text-rotulo text-suave numeros">
+            {formatarQuantidade(i.quantidadePrestacoes)} prestações de contas no período
+          </p>
+        </dl>
+        <dl className="flex gap-6 sm:text-right">
+          <Miudo rotulo="Recebido hoje" texto={formatarMoeda(i.arrecadadoHoje)} />
+          <Miudo rotulo="No mês" texto={formatarMoeda(i.arrecadadoMes)} />
+        </dl>
+      </div>
+      <div className="mt-auto border-t border-borda px-5 pt-4 pb-5">
+        <h3 className="mb-3 text-sm font-semibold text-texto-forte">Arrecadação nos últimos 12 meses</h3>
+        <GraficoColunas
+          titulo="Arrecadação nos últimos 12 meses"
+          formatar={formatarMoeda}
+          formatarEixo={(n) => moedaCurta.format(n)}
+          colunas={painel.evolucaoMensal.map((m) => {
+            const data = new Date(Number(m.mes.slice(0, 4)), Number(m.mes.slice(5, 7)) - 1, 1)
+            return {
+              chave: m.mes,
+              rotulo: format(data, 'MMM', { locale: ptBR }),
+              rotuloCompleto: format(data, "MMMM 'de' yyyy", { locale: ptBR }),
+              valor: m.valor,
+              detalhe: `${formatarQuantidade(m.folhas)} folhas`,
+            }
+          })}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** Talões e agentes: números compactos em grade e, embaixo, a situação de todos os talões. */
+function Operacao({ painel }: { painel: Painel }) {
   const i = painel.indicadores
   const emitidos = painel.situacaoTaloes.reduce((soma, s) => soma + s.quantidade, 0)
   return (
-    // Um painel só, dividido em células: os números principais em cima, os de apoio embaixo.
-    <div className="overflow-hidden rounded-xl border border-borda bg-superficie">
-      <dl className="grid sm:grid-cols-2 xl:grid-cols-4 [&>div]:border-borda max-sm:[&>div+div]:border-t sm:max-xl:[&>div:nth-child(n+3)]:border-t sm:max-xl:[&>div:nth-child(odd)]:border-r xl:[&>div+div]:border-l">
-        <Bloco rotulo="Arrecadado no período">
-          <Dinheiro valor={i.arrecadado} tamanho="grande" />
-          <span className="text-rotulo text-suave numeros">
-            {formatarQuantidade(i.quantidadePrestacoes)} prestações de contas
-          </span>
-        </Bloco>
-        <Bloco rotulo="Recebido hoje">
-          <Dinheiro valor={i.arrecadadoHoje} tamanho="grande" />
-          <span className="text-rotulo text-suave numeros">no mês: {formatarMoeda(i.arrecadadoMes)}</span>
-        </Bloco>
+    <div className={cn(PAINEL, 'flex min-w-0 flex-col')}>
+      <h3 className="border-b border-borda px-5 py-3.5 text-sm font-semibold text-texto-forte">
+        Talões e agentes
+      </h3>
+      <dl className="grid grid-cols-2 [&>div]:border-borda [&>div:nth-child(even)]:border-l [&>div:nth-child(n+3)]:border-t">
         <Bloco rotulo="Talões distribuídos">
           <Numero valor={i.taloesDistribuidos} />
           <span className="text-rotulo text-suave numeros">
-            {formatarQuantidade(i.taloesEntregues)} com prestação · {formatarQuantidade(i.taloesFinalizados)}{' '}
-            finalizados
+            {formatarQuantidade(i.taloesFinalizados)} finalizados
           </span>
         </Bloco>
         <Bloco rotulo="Agentes ativos">
           <Numero valor={i.agentesAtivos} />
           <span className="text-rotulo text-suave numeros">{formatarQuantidade(i.agentesInativos)} inativos</span>
         </Bloco>
+        <Bloco rotulo="Folhas vendidas">
+          <Numero valor={i.folhasVendidas} />
+        </Bloco>
+        <Bloco rotulo="Talões com prestação">
+          <Numero valor={i.taloesEntregues} />
+        </Bloco>
       </dl>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-borda bg-gelo/60 px-4 py-3 sm:grid-cols-4">
-        <Miudo rotulo="Folhas vendidas" texto={formatarQuantidade(i.folhasVendidas)} />
-        <Miudo rotulo="Talões emitidos" texto={formatarQuantidade(emitidos)} />
-        <Miudo rotulo="Talões com agentes" texto={formatarQuantidade(i.taloesComAgente)} />
-        <Miudo rotulo="Talões no estoque" texto={formatarQuantidade(i.taloesDisponiveis)} />
-      </dl>
+      <div className="mt-auto border-t border-borda px-5 pt-4 pb-5">
+        <SituacaoTaloes painel={painel} />
+        <dl className="mt-4 grid grid-cols-3 gap-3">
+          <Miudo rotulo="Emitidos" texto={formatarQuantidade(emitidos)} />
+          <Miudo rotulo="Com agentes" texto={formatarQuantidade(i.taloesComAgente)} />
+          <Miudo rotulo="No estoque" texto={formatarQuantidade(i.taloesDisponiveis)} />
+        </dl>
+      </div>
     </div>
   )
 }
 
 function Bloco({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 px-4 py-3.5">
+    <div className="flex flex-col gap-1 px-5 py-4">
       <dt className="text-rotulo font-medium text-suave">{rotulo}</dt>
       <dd className="flex flex-col gap-0.5">{children}</dd>
     </div>
@@ -209,13 +242,17 @@ function Bloco({ rotulo, children }: { rotulo: string; children: React.ReactNode
 }
 
 function Numero({ valor }: { valor: number }) {
-  return <span className="text-2xl leading-tight font-semibold text-texto-forte numeros">{formatarQuantidade(valor)}</span>
+  return (
+    <span className="text-[1.625rem] leading-tight font-semibold tracking-[-0.01em] text-texto-forte numeros">
+      {formatarQuantidade(valor)}
+    </span>
+  )
 }
 
 function Miudo({ rotulo, texto }: { rotulo: string; texto: string }) {
   return (
-    <div className="flex min-w-0 items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-0">
-      <dt className="truncate text-xs text-suave">{rotulo}</dt>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="truncate text-xs font-medium text-suave">{rotulo}</dt>
       <dd className="text-sm font-semibold text-texto-forte numeros">{texto}</dd>
     </div>
   )
@@ -240,9 +277,9 @@ function SituacaoTaloes({ painel }: { painel: Painel }) {
   const total = partes.reduce((s, p) => s + p.quantidade, 0)
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-suave">
-        <span className="text-2xl font-semibold text-texto-forte numeros">{formatarQuantidade(total)}</span> talões
-        cadastrados
+      <p className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="font-semibold text-texto-forte">Situação dos talões</span>
+        <span className="text-suave numeros">{formatarQuantidade(total)} cadastrados</span>
       </p>
       <BarraSegmentada titulo="Situação dos talões" partes={partes} />
     </div>
@@ -259,10 +296,10 @@ function Ranking({
   vazio: string
 }) {
   return (
-    <Cartao>
-      <TituloCartao className="mb-4">{titulo}</TituloCartao>
+    <div className="min-w-0 px-5 pt-4 pb-5">
+      <h4 className="mb-4 text-rotulo font-semibold tracking-wide text-suave uppercase">{titulo}</h4>
       {itens.length === 0 ? (
-        <p className="text-corpo text-suave">{vazio}</p>
+        <p className="text-sm text-suave">{vazio}</p>
       ) : (
         <BarrasHorizontais
           titulo={titulo}
@@ -276,15 +313,15 @@ function Ranking({
           }))}
         />
       )}
-    </Cartao>
+    </div>
   )
 }
 
 function UltimasPrestacoes({ painel }: { painel: Painel }) {
   return (
     <Cartao>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <TituloCartao>Últimas prestações de contas</TituloCartao>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-texto-forte">Últimas prestações de contas</h3>
         <Link to="/contribuicoes" className="inline-flex items-center gap-1 text-sm font-medium text-acao hover:underline">
           Ver todas <ChevronRight className="size-4" aria-hidden />
         </Link>

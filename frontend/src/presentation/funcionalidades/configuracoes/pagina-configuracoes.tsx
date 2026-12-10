@@ -95,7 +95,7 @@ function ListaCadastroApoio({ tipo }: { tipo: TipoCadastroApoio }) {
               setPagina(0)
             }}
             placeholder={`Buscar ${textos.singular}`}
-            className="pl-9"
+            className="pl-9 lg:pl-9"
           />
         </label>
         <NovoCadastro tipo={tipo} />

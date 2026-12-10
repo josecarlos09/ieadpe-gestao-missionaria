@@ -41,13 +41,13 @@ export function PaginaMeusTaloes() {
           <EstadoVazio icone={BookOpen} titulo="Nenhum talão passou por você ainda." />
         )
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Meus talões">
+        <ul className="overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda" aria-label="Meus talões">
           {itens.map((t) => (
             <li key={t.id}>
               <Link
                 viewTransition
                 to={`/meu-talao/${t.id}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao transition-colors hover:border-borda-forte"
+                className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-gelo/60 hover:border-borda-forte"
               >
                 <span>
                   <span className="block text-lg font-semibold text-texto-forte numeros">

@@ -221,7 +221,7 @@ function CartoesAgentes({
   return (
     <ul
       className={cn(
-        'grid animar-aparecer gap-3 transition-opacity md:grid-cols-2 xl:grid-cols-3',
+        'animar-aparecer transition-opacity overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda',
         carregando && 'opacity-55',
         visibilidade,
       )}
@@ -232,7 +232,7 @@ function CartoesAgentes({
           <Link
             viewTransition
             to={`/agentes/${agente.id}`}
-            className="flex h-full items-start gap-3 rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao transition-colors hover:border-borda-forte focus-visible:ring-2 focus-visible:ring-acao/40 focus-visible:outline-none"
+            className="flex h-full items-start gap-3 px-4 py-3.5 transition-colors hover:bg-gelo/60 hover:border-borda-forte focus-visible:ring-2 focus-visible:ring-acao/40 focus-visible:outline-none"
           >
             <Iniciais nome={agente.nome} apagado={agente.situacao === 'INATIVO'} />
             <div className="min-w-0 flex-1">

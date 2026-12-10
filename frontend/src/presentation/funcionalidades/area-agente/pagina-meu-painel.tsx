@@ -7,7 +7,6 @@ import { AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Cartao, DescricaoCartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { EsqueletoCartoes } from '@/presentation/componentes/ui/esqueleto'
 import { EstadoVazio } from '@/presentation/componentes/ui/estado-vazio'
-import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { useSessao } from '@/presentation/contexto/sessao'
 import { formatarMoeda } from '@/presentation/lib/formatadores'
 
@@ -36,19 +35,20 @@ export function PaginaMeuPainel() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="relative overflow-hidden rounded-2xl bg-tinta px-5 py-6 text-white md:px-8 md:py-8">
-        <MotivoMeridianos className="pointer-events-none absolute -top-16 -right-20 size-72 text-white/10" />
-        <p className="text-sm font-medium text-white/70">
-          Departamento de Missões · Filial Caruaru
+      <header className="flex flex-col gap-1 border-b border-borda pb-4">
+        <h1 className="font-titulo text-titulo font-semibold tracking-titulo text-texto-forte">
+          Olá, {primeiroNome}
+        </h1>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-suave">
+          <span>Secretaria de Missões · Filial Caruaru</span>
+          {cadastro.data && (
+            <span className="inline-flex items-center gap-1.5">
+              <MapPinned aria-hidden className="size-3.5" />
+              {cadastro.data.congregacao.nome} · {cadastro.data.area.nome}
+            </span>
+          )}
         </p>
-        <h1 className="mt-1 font-titulo text-2xl font-semibold md:text-3xl">Olá, {primeiroNome}</h1>
-        {cadastro.data && (
-          <p className="mt-2 flex items-center gap-2 text-white/80">
-            <MapPinned aria-hidden className="size-4" />
-            {cadastro.data.congregacao.nome} · {cadastro.data.area.nome}
-          </p>
-        )}
-      </section>
+      </header>
 
       {semCadastro ? (
         <AvisoSemCadastro mensagem={(cadastro.error as Error).message} />
