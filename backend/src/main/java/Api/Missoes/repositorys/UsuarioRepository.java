@@ -17,6 +17,8 @@ public interface UsuarioRepository extends JpaRepository<UsuarioModel, UUID>, Jp
 
     Optional<UsuarioModel> findByLoginIgnoreCase(String login);
 
+    java.util.List<UsuarioModel> findByEmailIgnoreCase(String email);
+
     boolean existsByLoginIgnoreCase(String login);
 
     long countByPerfilAndStatus(PerfilUsuario perfil, StatusUsuario status);

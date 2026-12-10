@@ -58,6 +58,8 @@ public class WebSecurityConfigurations {
     // O context-path (/missoes) não entra na comparação, por isso não é listado aqui.
     private static final String[] ROTAS_PUBLICAS = {
             "/autenticacao/login",
+            "/autenticacao/recuperacao",
+            "/autenticacao/recuperacao/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/v3/api-docs/**"
