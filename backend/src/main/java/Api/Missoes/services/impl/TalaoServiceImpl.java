@@ -225,6 +225,44 @@ public class TalaoServiceImpl implements TalaoService {
         return buscarPorId(talaoId);
     }
 
+    @Override
+    @Transactional
+    public TalaoModel travarComAgente(UUID talaoId, UUID agenteId) {
+        TalaoModel talao = travar(talaoId);
+        if (talao.getSituacao() != SituacaoTalao.COM_AGENTE
+                || !talao.getAgenteAtual().getAgenteId().equals(agenteId)) {
+            String onde = switch (talao.getSituacao()) {
+                case COM_AGENTE -> "está com " + talao.getAgenteAtual().getNome();
+                case FINALIZADO -> "já foi finalizado";
+                case DISPONIVEL -> "está no estoque";
+                case INATIVO -> "está inativo";
+            };
+            throw new ConflitoEstadoException("O talão nº " + talao.getNumero() + " " + onde
+                    + ". Só se presta contas de talão que está com o agente.");
+        }
+        return talao;
+    }
+
+    @Override
+    @Transactional
+    public void reabrir(UUID talaoId, AgenteModel agente) {
+        TalaoModel talao = travar(talaoId);
+        if (talao.getSituacao() != SituacaoTalao.FINALIZADO) {
+            return;
+        }
+        Map<String, Object> antes = retrato(talao);
+        AssociacaoTalaoModel nova = new AssociacaoTalaoModel();
+        nova.setTalao(talao);
+        nova.setAgente(agente);
+        nova.setInicio(Relogio.agora());
+        nova.setResponsavel(usuarios.buscarAutenticado());
+        associacoes.saveAndFlush(nova);
+        talao.setSituacao(SituacaoTalao.COM_AGENTE);
+        talao.setAgenteAtual(agente);
+        talao = repositorio.saveAndFlush(talao);
+        auditoria.registrar(OperacaoAuditoria.TALAO_REABERTO, ENTIDADE, talaoId, antes, retrato(talao));
+    }
+
     private TalaoModel travar(UUID talaoId) {
         return repositorio.travar(talaoId).orElseThrow(TalaoServiceImpl::naoEncontrado);
     }

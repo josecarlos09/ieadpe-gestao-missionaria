@@ -41,4 +41,13 @@ public interface TalaoService {
 
     /** Talão visível ao agente (tem ou teve); senão 404, sem revelar se existe. */
     TalaoModel buscarDoAgente(UUID talaoId, UUID agenteId);
+
+    /**
+     * Trava o talão para lançar prestação de contas: precisa estar com o agente informado (409 se não está, para não
+     * gravar folhas no talão de outra pessoa).
+     */
+    TalaoModel travarComAgente(UUID talaoId, UUID agenteId);
+
+    /** Desfaz a finalização (estorno da prestação que finalizou): o talão volta a ficar com o agente. */
+    void reabrir(UUID talaoId, Api.Missoes.models.AgenteModel agente);
 }

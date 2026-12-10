@@ -3,6 +3,8 @@ package Api.Missoes.controllers;
 import Api.Missoes.dtos.AgenteResponseDto;
 import Api.Missoes.dtos.AssociacaoResponseDto;
 import Api.Missoes.dtos.MeuTalaoResponseDto;
+import Api.Missoes.dtos.MeuResumoResponseDto;
+import Api.Missoes.dtos.PrestacaoResponseDto;
 import Api.Missoes.enums.SituacaoTalao;
 import Api.Missoes.services.MeService;
 import org.springframework.data.domain.Page;
@@ -56,5 +58,21 @@ public class MeController {
     @GetMapping(value = "/taloes/{id}/extrato.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> extrato(@PathVariable UUID id) {
         return ArquivoHttp.anexo(extratos.meuExtrato(id), MediaType.APPLICATION_PDF);
+    }
+
+    @GetMapping("/prestacoes")
+    public ResponseEntity<Page<PrestacaoResponseDto>> minhasPrestacoes(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate desde,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate ate,
+            @PageableDefault(size = 20, sort = {"dataPrestacao", "registradoEm"}, direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return ResponseEntity.ok(servico.minhasPrestacoes(desde, ate, pageable).map(PrestacaoResponseDto::doAgente));
+    }
+
+    @GetMapping("/resumo")
+    public ResponseEntity<MeuResumoResponseDto> resumo() {
+        return ResponseEntity.ok(servico.meuResumo());
     }
 }

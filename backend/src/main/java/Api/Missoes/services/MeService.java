@@ -28,4 +28,9 @@ public interface MeService {
 
     /** Talão (entidade) já validado como do agente, para o extrato. */
     TalaoModel talaoParaExtrato(UUID talaoId);
+
+    org.springframework.data.domain.Page<Api.Missoes.models.PrestacaoContasModel> minhasPrestacoes(
+            java.time.LocalDate desde, java.time.LocalDate ate, org.springframework.data.domain.Pageable pageable);
+
+    Api.Missoes.dtos.MeuResumoResponseDto meuResumo();
 }

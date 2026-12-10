@@ -4,6 +4,12 @@ import {
   GerenciarCadastrosApoio,
   GerenciarTaloes,
 } from '@/application/casos-de-uso/gestao/gestao'
+import {
+  ConsultarPainel,
+  GerarRelatorios,
+  GerenciarPrestacoes,
+  MeuFinanceiro,
+} from '@/application/casos-de-uso/gestao/financeiro'
 import { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
@@ -23,6 +29,12 @@ import {
   RepositorioMeApi,
   RepositorioTaloesApi,
 } from '@/infrastructure/api/repositorio-gestao-api'
+import {
+  RepositorioMeFinanceiroApi,
+  RepositorioPainelApi,
+  RepositorioPrestacoesApi,
+  RepositorioRelatoriosApi,
+} from '@/infrastructure/api/repositorio-financeiro-api'
 import { RepositorioAutenticacaoApi } from '@/infrastructure/api/repositorio-autenticacao-api'
 import { RepositorioUsuariosApi } from '@/infrastructure/api/repositorio-usuarios-api'
 import { CHAVE_SESSAO_ENCERRADA } from '@/application/portas/armazenamento-sessao'
@@ -77,6 +89,12 @@ export function montarCasosDeUso(
       agentes: new GerenciarAgentes(new RepositorioAgentesApi(http)),
       taloes: new GerenciarTaloes(new RepositorioTaloesApi(http)),
       me: new AreaDoAgente(new RepositorioMeApi(http)),
+    },
+    financeiro: {
+      prestacoes: new GerenciarPrestacoes(new RepositorioPrestacoesApi(http)),
+      painel: new ConsultarPainel(new RepositorioPainelApi(http)),
+      relatorios: new GerarRelatorios(new RepositorioRelatoriosApi(http)),
+      meu: new MeuFinanceiro(new RepositorioMeFinanceiroApi(http)),
     },
   }
 }

@@ -24,11 +24,41 @@ public class MeServiceImpl implements MeService {
     private final UsuarioService usuarios;
     private final AgenteService agentes;
     private final TalaoService taloes;
+    private final Api.Missoes.services.PrestacaoService prestacoes;
 
-    public MeServiceImpl(UsuarioService usuarios, AgenteService agentes, TalaoService taloes) {
+    public MeServiceImpl(UsuarioService usuarios, AgenteService agentes, TalaoService taloes,
+                         Api.Missoes.services.PrestacaoService prestacoes) {
         this.usuarios = usuarios;
         this.agentes = agentes;
         this.taloes = taloes;
+        this.prestacoes = prestacoes;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Api.Missoes.models.PrestacaoContasModel> minhasPrestacoes(java.time.LocalDate desde,
+                                                                         java.time.LocalDate ate, Pageable pageable) {
+        UUID agenteId = meuAgente().getAgenteId();
+        return prestacoes.listar(new Api.Missoes.dtos.FiltroPrestacoes(agenteId, null, null, null, desde, ate, null),
+                pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Api.Missoes.dtos.MeuResumoResponseDto meuResumo() {
+        UUID agenteId = meuAgente().getAgenteId();
+        java.time.LocalDate hoje = Api.Missoes.utils.Relogio.agora().toLocalDate();
+        var mes = prestacoes.total(new Api.Missoes.dtos.FiltroPrestacoes(agenteId, null, null, null,
+                hoje.withDayOfMonth(1), hoje, null));
+        var ano = prestacoes.total(new Api.Missoes.dtos.FiltroPrestacoes(agenteId, null, null, null,
+                hoje.withDayOfYear(1), hoje, null));
+        var tudo = prestacoes.total(new Api.Missoes.dtos.FiltroPrestacoes(agenteId, null, null, null, null, null,
+                null));
+        long comigo = taloes.listarDoAgente(agenteId, SituacaoTalao.COM_AGENTE, Pageable.unpaged()).stream()
+                .filter(t -> t.getAgenteAtual() != null && t.getAgenteAtual().getAgenteId().equals(agenteId))
+                .count();
+        return new Api.Missoes.dtos.MeuResumoResponseDto(comigo, mes.folhas(), mes.valor(), ano.folhas(),
+                ano.valor(), tudo.valor());
     }
 
     @Override

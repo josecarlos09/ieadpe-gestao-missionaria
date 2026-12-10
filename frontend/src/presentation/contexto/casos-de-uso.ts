@@ -6,6 +6,12 @@ import type {
   GerenciarCadastrosApoio,
   GerenciarTaloes,
 } from '@/application/casos-de-uso/gestao/gestao'
+import type {
+  ConsultarPainel,
+  GerarRelatorios,
+  GerenciarPrestacoes,
+  MeuFinanceiro,
+} from '@/application/casos-de-uso/gestao/financeiro'
 import type { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import type { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import type { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
@@ -60,6 +66,12 @@ export interface CasosDeUso {
       AreaDoAgente,
       'meuCadastro' | 'meusTaloes' | 'meuTalao' | 'minhasAssociacoes' | 'meuExtrato'
     >
+  }
+  financeiro: {
+    prestacoes: Pick<GerenciarPrestacoes, 'listar' | 'total' | 'registrar' | 'estornar'>
+    painel: Pick<ConsultarPainel, 'carregar'>
+    relatorios: Pick<GerarRelatorios, 'gerar' | 'arquivo'>
+    meu: Pick<MeuFinanceiro, 'minhasPrestacoes' | 'meuResumo'>
   }
 }
 
