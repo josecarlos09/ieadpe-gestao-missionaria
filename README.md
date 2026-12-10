@@ -3,11 +3,15 @@
 Plataforma para a coordenação do Departamento de Missões da Assembleia de Deus em Pernambuco, Filial Caruaru, gerenciar
 agentes missionários, talões de contribuição, prestações de contas, relatórios e auditoria, substituindo as planilhas.
 
-> **Situação (09/12/2026): Fases 1 e 2 concluídas.** Fase 1: estrutura, segurança, perfis, login, layout
+> **Situação (10/12/2026): Fases 1, 2 e 3 concluídas.** Fase 3: prestações de contas com estorno (Contribuições),
+> painel com indicadores e gráficos, cinco relatórios em tela, PDF e Excel, e na área do agente Minhas contribuições e
+> Meu histórico.
+>
+> **Fases 1 e 2:** Fase 1: estrutura, segurança, perfis, login, layout
 > institucional, gestão de usuários, trilha de auditoria e Docker. Fase 2: áreas e congregações (Configurações),
 > agentes missionários (com acesso opcional), talões (cadastro em lote, entrega, transferência, devolução, finalização,
-> linha do tempo e extrato em PDF) e a área do agente (Meu painel, Meus talões, Meu cadastro). Próximas fases:
-> prestações de contas, painel e relatórios (3); importação de planilhas e e-mail (4). Design e plano: [`docs/superpowers`](docs/superpowers).
+> linha do tempo e extrato em PDF) e a área do agente (Meu painel, Meus talões, Meu cadastro). Próxima fase:
+> importação de planilhas e e-mail (4). Design e plano: [`docs/superpowers`](docs/superpowers).
 
 ## Perfis
 

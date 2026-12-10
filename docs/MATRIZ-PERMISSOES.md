@@ -47,6 +47,22 @@ já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 | `POST /taloes/{id}/associacao`, `POST /taloes/{id}/associacao/encerrar`, `GET /taloes/{id}/associacoes`, `GET /taloes/{id}/extrato.pdf` | sim | 403 | 401 |
 | `GET /me/agente`, `GET /me/taloes`, `GET /me/taloes/{id}`, `GET /me/taloes/{id}/associacoes`, `GET /me/taloes/{id}/extrato.pdf` | 403 | sim (somente os próprios) | 401 |
 
+## Fase 3 (implementada)
+
+| Rota | Administrativos | AGENTE | Sem token |
+|---|---|---|---|
+| `GET/POST /prestacoes`, `GET /prestacoes/total`, `GET /prestacoes/{id}`, `POST /prestacoes/{id}/estorno` | sim | 403 | 401 |
+| `GET /painel` | sim | 403 | 401 |
+| `GET /relatorios/{tipo}`, `GET /relatorios/{tipo}/arquivo` | sim | 403 | 401 |
+| `GET /me/prestacoes`, `GET /me/resumo`, `GET /me/entregas` | 403 | sim (somente os próprios) | 401 |
+
+### Regras de serviço da Fase 3
+
+- Prestação só para talão que está com o agente informado (bloqueio pessimista no talão); senão 409 e nada é gravado.
+- Prestação não é editada nem excluída: o estorno marca a linha (motivo, quem, quando) e a tira de todas as somas.
+  Estorno duplo, inclusive simultâneo, recebe 409. Estornar a prestação que finalizou o talão o devolve ao agente.
+- Relatórios em tela, PDF e Excel saem do mesmo objeto (totais iguais); gerar arquivo fica na auditoria.
+
 ### Regras de serviço da Fase 2
 
 - Áreas e congregações não são excluídas: são inativadas (somem das opções, ficam nos cadastros antigos).

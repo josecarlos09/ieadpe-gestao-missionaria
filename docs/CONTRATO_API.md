@@ -123,6 +123,40 @@ CPF é opcional (11 dígitos válidos, único). Congregação e área inativas s
 | `DELETE /taloes/{id}` | — | 204; 409 se já foi entregue |
 | `GET /taloes/{id}/extrato.pdf` | — | 200 `application/pdf` |
 
+## Prestações de contas (perfis administrativos)
+
+`Prestacao`: `{ id, talao: {id, numero, valorFace}, agente, congregacao, area, dataPrestacao, quantidadeFolhas,
+valorUnitario, valorTotal, finalizaTalao, origem, observacoes?, registradoPor?, registradoEm, estornada, estornadaEm?,
+estornadaPor?, motivoEstorno? }`. Folhas vendidas = valor recebido na data da prestação. Congregação e área são as do
+agente no dia do lançamento. Prestação não é editada nem apagada: corrigir é estornar e lançar de novo.
+
+| Método e rota | Corpo / parâmetros | Resposta |
+|---|---|---|
+| `POST /prestacoes` | `{ agenteId, dataPrestacao?, itens: [{ talaoId, quantidadeFolhas (1–1000), finalizaTalao, observacoes? }] }` | 201 `Prestacao[]`; tudo ou nada. 409 se algum talão não está com o agente; 422 data futura ou talão repetido; 400 quantidade < 1 |
+| `GET /prestacoes` | `agenteId`, `talaoId`, `areaId`, `congregacaoId`, `desde`, `ate`, `estornada`, paginação | 200 página (mais recente primeiro); 422 se `ate` < `desde` |
+| `GET /prestacoes/total` | mesmos filtros | 200 `{ quantidade, folhas, valor }`, sem estornadas |
+| `GET /prestacoes/{id}` | — | 200 |
+| `POST /prestacoes/{id}/estorno` | `{ motivo }` (obrigatório, até 300) | 200; 409 se já estornada (inclusive em paralelo). Se a prestação finalizou o talão, ele volta a ficar com o agente |
+
+## Painel (perfis administrativos)
+
+`GET /painel?desde&ate&areaId&congregacaoId` (período vazio = mês corrente até hoje) → `{ desde, ate, indicadores:
+{ folhasVendidas, arrecadado, quantidadePrestacoes, taloesEntregues, taloesFinalizados, taloesDistribuidos,
+taloesComAgente, taloesDisponiveis, agentesAtivos, agentesInativos, arrecadadoHoje, arrecadadoMes }, evolucaoMensal:
+[{ mes: "AAAA-MM", valor, folhas }] (12 meses terminando no mês de `ate`), porArea, porCongregacao,
+desempenhoAgentes: [{ id, nome, valor, folhas }] (até 10), situacaoTaloes: [{ situacao, quantidade }],
+ultimasPrestacoes: Prestacao[] }`. Estornadas nunca entram.
+
+## Relatórios (perfis administrativos)
+
+Tipos: `arrecadacao-periodo`, `por-agente`, `por-area`, `por-congregacao`, `geral`. Filtros: `desde` e `ate`
+(obrigatórios, até 366 dias; senão 422), `areaId`, `congregacaoId`, `agenteId`.
+
+| Método e rota | Resposta |
+|---|---|
+| `GET /relatorios/{tipo}` | 200 `{ tipo, titulo, filtros, colunas: [{ chave, titulo, tipo: texto\|moeda\|inteiro\|data }], linhas, totais, geradoEm }`; 404 tipo desconhecido |
+| `GET /relatorios/{tipo}/arquivo?formato=pdf\|xlsx` | 200 arquivo para download, com os mesmos totais da tela; grava `RELATORIO_GERADO` na auditoria |
+
 ## Área do agente (somente AGENTE)
 
 | Método e rota | Resposta |
@@ -132,3 +166,6 @@ CPF é opcional (11 dígitos válidos, único). Congregação e área inativas s
 | `GET /me/taloes/{id}` | 200; 404 se o talão nunca esteve com o agente |
 | `GET /me/taloes/{id}/associacoes` | 200, somente os períodos do próprio agente |
 | `GET /me/taloes/{id}/extrato.pdf` | 200 `application/pdf`, somente os próprios períodos |
+| `GET /me/prestacoes` | `desde?`, `ate?`, paginação → 200 página das próprias prestações (sem quem lançou) |
+| `GET /me/resumo` | 200 `{ taloesComigo, folhasMes, valorMes, folhasAno, valorAno, valorTotal }` (sem estornadas) |
+| `GET /me/entregas` | 200 `[{ id, talao, inicio, fim?, motivoFim? }]`, todas as vezes que recebeu um talão |
