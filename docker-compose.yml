@@ -116,7 +116,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 120s                 # 1ª subida aplica as migrações do Flyway
+      start_period: 300s                 # 1ª subida aplica as migrações do Flyway; máquinas lentas passam de 2 min
     mem_limit: ${BACKEND_MEM_LIMIT:-1g}
     restart: unless-stopped
     stop_grace_period: 30s

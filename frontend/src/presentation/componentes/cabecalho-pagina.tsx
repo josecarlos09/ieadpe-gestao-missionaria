@@ -40,7 +40,7 @@ export function CabecalhoPagina({
           </p>
         )}
       </div>
-      {acoes && <div className="flex gap-2 max-md:[&>*]:flex-1">{acoes}</div>}
+      {acoes && <div className="flex flex-wrap gap-2 max-md:[&>*]:flex-1">{acoes}</div>}
     </header>
   )
 }
