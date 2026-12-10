@@ -75,4 +75,18 @@ public class MeController {
     public ResponseEntity<MeuResumoResponseDto> resumo() {
         return ResponseEntity.ok(servico.meuResumo());
     }
+
+    /** Entregas de talão ao agente, sem quem registrou (dado interno da coordenação). */
+    public record MinhaEntrega(UUID id, PrestacaoResponseDto.TalaoResumo talao, java.time.LocalDateTime inicio,
+                               java.time.LocalDateTime fim, Api.Missoes.enums.MotivoFimAssociacao motivoFim) {
+    }
+
+    @GetMapping("/entregas")
+    public ResponseEntity<List<MinhaEntrega>> entregas() {
+        return ResponseEntity.ok(servico.minhasEntregas().stream()
+                .map(a -> new MinhaEntrega(a.getAssociacaoId(), new PrestacaoResponseDto.TalaoResumo(
+                        a.getTalao().getTalaoId(), a.getTalao().getNumero(), a.getTalao().getValorFace()),
+                        a.getInicio(), a.getFim(), a.getMotivoFim()))
+                .toList());
+    }
 }

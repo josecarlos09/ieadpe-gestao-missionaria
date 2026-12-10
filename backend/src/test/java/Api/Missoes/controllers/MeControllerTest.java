@@ -123,6 +123,22 @@ class MeControllerTest extends IntegracaoBase {
     }
 
     @Test
+    void entregasDoAgenteSoAsProprias() throws Exception {
+        var ana = agenteLogado("Ana");
+        var bia = agenteLogado("Bia");
+        String transferido = talaoCom(ana.agente().getAgenteId());
+        entregar(transferido, bia.agente().getAgenteId(), true);
+        talaoCom(ana.agente().getAgenteId());
+        talaoCom(bia.agente().getAgenteId());
+        mvc.perform(get("/me/entregas").header("Authorization", bearer(ana.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[*].talao.numero").exists())
+                .andExpect(jsonPath("$[?(@.motivoFim == 'TRANSFERENCIA')].talao.id").value(transferido))
+                .andExpect(jsonPath("$[*].responsavel").doesNotHaveJsonPath());
+    }
+
+    @Test
     void administrativoRecebe403EmMe() throws Exception {
         mvc.perform(get("/me/taloes").header("Authorization", bearer(admin))).andExpect(status().isForbidden());
     }

@@ -25,13 +25,16 @@ public class MeServiceImpl implements MeService {
     private final AgenteService agentes;
     private final TalaoService taloes;
     private final Api.Missoes.services.PrestacaoService prestacoes;
+    private final Api.Missoes.repositorys.AssociacaoTalaoRepository associacoes;
 
     public MeServiceImpl(UsuarioService usuarios, AgenteService agentes, TalaoService taloes,
-                         Api.Missoes.services.PrestacaoService prestacoes) {
+                         Api.Missoes.services.PrestacaoService prestacoes,
+                         Api.Missoes.repositorys.AssociacaoTalaoRepository associacoes) {
         this.usuarios = usuarios;
         this.agentes = agentes;
         this.taloes = taloes;
         this.prestacoes = prestacoes;
+        this.associacoes = associacoes;
     }
 
     @Override
@@ -91,6 +94,12 @@ public class MeServiceImpl implements MeService {
         return taloes.historico(talaoId).stream()
                 .filter(a -> a.getAgente().getAgenteId().equals(agenteId))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AssociacaoTalaoModel> minhasEntregas() {
+        return associacoes.findTop500ByAgenteAgenteIdOrderByInicioDescAssociacaoIdDesc(meuAgente().getAgenteId());
     }
 
     @Override

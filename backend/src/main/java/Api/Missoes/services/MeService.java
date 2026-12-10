@@ -33,4 +33,7 @@ public interface MeService {
             java.time.LocalDate desde, java.time.LocalDate ate, org.springframework.data.domain.Pageable pageable);
 
     Api.Missoes.dtos.MeuResumoResponseDto meuResumo();
+
+    /** Todas as entregas de talão ao agente logado (as 500 mais recentes). */
+    List<AssociacaoTalaoModel> minhasEntregas();
 }

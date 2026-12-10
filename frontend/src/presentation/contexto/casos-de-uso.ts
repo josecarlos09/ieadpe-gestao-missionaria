@@ -71,7 +71,7 @@ export interface CasosDeUso {
     prestacoes: Pick<GerenciarPrestacoes, 'listar' | 'total' | 'registrar' | 'estornar'>
     painel: Pick<ConsultarPainel, 'carregar'>
     relatorios: Pick<GerarRelatorios, 'gerar' | 'arquivo'>
-    meu: Pick<MeuFinanceiro, 'minhasPrestacoes' | 'meuResumo'>
+    meu: Pick<MeuFinanceiro, 'minhasPrestacoes' | 'meuResumo' | 'minhasEntregas'>
   }
 }
 

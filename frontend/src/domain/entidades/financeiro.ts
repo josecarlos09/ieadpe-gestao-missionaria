@@ -1,4 +1,4 @@
-import type { Referencia } from './gestao'
+import type { MotivoFim, Referencia } from './gestao'
 
 /** Uma prestação de contas: o que voltou de um talão numa data (folhas vendidas = dinheiro recebido). */
 export interface Prestacao {
@@ -20,6 +20,15 @@ export interface Prestacao {
   estornadaEm?: Date
   estornadaPor?: string
   motivoEstorno?: string
+}
+
+/** Uma vez em que o agente recebeu um talão (e, se já acabou, como terminou). */
+export interface MinhaEntrega {
+  id: string
+  talao: { id: string; numero: string; valorFace: number }
+  inicio: Date
+  fim?: Date
+  motivoFim?: MotivoFim
 }
 
 export interface ItemPrestacao {

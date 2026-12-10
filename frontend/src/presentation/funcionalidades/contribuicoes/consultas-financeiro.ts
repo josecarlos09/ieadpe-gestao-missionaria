@@ -94,6 +94,11 @@ export function useMinhasPrestacoes(paginacao: Paginacao<'dataPrestacao'>, desde
   })
 }
 
+export function useMinhasEntregas() {
+  const { meu } = useCasosDeUso().financeiro
+  return useQuery({ queryKey: [...chavesFinanceiro.meu, 'entregas'], queryFn: () => meu.minhasEntregas() })
+}
+
 export function useMeuResumo() {
   const { meu } = useCasosDeUso().financeiro
   return useQuery({ queryKey: [...chavesFinanceiro.meu, 'resumo'], queryFn: () => meu.meuResumo() })

@@ -2,6 +2,7 @@ import type { Arquivo } from '@/application/portas/arquivo'
 import type {
   FiltrosRelatorio,
   MeuResumo,
+  MinhaEntrega,
   NovaPrestacao,
   Painel,
   Prestacao,
@@ -47,4 +48,5 @@ export interface RepositorioRelatorios {
 export interface RepositorioMeFinanceiro {
   minhasPrestacoes(paginacao: Paginacao<'dataPrestacao'>, desde?: Date, ate?: Date): Promise<Pagina<Prestacao>>
   meuResumo(): Promise<MeuResumo>
+  minhasEntregas(): Promise<MinhaEntrega[]>
 }

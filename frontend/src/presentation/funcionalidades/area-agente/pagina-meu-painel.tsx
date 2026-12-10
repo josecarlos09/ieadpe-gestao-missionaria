@@ -11,6 +11,7 @@ import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridiano
 import { useSessao } from '@/presentation/contexto/sessao'
 import { formatarMoeda } from '@/presentation/lib/formatadores'
 
+import { useMeuResumo } from '../contribuicoes/consultas-financeiro'
 import { useMeuCadastro, useMeusTaloes } from '../gestao/consultas-gestao'
 import { AvisoSemCadastro } from './aviso-sem-cadastro'
 
@@ -28,6 +29,7 @@ export function PaginaMeuPainel() {
   const sessao = useSessao()
   const cadastro = useMeuCadastro()
   const taloes = useMeusTaloes('COM_AGENTE')
+  const resumo = useMeuResumo()
   const primeiroNome = sessao?.usuario.nome.split(' ')[0] ?? ''
   const comigo = (taloes.data?.itens ?? []).filter((t) => t.comigo)
   const semCadastro = cadastro.error instanceof ErroNaoEncontrado
@@ -120,6 +122,21 @@ export function PaginaMeuPainel() {
             >
               Ver todos os meus talões
             </Link>
+            {resumo.data && (
+              <dl aria-label="Suas contribuições" className="mt-1 grid grid-cols-2 gap-2 border-t border-borda pt-3">
+                <div>
+                  <dt className="text-xs text-suave">Neste mês</dt>
+                  <dd className="font-semibold text-texto-forte numeros">{formatarMoeda(resumo.data.valorMes)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-suave">Neste ano</dt>
+                  <dd className="font-semibold text-texto-forte numeros">{formatarMoeda(resumo.data.valorAno)}</dd>
+                </div>
+                <Link viewTransition to="/minhas-contribuicoes" className="col-span-2 text-sm font-semibold text-tinta underline">
+                  Ver minhas contribuições
+                </Link>
+              </dl>
+            )}
           </Cartao>
         </div>
       )}

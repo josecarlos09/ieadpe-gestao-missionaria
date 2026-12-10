@@ -105,4 +105,8 @@ export class MeuFinanceiro {
   meuResumo() {
     return this.repositorio.meuResumo()
   }
+
+  minhasEntregas() {
+    return this.repositorio.minhasEntregas()
+  }
 }

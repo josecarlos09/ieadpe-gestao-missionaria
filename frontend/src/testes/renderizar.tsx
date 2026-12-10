@@ -82,7 +82,7 @@ export function criarCasosDeUsoFalsos(sessaoInicial: Sessao | null = null) {
       prestacoes: { listar: vi.fn(), total: vi.fn(), registrar: vi.fn(), estornar: vi.fn() },
       painel: { carregar: vi.fn() },
       relatorios: { gerar: vi.fn(), arquivo: vi.fn() },
-      meu: { minhasPrestacoes: vi.fn(), meuResumo: vi.fn() },
+      meu: { minhasPrestacoes: vi.fn(), meuResumo: vi.fn(), minhasEntregas: vi.fn() },
     },
   }
   return { casos, definirSessao }

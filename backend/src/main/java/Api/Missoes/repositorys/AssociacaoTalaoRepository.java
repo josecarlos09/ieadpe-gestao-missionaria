@@ -15,6 +15,10 @@ public interface AssociacaoTalaoRepository extends JpaRepository<AssociacaoTalao
 
     Optional<AssociacaoTalaoModel> findByTalaoTalaoIdAndFimIsNull(UUID talaoId);
 
+    /** Entregas de um agente (todas as vezes que recebeu um talão), da mais recente para a mais antiga. */
+    @EntityGraph(attributePaths = {"talao"})
+    List<AssociacaoTalaoModel> findTop500ByAgenteAgenteIdOrderByInicioDescAssociacaoIdDesc(UUID agenteId);
+
     boolean existsByTalaoTalaoId(UUID talaoId);
 
     boolean existsByTalaoTalaoIdAndAgenteAgenteId(UUID talaoId, UUID agenteId);

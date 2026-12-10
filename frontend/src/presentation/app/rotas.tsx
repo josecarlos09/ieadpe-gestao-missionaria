@@ -67,6 +67,16 @@ export const rotas: RouteObject[] = [
               (m) => m.PaginaMeuPainel,
             ),
           ),
+          rota('minhas-contribuicoes', 'Minhas contribuições', 'meus-dados:ver', () =>
+            import('@/presentation/funcionalidades/area-agente/pagina-minhas-contribuicoes').then(
+              (m) => m.PaginaMinhasContribuicoes,
+            ),
+          ),
+          rota('meu-historico', 'Meu histórico', 'meus-dados:ver', () =>
+            import('@/presentation/funcionalidades/area-agente/pagina-meu-historico').then(
+              (m) => m.PaginaMeuHistorico,
+            ),
+          ),
           rota('meu-talao', 'Meus talões', 'meus-dados:ver', () =>
             import('@/presentation/funcionalidades/area-agente/pagina-meus-taloes').then(
               (m) => m.PaginaMeusTaloes,

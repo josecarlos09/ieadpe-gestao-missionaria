@@ -10,6 +10,7 @@ import type {
 import type {
   FiltrosRelatorio,
   MeuResumo,
+  MinhaEntrega,
   NovaPrestacao,
   Painel,
   Prestacao,
@@ -197,5 +198,24 @@ export class RepositorioMeFinanceiroApi implements RepositorioMeFinanceiro {
   async meuResumo(): Promise<MeuResumo> {
     const dto = await this.http.requisitar<MeuResumo>('/me/resumo')
     return Object.fromEntries(Object.entries(dto).map(([k, v]) => [k, Number(v)])) as unknown as MeuResumo
+  }
+
+  async minhasEntregas(): Promise<MinhaEntrega[]> {
+    const dtos = await this.http.requisitar<
+      {
+        id: string
+        talao: { id: string; numero: string; valorFace: number }
+        inicio: DataHoraApi
+        fim?: DataHoraApi | null
+        motivoFim?: MinhaEntrega['motivoFim'] | null
+      }[]
+    >('/me/entregas')
+    return dtos.map((d) => ({
+      id: d.id,
+      talao: { ...d.talao, valorFace: Number(d.talao.valorFace) },
+      inicio: lerDataHora(d.inicio),
+      fim: d.fim ? lerDataHora(d.fim) : undefined,
+      motivoFim: d.motivoFim ?? undefined,
+    }))
   }
 }
