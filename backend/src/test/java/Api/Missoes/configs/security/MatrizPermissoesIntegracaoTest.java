@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MatrizPermissoesIntegracaoTest extends IntegracaoBase {
 
-    enum Acesso { TODOS, ADMINISTRATIVOS, NINGUEM, PUBLICO }
+    enum Acesso { TODOS, ADMINISTRATIVOS, AGENTE, NINGUEM, PUBLICO }
 
     record Rota(HttpMethod metodo, String caminho, Acesso acesso) {
         @Override
@@ -58,6 +58,38 @@ class MatrizPermissoesIntegracaoTest extends IntegracaoBase {
             new Rota(HttpMethod.PUT, "/usuarios/" + ID + "/senha", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/auditoria", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.DELETE, "/auditoria/" + ID, Acesso.NINGUEM),
+            new Rota(HttpMethod.GET, "/areas", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/areas", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/areas/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PUT, "/areas/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PATCH, "/areas/" + ID + "/ativo", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/congregacoes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/congregacoes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/congregacoes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PUT, "/congregacoes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PATCH, "/congregacoes/" + ID + "/ativo", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/agentes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/agentes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/agentes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PUT, "/agentes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PATCH, "/agentes/" + ID + "/situacao", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/agentes/" + ID + "/acesso", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.DELETE, "/agentes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/taloes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/taloes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/taloes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PUT, "/taloes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.DELETE, "/taloes/" + ID + "", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.PATCH, "/taloes/" + ID + "/ativo", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/taloes/" + ID + "/associacao", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/taloes/" + ID + "/associacao/encerrar", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/taloes/" + ID + "/associacoes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/taloes/" + ID + "/extrato.pdf", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/me/agente", Acesso.AGENTE),
+            new Rota(HttpMethod.GET, "/me/taloes", Acesso.AGENTE),
+            new Rota(HttpMethod.GET, "/me/taloes/" + ID + "", Acesso.AGENTE),
+            new Rota(HttpMethod.GET, "/me/taloes/" + ID + "/associacoes", Acesso.AGENTE),
+            new Rota(HttpMethod.GET, "/me/taloes/" + ID + "/extrato.pdf", Acesso.AGENTE),
             new Rota(HttpMethod.GET, "/actuator/metrics", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/actuator/prometheus", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/actuator/health/liveness", Acesso.PUBLICO));
@@ -106,6 +138,7 @@ class MatrizPermissoesIntegracaoTest extends IntegracaoBase {
             case PUBLICO -> true;
             case TODOS -> perfil != null;
             case ADMINISTRATIVOS -> perfil != null && perfil.administrativo();
+            case AGENTE -> perfil == PerfilUsuario.AGENTE;
             case NINGUEM -> false;
         };
         if (permitido) {

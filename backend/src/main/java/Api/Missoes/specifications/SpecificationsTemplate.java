@@ -40,4 +40,20 @@ public final class SpecificationsTemplate {
     })
     public interface AuditoriaSpec extends Specification<AuditoriaModel> {
     }
+
+    /** {@code GET /areas?nome=&ativo=} */
+    @And({
+            @Spec(path = "nome", spec = LikeSemAcento.class),
+            @Spec(path = "ativo", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION)
+    })
+    public interface AreaSpec extends Specification<Api.Missoes.models.AreaModel> {
+    }
+
+    /** {@code GET /congregacoes?nome=&ativo=} */
+    @And({
+            @Spec(path = "nome", spec = LikeSemAcento.class),
+            @Spec(path = "ativo", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION)
+    })
+    public interface CongregacaoSpec extends Specification<Api.Missoes.models.CongregacaoModel> {
+    }
 }
