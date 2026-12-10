@@ -276,6 +276,23 @@ Cada fase: plano detalhado, implementação com testes, execução dos testes, r
 
 ---
 
+## 13-A. Acréscimos do "Prompt Master" (aprovados em 09/12/2026)
+
+Conflitos com decisões anteriores: prevalece a decisão do responsável (Spring Boot 4; perfil FINANCEIRO; valor
+registrado = recebido na prestação de contas, sem separar "previsto/entregue/conferido").
+
+| Área | Acréscimo | Fase |
+|---|---|---|
+| Login | Mostrar/ocultar senha; recuperação de senha por e-mail (token de uso único, expira em 30 min; a opção só aparece quando o SMTP estiver configurado) | 4 |
+| Visual | Revisão completa do tema: motivo de meridianos/paralelos discreto, lema, raios menores, tabelas em primeiro plano, cards só onde agregam | 2 |
+| Menu administrativo | Dashboard, Agentes, Talões, Contribuições, Relatórios, Importação, Histórico de Operações, Configurações (áreas, congregações, usuários) | 2–4 |
+| Menu do agente | Meu Painel, Meu Cadastro, Meu Talão, Minhas Contribuições, Meu Histórico | 2–3 |
+| Painel | Talões emitidos, em andamento (com agente), entregues no período; agentes ativos e inativos; contribuições do dia e do mês; total por área e congregação. Gráficos: evolução mensal, comparativo de áreas, por congregação, desempenho dos agentes, situação dos talões | 3 |
+| Relatórios | Filtro "Hoje"; relatório 1 também filtra por área e congregação; relatórios 2 e 4 trazem histórico por período; geração registrada na auditoria | 3 |
+| E-mail | Assunto e mensagem opcional informados pelo usuário | 4 |
+
+---
+
 ## 14. Decisões tomadas pelo projetista (podem ser revistas)
 
 - Abordagem A (projeto novo com padrões da referência Boot 4).
