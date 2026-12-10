@@ -189,6 +189,34 @@ describe('ClienteHttp', () => {
     )
   })
 
+  it('um pedido demorado (e-mail, importação) pode esperar mais que o padrão', async () => {
+    const fetchLento = vi.fn(
+      (_: unknown, init?: RequestInit) =>
+        new Promise<Response>((resolver, rejeitar) => {
+          const relogio = setTimeout(
+            () => resolver(new Response('{"ok":true}', { status: 200 })),
+            40,
+          )
+          init?.signal?.addEventListener('abort', () => {
+            clearTimeout(relogio)
+            rejeitar(new DOMException('', 'AbortError'))
+          })
+        }),
+    )
+    const http = new ClienteHttp({
+      urlBase: '',
+      obterToken: () => 'tk',
+      aoPerderSessao: vi.fn(),
+      fetch: fetchLento as unknown as typeof fetch,
+      tempoLimiteMs: 10,
+      estaSemInternet: () => false,
+    })
+
+    await expect(
+      http.requisitar('/emails', { metodo: 'POST', corpo: {}, tempoLimiteMs: 1_000 }),
+    ).resolves.toEqual({ ok: true })
+  })
+
   it('baixa arquivo aceitando JSON junto e lê o nome do Content-Disposition', async () => {
     const { http, fetchFalso } = criarCliente(
       // Texto direto, e não um Blob: o Blob do jsdom não é o do Node em todo ambiente (pendência 11).

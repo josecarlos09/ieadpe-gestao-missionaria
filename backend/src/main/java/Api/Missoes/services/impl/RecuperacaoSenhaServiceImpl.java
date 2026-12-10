@@ -77,6 +77,7 @@ public class RecuperacaoSenhaServiceImpl implements RecuperacaoSenhaService {
     @Transactional
     public void solicitar(String identificador, String ip) {
         if (!email.habilitado()) return;
+        if (!limiteTentativas.permitirRecuperacao(ip)) return;
         String id = identificador.strip();
         Optional<UsuarioModel> achado = usuarios.findByLoginIgnoreCase(id);
         if (achado.isEmpty() && id.contains("@")) {

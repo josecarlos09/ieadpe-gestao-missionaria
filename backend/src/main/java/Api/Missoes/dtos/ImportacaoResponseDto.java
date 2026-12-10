@@ -20,4 +20,11 @@ public record ImportacaoResponseDto(UUID id, String tipo, String arquivoNome, St
                 i.getLinhasDuplicadas(), i.getLinhasErro(), i.getLinhasImportadas(), jaImportado,
                 i.getUsuario() == null ? null : i.getUsuario().getNome(), i.getCriadoEm(), i.getConcluidoEm());
     }
+
+    public static ImportacaoResponseDto de(Api.Missoes.repositorys.ImportacaoResumo r, boolean jaImportado) {
+        return new ImportacaoResponseDto(r.importacaoId(), r.tipo(), r.arquivoNome(), r.situacao(), r.colunas(),
+                r.mapeamento(), CamposImportacao.de(r.tipo()), r.linhasTotal(), r.linhasValidas(),
+                r.linhasDuplicadas(), r.linhasErro(), r.linhasImportadas(), jaImportado, r.enviadoPor(),
+                r.criadoEm(), r.concluidoEm());
+    }
 }

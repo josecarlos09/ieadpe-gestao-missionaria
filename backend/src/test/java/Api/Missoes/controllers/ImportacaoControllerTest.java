@@ -49,6 +49,9 @@ class ImportacaoControllerTest extends IntegracaoBase {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    jakarta.persistence.EntityManagerFactory emf;
+
     String token;
     String sufixo;
 
@@ -214,5 +217,28 @@ class ImportacaoControllerTest extends IntegracaoBase {
         }
         enviar("AGENTES", "texto.xlsx", "nome;cpf".getBytes()).andExpect(status().isUnprocessableEntity());
         mvc.perform(get("/importacoes").header("Authorization", bearer(token))).andExpect(status().isOk());
+    }
+
+    @Test
+    void listagemEDetalheNaoCarregamOArquivoGuardado() throws Exception {
+        String r = enviar("TALOES", "leve-" + sufixo + ".xlsx", planilha(List.of("Número", "Valor da folha"),
+                List.of(List.of("L" + sufixo, 10)))).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(r, "$.id");
+        org.hibernate.stat.Statistics estatisticas =
+                emf.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        estatisticas.setStatisticsEnabled(true);
+        estatisticas.clear();
+
+        mvc.perform(get("/importacoes").header("Authorization", bearer(token))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].arquivoNome").exists());
+        mvc.perform(get("/importacoes/" + id).header("Authorization", bearer(token))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.arquivoNome").value("leve-" + sufixo + ".xlsx"))
+                .andExpect(jsonPath("$.enviadoPor").exists());
+
+        // A planilha (até 5 MB) só é lida na prévia e na confirmação, nunca para listar ou mostrar.
+        assertThat(estatisticas.getEntityStatistics("Api.Missoes.models.ImportacaoModel").getLoadCount())
+                .isZero();
+        estatisticas.setStatisticsEnabled(false);
     }
 }

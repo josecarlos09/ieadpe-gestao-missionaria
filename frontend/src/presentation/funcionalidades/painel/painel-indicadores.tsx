@@ -155,17 +155,19 @@ function Arrecadacao({ painel }: { painel: Painel }) {
   return (
     <div className={cn(PAINEL, 'flex min-w-0 flex-col')}>
       <div className="flex flex-col gap-4 px-5 pt-5 pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <dl>
-          <div className="flex flex-col gap-2">
-            <dt className="text-sm font-medium text-suave">Arrecadado no período</dt>
-            <dd>
-              <Dinheiro valor={i.arrecadado} tamanho="destaque" className="text-tinta" />
-            </dd>
-          </div>
+        <div>
+          <dl>
+            <div className="flex flex-col gap-2">
+              <dt className="text-sm font-medium text-suave">Arrecadado no período</dt>
+              <dd>
+                <Dinheiro valor={i.arrecadado} tamanho="destaque" className="text-tinta" />
+              </dd>
+            </div>
+          </dl>
           <p className="mt-2 text-rotulo text-suave numeros">
             {formatarQuantidade(i.quantidadePrestacoes)} prestações de contas no período
           </p>
-        </dl>
+        </div>
         <dl className="flex gap-6 sm:text-right">
           <Miudo rotulo="Recebido hoje" texto={formatarMoeda(i.arrecadadoHoje)} />
           <Miudo rotulo="No mês" texto={formatarMoeda(i.arrecadadoMes)} />
@@ -196,7 +198,6 @@ function Arrecadacao({ painel }: { painel: Painel }) {
 /** Talões e agentes: números compactos em grade e, embaixo, a situação de todos os talões. */
 function Operacao({ painel }: { painel: Painel }) {
   const i = painel.indicadores
-  const emitidos = painel.situacaoTaloes.reduce((soma, s) => soma + s.quantidade, 0)
   return (
     <div className={cn(PAINEL, 'flex min-w-0 flex-col')}>
       <h3 className="border-b border-borda px-5 py-3.5 text-sm font-semibold text-texto-forte">
@@ -206,7 +207,7 @@ function Operacao({ painel }: { painel: Painel }) {
         <Bloco rotulo="Talões distribuídos">
           <Numero valor={i.taloesDistribuidos} />
           <span className="text-rotulo text-suave numeros">
-            {formatarQuantidade(i.taloesFinalizados)} finalizados
+            {formatarQuantidade(i.taloesComAgente)} com agentes agora
           </span>
         </Bloco>
         <Bloco rotulo="Agentes ativos">
@@ -218,13 +219,14 @@ function Operacao({ painel }: { painel: Painel }) {
         </Bloco>
         <Bloco rotulo="Talões com prestação">
           <Numero valor={i.taloesEntregues} />
+          <span className="text-rotulo text-suave numeros">
+            {formatarQuantidade(i.taloesFinalizados)} finalizados
+          </span>
         </Bloco>
       </dl>
       <div className="mt-auto border-t border-borda px-5 pt-4 pb-5">
         <SituacaoTaloes painel={painel} />
-        <dl className="mt-4 grid grid-cols-3 gap-3">
-          <Miudo rotulo="Emitidos" texto={formatarQuantidade(emitidos)} />
-          <Miudo rotulo="Com agentes" texto={formatarQuantidade(i.taloesComAgente)} />
+        <dl className="mt-4 grid grid-cols-2 gap-3">
           <Miudo rotulo="No estoque" texto={formatarQuantidade(i.taloesDisponiveis)} />
         </dl>
       </div>

@@ -49,22 +49,16 @@ function prepararPainel() {
 }
 
 describe('Início', () => {
-  it('saúda o administrativo, mostra o perfil e os atalhos que ele pode usar', async () => {
+  it('saúda o administrativo e mostra o perfil, sem seção de atalhos', async () => {
     const { casos } = criarCasosDeUsoFalsos(sessaoDe('PASTOR', 'José Pereira'))
     vi.mocked(casos.financeiro.painel.carregar).mockResolvedValue(painel)
     vi.mocked(casos.gestao.apoio.todos).mockResolvedValue([])
     renderizarEm('/', casos)
     expect(await screen.findByRole('heading', { level: 1, name: /José/ })).toBeInTheDocument()
     expect(screen.getAllByText('Pastor').length).toBeGreaterThan(0)
-    const atalhos = screen.getByRole('region', { name: 'Acesso rápido' })
-    expect(within(atalhos).getByRole('link', { name: /Usuários/ })).toHaveAttribute(
-      'href',
-      '/usuarios',
-    )
-    expect(within(atalhos).getByRole('link', { name: /Histórico de operações/ })).toHaveAttribute(
-      'href',
-      '/auditoria',
-    )
+    // O Início é só de indicadores (pedido de 10/12/2026): a navegação fica no menu.
+    expect(screen.queryByRole('region', { name: 'Acesso rápido' })).toBeNull()
+    expect(screen.queryByText('Acesso rápido')).toBeNull()
   })
 
   it('mostra os indicadores do período vindos da API', async () => {

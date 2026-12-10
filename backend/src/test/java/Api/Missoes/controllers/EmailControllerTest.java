@@ -42,6 +42,9 @@ class EmailControllerTest extends IntegracaoBase {
     @Autowired
     CircuitBreakerRegistry disjuntores;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    Api.Missoes.services.EmailService email;
+
     String token;
     String hoje = LocalDate.now().toString();
 
@@ -132,5 +135,22 @@ class EmailControllerTest extends IntegracaoBase {
     void agenteNaoEnvia() throws Exception {
         String agente = usuarios.token(mvc, usuarios.criar(PerfilUsuario.AGENTE));
         mvc.perform(get("/emails").header("Authorization", bearer(agente))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void servidorDeEmailEChamadoSemTransacaoAberta() throws Exception {
+        // O SMTP pode demorar dezenas de segundos (tentativas e tempos-limite): nesse tempo nenhuma
+        // conexão do banco pode ficar presa numa transação aberta.
+        java.util.List<Boolean> comTransacao = new java.util.ArrayList<>();
+        org.mockito.Mockito.doAnswer(chamada -> {
+            comTransacao.add(org.springframework.transaction.support.TransactionSynchronizationManager
+                    .isActualTransactionActive());
+            return chamada.callRealMethod();
+        }).when(email).enviar(org.mockito.ArgumentMatchers.any());
+
+        enviar("sem-transacao-" + UUID.randomUUID() + "@igreja.org", "pdf").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.situacao").value("ENVIADO"));
+
+        org.assertj.core.api.Assertions.assertThat(comTransacao).containsExactly(false);
     }
 }

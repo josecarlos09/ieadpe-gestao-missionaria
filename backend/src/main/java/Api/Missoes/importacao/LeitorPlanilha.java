@@ -24,6 +24,12 @@ public final class LeitorPlanilha {
     public record Tabela(List<String> colunas, List<Linha> linhas) {
     }
 
+    static {
+        // O XML de uma aba com 5.000 linhas fica bem abaixo disto; acima, é planilha forjada
+        // (bomba de compressão) e o leitor recusa antes de montar tudo na memória.
+        org.apache.poi.openxml4j.util.ZipSecureFile.setMaxEntrySize(64L * 1024 * 1024);
+    }
+
     private LeitorPlanilha() {
     }
 
@@ -98,7 +104,14 @@ public final class LeitorPlanilha {
                 return c.getLocalDateTimeCellValue().toLocalDate().toString();
             }
             double v = c.getNumericCellValue();
-            if (v == Math.rint(v) && Math.abs(v) < 1e15) return String.valueOf((long) v);
+            if (v == Math.rint(v) && Math.abs(v) < 1e15) {
+                // Número de talão com formato de zeros ("0000" mostra 0457): o texto é o que a pessoa vê.
+                String formato = c.getCellStyle().getDataFormatString();
+                if (formato != null && formato.matches("0{2,}") && v >= 0) {
+                    return String.format("%0" + formato.length() + "d", (long) v);
+                }
+                return String.valueOf((long) v);
+            }
             return java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
         }
         if (tipo == CellType.BOOLEAN) return c.getBooleanCellValue() ? "sim" : "não";

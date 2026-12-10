@@ -19,6 +19,11 @@ export interface OpcoesRequisicao {
    * quem pediu não é falha de conexão: não marca o servidor como fora do ar.
    */
   sinal?: AbortSignal
+  /**
+   * Quanto esperar este pedido, quando ele demora mais que o comum (envio de e-mail com tentativas,
+   * importação de planilha). Sem isto, vale o padrão do cliente.
+   */
+  tempoLimiteMs?: number
 }
 
 export type ArquivoBaixado = Arquivo
@@ -73,7 +78,12 @@ export class ClienteHttp {
   }
 
   async requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
-    const resposta = await this.enviar(caminho, opcoes, 'application/json')
+    const resposta = await this.enviar(
+      caminho,
+      opcoes,
+      'application/json',
+      opcoes.tempoLimiteMs ?? this.configuracao.tempoLimiteMs ?? TEMPO_LIMITE_MS,
+    )
     if (resposta.status === 204) {
       return undefined as T
     }

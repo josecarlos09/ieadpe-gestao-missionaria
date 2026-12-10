@@ -103,6 +103,26 @@ public class LimiteTentativasLogin {
     }
 
     /** Limpeza periódica dos contadores parados (chamada pelo agendamento). */
+    /**
+     * Pedidos de recuperação de senha: até {@value #RECUPERACOES_POR_ORIGEM} por origem e
+     * {@value #RECUPERACOES_NO_TOTAL} no total por hora. Cada pedido pode virar um e-mail: sem isto, um script
+     * trocando de login esgotaria a cota do servidor SMTP (e travaria também o envio dos relatórios).
+     * Conta antes de procurar o usuário, então não revela se ele existe.
+     */
+    public boolean permitirRecuperacao(String ip) {
+        Instant agora = clock.instant();
+        String origem = "recuperacao|ip|" + (ip == null ? "" : ip);
+        String total = "recuperacao|total";
+        if (armazenamento.bloqueadoAte(List.of(origem, total), agora) != null) return false;
+        Duration hora = Duration.ofHours(1);
+        armazenamento.registrarFalha(origem, RECUPERACOES_POR_ORIGEM, agora, hora, hora, hora);
+        armazenamento.registrarFalha(total, RECUPERACOES_NO_TOTAL, agora, hora, hora, hora);
+        return true;
+    }
+
+    static final int RECUPERACOES_POR_ORIGEM = 10;
+    static final int RECUPERACOES_NO_TOTAL = 60;
+
     public int limparAntigos() {
         return armazenamento.limparAntigos(clock.instant());
     }

@@ -40,6 +40,13 @@ function pagina(paginacao: Paginacao) {
   return { page: paginacao.pagina, size: paginacao.tamanho }
 }
 
+/**
+ * Envio de e-mail (o servidor tenta de novo antes de desistir) e importação de planilhas (até 5 MB e
+ * 5.000 linhas) podem passar dos 20 s padrão: desistir antes faria a pessoa repetir o que o servidor
+ * ainda está gravando.
+ */
+const TEMPO_PEDIDO_LONGO_MS = 120_000
+
 export class RepositorioEmailsApi implements RepositorioEmails {
   private readonly http: ClienteHttp
 
@@ -55,13 +62,19 @@ export class RepositorioEmailsApi implements RepositorioEmails {
   async enviar(pedido: PedidoEnvioEmail) {
     const dto = await this.http.requisitar<EnvioEmailDto>('/emails', {
       metodo: 'POST',
+      tempoLimiteMs: TEMPO_PEDIDO_LONGO_MS,
       corpo: { ...pedido, desde: escreverData(pedido.desde), ate: escreverData(pedido.ate) },
     })
     return lerEnvio(dto)
   }
 
   async reenviar(id: string) {
-    return lerEnvio(await this.http.requisitar<EnvioEmailDto>(`/emails/${id}/reenvio`, { metodo: 'POST' }))
+    return lerEnvio(
+      await this.http.requisitar<EnvioEmailDto>(`/emails/${id}/reenvio`, {
+        metodo: 'POST',
+        tempoLimiteMs: TEMPO_PEDIDO_LONGO_MS,
+      }),
+    )
   }
 
   async listar(situacao: EnvioEmail['situacao'] | undefined, paginacao: Paginacao) {
@@ -99,7 +112,11 @@ export class RepositorioImportacoesApi implements RepositorioImportacoes {
     corpo.append('tipo', tipo)
     corpo.append('arquivo', arquivo, arquivo.name)
     return lerImportacao(
-      await this.http.requisitar<ImportacaoDto>('/importacoes', { metodo: 'POST', corpo }),
+      await this.http.requisitar<ImportacaoDto>('/importacoes', {
+        metodo: 'POST',
+        corpo,
+        tempoLimiteMs: TEMPO_PEDIDO_LONGO_MS,
+      }),
     )
   }
 
@@ -107,6 +124,7 @@ export class RepositorioImportacoesApi implements RepositorioImportacoes {
     return lerImportacao(
       await this.http.requisitar<ImportacaoDto>(`/importacoes/${id}/previa`, {
         metodo: 'POST',
+        tempoLimiteMs: TEMPO_PEDIDO_LONGO_MS,
         corpo: { mapeamento },
       }),
     )
@@ -116,6 +134,7 @@ export class RepositorioImportacoesApi implements RepositorioImportacoes {
     return lerImportacao(
       await this.http.requisitar<ImportacaoDto>(`/importacoes/${id}/confirmacao`, {
         metodo: 'POST',
+        tempoLimiteMs: TEMPO_PEDIDO_LONGO_MS,
         corpo: { confirmarRepeticao },
       }),
     )
@@ -139,9 +158,12 @@ export class RepositorioImportacoesApi implements RepositorioImportacoes {
   }
 
   async linhas(id: string, situacao: SituacaoLinha | undefined, paginacao: Paginacao) {
-    const dto = await this.http.requisitar<PaginaDto<LinhaImportacao>>(`/importacoes/${id}/linhas`, {
-      parametros: { situacao, ...pagina(paginacao) },
-    })
+    const dto = await this.http.requisitar<PaginaDto<LinhaImportacao>>(
+      `/importacoes/${id}/linhas`,
+      {
+        parametros: { situacao, ...pagina(paginacao) },
+      },
+    )
     return lerPagina(dto, (l) => l)
   }
 
@@ -159,7 +181,9 @@ export class RepositorioRecuperacaoSenhaApi implements RepositorioRecuperacaoSen
 
   async disponivel() {
     try {
-      const r = await this.http.requisitar<{ habilitado: boolean }>('/autenticacao/recuperacao/disponivel')
+      const r = await this.http.requisitar<{ habilitado: boolean }>(
+        '/autenticacao/recuperacao/disponivel',
+      )
       return r.habilitado
     } catch {
       return false

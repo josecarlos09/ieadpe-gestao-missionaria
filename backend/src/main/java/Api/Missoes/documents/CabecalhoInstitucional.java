@@ -23,7 +23,8 @@ public final class CabecalhoInstitucional {
 
     public static final String IGREJA = "Assembleia de Deus em Pernambuco — Filial Caruaru";
     public static final String DEPARTAMENTO = "Departamento de Missões";
-    public static final String LEMA = "Doe para semear, semeie para salvar.";
+    public static final String LEMA =
+            "Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.";
 
     private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 

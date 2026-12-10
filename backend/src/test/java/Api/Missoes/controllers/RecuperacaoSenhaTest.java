@@ -113,4 +113,27 @@ class RecuperacaoSenhaTest extends IntegracaoBase {
         mvc.perform(get("/autenticacao/recuperacao/disponivel"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.habilitado").value(true));
     }
+
+    @Test
+    void mesmaOrigemTemLimiteDePedidosPorHora() throws Exception {
+        // Sem limite por origem, um script trocando de login dispararia e-mails em massa (cota do SMTP).
+        String origem = "10.9." + (int) (Math.random() * 200) + "." + (int) (Math.random() * 200);
+        for (int i = 0; i < 10; i++) {
+            pedirDe(origem, "ninguem-" + UUID.randomUUID()).andExpect(status().isAccepted());
+        }
+        UsuarioModel u = comEmail();
+        pedirDe(origem, u.getLogin()).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM tb_token_recuperacao WHERE usuario_id = ?",
+                Integer.class, u.getUsuarioId())).isZero();
+
+        pedirDe("10.8.0." + (int) (Math.random() * 200), u.getLogin()).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM tb_token_recuperacao WHERE usuario_id = ?",
+                Integer.class, u.getUsuarioId())).isEqualTo(1);
+    }
+
+    private ResultActions pedirDe(String ip, String identificador) throws Exception {
+        return mvc.perform(post("/autenticacao/recuperacao").contentType(MediaType.APPLICATION_JSON)
+                .with(r -> { r.setRemoteAddr(ip); return r; })
+                .content("{\"identificador\":\"" + identificador + "\"}"));
+    }
 }

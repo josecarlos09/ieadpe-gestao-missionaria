@@ -21,6 +21,7 @@ import Api.Missoes.models.PrestacaoContasModel;
 import Api.Missoes.models.TalaoModel;
 import Api.Missoes.repositorys.ImportacaoLinhaRepository;
 import Api.Missoes.repositorys.ImportacaoRepository;
+import Api.Missoes.repositorys.ImportacaoResumo;
 import Api.Missoes.repositorys.PrestacaoContasRepository;
 import Api.Missoes.services.AgenteService;
 import Api.Missoes.services.AuditoriaService;
@@ -179,14 +180,15 @@ public class ImportacaoServiceImpl implements ImportacaoService {
     @Override
     @Transactional(readOnly = true)
     public ImportacaoResponseDto buscar(UUID id) {
-        return dto(importacoes.findById(id).orElseThrow(ImportacaoServiceImpl::naoEncontrada));
+        ImportacaoResumo r = importacoes.resumo(id).orElseThrow(ImportacaoServiceImpl::naoEncontrada);
+        return ImportacaoResponseDto.de(r, importacoes.existsByArquivoHashAndSituacaoAndImportacaoIdNot(
+                r.arquivoHash(), "CONCLUIDA", r.importacaoId()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<ImportacaoResponseDto> listar(Pageable pageable) {
-        return importacoes.findAllByOrderByCriadoEmDesc(pageable)
-                .map(i -> ImportacaoResponseDto.de(i, i.getMapeamento(), false));
+        return importacoes.listarResumos(pageable).map(r -> ImportacaoResponseDto.de(r, false));
     }
 
     @Override

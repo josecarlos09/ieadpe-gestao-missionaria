@@ -19,7 +19,10 @@ import Api.Missoes.utils.Relogio;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import Api.Missoes.documents.CabecalhoInstitucional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
@@ -39,8 +42,20 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
     private final UsuarioService usuarios;
     private final AuditoriaService auditoria;
 
+    /**
+     * O envio não roda numa transação: o SMTP pode levar dezenas de segundos (tentativas e tempos-limite), e
+     * nesse tempo uma conexão do banco ficaria presa ou a sessão cairia pelo idle_in_transaction_session_timeout.
+     * Monta o anexo numa transação curta, envia sem transação e grava o histórico numa nova.
+     */
+    private final TransactionTemplate transacao;
+    private final TransactionTemplate leitura;
+
     public EnvioEmailServiceImpl(EnvioEmailRepository repositorio, EmailService email, RelatorioService relatorios,
-                                 UsuarioService usuarios, AuditoriaService auditoria) {
+                                 UsuarioService usuarios, AuditoriaService auditoria,
+                                 PlatformTransactionManager transacoes) {
+        this.transacao = new TransactionTemplate(transacoes);
+        this.leitura = new TransactionTemplate(transacoes);
+        this.leitura.setReadOnly(true);
         this.repositorio = repositorio;
         this.email = email;
         this.relatorios = relatorios;
@@ -49,7 +64,6 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
     }
 
     @Override
-    @Transactional
     public EnvioEmailResponseDto enviar(EnviarRelatorioRecordDto dto) {
         TipoRelatorio tipo = TipoRelatorio.de(dto.tipo())
                 .orElseThrow(() -> new RegraNegocioException("Relatório desconhecido."));
@@ -66,9 +80,8 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
     }
 
     @Override
-    @Transactional
     public EnvioEmailResponseDto reenviar(UUID envioId) {
-        EnvioEmailModel original = repositorio.findById(envioId)
+        EnvioEmailModel original = leitura.execute(st -> repositorio.findById(envioId))
                 .orElseThrow(() -> new NotFoundException("Envio não encontrado."));
         TipoRelatorio tipo = TipoRelatorio.de(original.getRelatorio())
                 .orElseThrow(() -> new RegraNegocioException("Relatório desconhecido."));
@@ -94,7 +107,7 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
         RelatorioService.Filtros f = new RelatorioService.Filtros(LocalDate.parse((String) filtros.get("desde")),
                 LocalDate.parse((String) filtros.get("ate")), uuid(filtros.get("areaId")),
                 uuid(filtros.get("congregacaoId")), uuid(filtros.get("agenteId")));
-        ExtratoTalaoService.Arquivo arquivo = relatorios.arquivo(tipo, f, formato);
+        ExtratoTalaoService.Arquivo arquivo = leitura.execute(st -> relatorios.arquivo(tipo, f, formato));
 
         EnvioEmailModel e = new EnvioEmailModel();
         e.setRelatorio(tipo.identificador());
@@ -103,7 +116,7 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
         e.setDestinatario(para);
         e.setAssunto(assunto);
         e.setMensagem(mensagem);
-        e.setUsuario(usuarios.buscarAutenticado());
+        e.setUsuario(leitura.execute(st -> usuarios.buscarAutenticado()));
         e.setCriadoEm(Relogio.agora());
         e.setReenvioDeId(reenvioDe);
 
@@ -111,8 +124,8 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
         if (mensagem != null) texto.append(mensagem).append("\n\n");
         texto.append("Segue em anexo: ").append(tipo.titulo()).append(", de ").append(DATA.format(f.desde()))
                 .append(" a ").append(DATA.format(f.ate())).append(".\n\n")
-                .append("Departamento de Missões · IEADPE Filial Caruaru\n")
-                .append("Doe para semear, semeie para salvar.\n");
+                .append("Secretaria de Missões · IEADPE Filial Caruaru\n")
+                .append(CabecalhoInstitucional.LEMA).append('\n');
         String tipoMime = "xlsx".equals(formato)
                 ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/pdf";
         try {
@@ -126,15 +139,17 @@ public class EnvioEmailServiceImpl implements EnvioEmailService {
             e.setTentativas(falha.tentativas());
             e.setErro(falha.getMessage());
         }
-        repositorio.saveAndFlush(e);
-        Map<String, Object> detalhe = new LinkedHashMap<>();
-        detalhe.put("relatorio", tipo.identificador());
-        detalhe.put("formato", formato);
-        detalhe.put("destinatario", para);
-        detalhe.put("situacao", e.getSituacao());
-        auditoria.registrar("ENVIADO".equals(e.getSituacao()) ? OperacaoAuditoria.EMAIL_ENVIADO
-                : OperacaoAuditoria.EMAIL_FALHOU, "EMAIL", e.getEnvioId(), null, detalhe);
-        return EnvioEmailResponseDto.de(e);
+        return transacao.execute(st -> {
+            repositorio.saveAndFlush(e);
+            Map<String, Object> detalhe = new LinkedHashMap<>();
+            detalhe.put("relatorio", tipo.identificador());
+            detalhe.put("formato", formato);
+            detalhe.put("destinatario", para);
+            detalhe.put("situacao", e.getSituacao());
+            auditoria.registrar("ENVIADO".equals(e.getSituacao()) ? OperacaoAuditoria.EMAIL_ENVIADO
+                    : OperacaoAuditoria.EMAIL_FALHOU, "EMAIL", e.getEnvioId(), null, detalhe);
+            return EnvioEmailResponseDto.de(e);
+        });
     }
 
     private static UUID uuid(Object v) {
