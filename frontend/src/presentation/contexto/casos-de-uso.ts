@@ -1,5 +1,11 @@
 import { createContext, useContext } from 'react'
 
+import type {
+  AreaDoAgente,
+  GerenciarAgentes,
+  GerenciarCadastrosApoio,
+  GerenciarTaloes,
+} from '@/application/casos-de-uso/gestao/gestao'
 import type { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import type { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import type { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
@@ -30,6 +36,30 @@ export interface CasosDeUso {
   }
   auditoria: {
     listar: Pick<ListarAuditoria, 'executar'>
+  }
+  gestao: {
+    apoio: Pick<GerenciarCadastrosApoio, 'listar' | 'salvar' | 'alterarAtivo'>
+    agentes: Pick<
+      GerenciarAgentes,
+      'listar' | 'buscar' | 'salvar' | 'alterarSituacao' | 'criarAcesso' | 'excluir'
+    >
+    taloes: Pick<
+      GerenciarTaloes,
+      | 'listar'
+      | 'buscar'
+      | 'salvar'
+      | 'cadastrarEmLote'
+      | 'alterarAtivo'
+      | 'entregar'
+      | 'encerrar'
+      | 'historico'
+      | 'excluir'
+      | 'extrato'
+    >
+    me: Pick<
+      AreaDoAgente,
+      'meuCadastro' | 'meusTaloes' | 'meuTalao' | 'minhasAssociacoes' | 'meuExtrato'
+    >
   }
 }
 

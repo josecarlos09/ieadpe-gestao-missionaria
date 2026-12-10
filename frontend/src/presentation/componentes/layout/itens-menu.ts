@@ -1,4 +1,4 @@
-import { House, type LucideIcon, ScrollText, UserCog, UserRound } from 'lucide-react'
+import { House, type LucideIcon, ScrollText, Settings, UserCog, UserRound } from 'lucide-react'
 
 import type { PerfilUsuario } from '@/domain/entidades/enumeracoes'
 import type { Acao } from '@/domain/permissoes'
@@ -56,6 +56,15 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     icone: ScrollText,
     grupo: 'Administração',
     acao: 'auditoria:ver',
+  },
+  {
+    rotulo: 'Configurações',
+    rotuloCurto: 'Configurações',
+    descricao: 'Áreas e congregações do departamento',
+    caminho: '/configuracoes',
+    icone: Settings,
+    grupo: 'Administração',
+    acao: 'cadastros:gerenciar',
   },
 ]
 

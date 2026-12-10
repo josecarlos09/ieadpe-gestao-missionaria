@@ -92,6 +92,11 @@ export const rotas: RouteObject[] = [
               ),
             { voltar: '/usuarios', tarefa: true },
           ),
+          rota('configuracoes', 'Configurações', 'cadastros:gerenciar', () =>
+            import('@/presentation/funcionalidades/configuracoes/pagina-configuracoes').then(
+              (m) => m.PaginaConfiguracoes,
+            ),
+          ),
           rota('auditoria', 'Histórico de operações', 'auditoria:ver', () =>
             import('@/presentation/funcionalidades/auditoria/pagina-auditoria').then(
               (m) => m.PaginaAuditoria,

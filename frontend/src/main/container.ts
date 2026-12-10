@@ -1,3 +1,9 @@
+import {
+  AreaDoAgente,
+  GerenciarAgentes,
+  GerenciarCadastrosApoio,
+  GerenciarTaloes,
+} from '@/application/casos-de-uso/gestao/gestao'
 import { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
@@ -11,6 +17,12 @@ import {
 import { ListarUsuarios } from '@/application/casos-de-uso/usuarios/listar-usuarios'
 import { SalvarUsuario } from '@/application/casos-de-uso/usuarios/salvar-usuario'
 import { RepositorioAuditoriaApi } from '@/infrastructure/api/repositorio-auditoria-api'
+import {
+  RepositorioAgentesApi,
+  RepositorioCadastrosApoioApi,
+  RepositorioMeApi,
+  RepositorioTaloesApi,
+} from '@/infrastructure/api/repositorio-gestao-api'
 import { RepositorioAutenticacaoApi } from '@/infrastructure/api/repositorio-autenticacao-api'
 import { RepositorioUsuariosApi } from '@/infrastructure/api/repositorio-usuarios-api'
 import { CHAVE_SESSAO_ENCERRADA } from '@/application/portas/armazenamento-sessao'
@@ -59,6 +71,12 @@ export function montarCasosDeUso(
     },
     auditoria: {
       listar: new ListarAuditoria(repositorioAuditoria),
+    },
+    gestao: {
+      apoio: new GerenciarCadastrosApoio(new RepositorioCadastrosApoioApi(http)),
+      agentes: new GerenciarAgentes(new RepositorioAgentesApi(http)),
+      taloes: new GerenciarTaloes(new RepositorioTaloesApi(http)),
+      me: new AreaDoAgente(new RepositorioMeApi(http)),
     },
   }
 }

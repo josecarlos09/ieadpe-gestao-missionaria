@@ -48,6 +48,36 @@ export function criarCasosDeUsoFalsos(sessaoInicial: Sessao | null = null) {
     auditoria: {
       listar: { executar: vi.fn() },
     },
+    gestao: {
+      apoio: { listar: vi.fn(), salvar: vi.fn(), alterarAtivo: vi.fn() },
+      agentes: {
+        listar: vi.fn(),
+        buscar: vi.fn(),
+        salvar: vi.fn(),
+        alterarSituacao: vi.fn(),
+        criarAcesso: vi.fn(),
+        excluir: vi.fn(),
+      },
+      taloes: {
+        listar: vi.fn(),
+        buscar: vi.fn(),
+        salvar: vi.fn(),
+        cadastrarEmLote: vi.fn(),
+        alterarAtivo: vi.fn(),
+        entregar: vi.fn(),
+        encerrar: vi.fn(),
+        historico: vi.fn(),
+        excluir: vi.fn(),
+        extrato: vi.fn(),
+      },
+      me: {
+        meuCadastro: vi.fn(),
+        meusTaloes: vi.fn(),
+        meuTalao: vi.fn(),
+        minhasAssociacoes: vi.fn(),
+        meuExtrato: vi.fn(),
+      },
+    },
   }
   return { casos, definirSessao }
 }
