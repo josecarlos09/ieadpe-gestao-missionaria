@@ -126,7 +126,8 @@ export function PaginaLogin() {
             <p className="mt-2 text-sm font-bold tracking-maiusculas uppercase lg:text-base">
               Secretaria de Missões
             </p>
-            <blockquote className="mt-4 max-w-xs text-sm leading-relaxed text-white/85 lg:mt-5">
+            <span aria-hidden className="mt-6 block h-1 w-12 rounded-full bg-brasa" />
+            <blockquote className="mt-4 max-w-sm text-lg leading-snug font-semibold text-balance text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)] lg:text-[1.375rem] lg:leading-[1.35]">
               <span aria-hidden>“</span>
               {LEMA}
               <span aria-hidden>”</span>
@@ -152,22 +153,17 @@ export function PaginaLogin() {
               })}
               className="flex w-full max-w-[22rem] flex-col gap-4"
             >
-              <section aria-label={NOME_MARCA} className="flex items-center gap-3">
-                <MarcaMissoes tamanho="cabecalho" />
-                <div className="min-w-0 leading-tight">
-                  <p className="text-sm font-semibold text-tinta">{NOME_MARCA}</p>
-                  <p className="text-xs text-suave">{INSTITUICAO_COMPLETA}</p>
+              {/* A logomarca da igreja em destaque, centralizada sobre o formulário. */}
+              <section aria-label={NOME_MARCA} className="mb-3 flex flex-col items-center gap-2.5 text-center">
+                <MarcaMissoes tamanho="grande" className="h-32 sm:h-36 lg:h-44 [@media(max-height:760px)]:lg:h-32" />
+                <div className="leading-tight">
+                  <p className="text-lg font-bold text-tinta lg:text-xl">{NOME_MARCA}</p>
+                  <p className="mt-0.5 text-xs text-suave lg:text-sm">{INSTITUICAO_COMPLETA}</p>
                 </div>
               </section>
 
-              <div className="mt-1">
-                <h1 className="font-titulo text-titulo-grande leading-tight font-bold tracking-titulo text-tinta">
-                  Entrar no sistema
-                </h1>
-                <p className="mt-1 text-sm text-suave">
-                  Use o usuário e a senha que a coordenação cadastrou.
-                </p>
-              </div>
+              {/* O título fica só para leitores de tela: no modelo, a logomarca abre o formulário. */}
+              <h1 className="sr-only">Entrar no sistema</h1>
 
               {sessaoEncerrada && !login.isError && (
                 <Aviso tom="atencao">Sua sessão terminou. Entre novamente.</Aviso>
