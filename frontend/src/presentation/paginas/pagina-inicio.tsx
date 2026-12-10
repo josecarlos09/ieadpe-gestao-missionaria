@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link, Navigate } from 'react-router'
 
 import { podeExecutar } from '@/domain/permissoes'
@@ -6,8 +6,8 @@ import { LEMA } from '@/presentation/componentes/layout/marca'
 import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { ITENS_MENU } from '@/presentation/componentes/layout/itens-menu'
 import { ROTULO_PERFIL } from '@/presentation/componentes/rotulos-status'
-import { Cartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { useSessao } from '@/presentation/contexto/sessao'
+import { PainelIndicadores } from '@/presentation/funcionalidades/painel/painel-indicadores'
 import { saudacaoDoHorario } from '@/presentation/lib/saudacao'
 
 /** A raiz do sistema: o Início dos administrativos; o agente vai direto para Meus dados. */
@@ -19,10 +19,7 @@ export function InicioPorPerfil() {
   return <PaginaInicio />
 }
 
-/**
- * Início dos perfis administrativos. Na Fase 1 ainda não há prestações de contas: em vez de números inventados, um
- * aviso de quando os indicadores aparecem e atalhos para o que já funciona.
- */
+/** Início dos perfis administrativos: saudação, painel de indicadores e atalhos. */
 export function PaginaInicio() {
   const sessao = useSessao()
   if (!sessao) return null
@@ -43,18 +40,7 @@ export function PaginaInicio() {
         <p className="mt-3 text-sm text-ceu italic">{LEMA}</p>
       </section>
 
-      <Cartao className="flex items-start gap-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-acao-suave text-tinta">
-          <ChartNoAxesColumn className="size-5.5" aria-hidden />
-        </span>
-        <div>
-          <TituloCartao>Indicadores do departamento</TituloCartao>
-          <p className="mt-1 text-corpo text-suave">
-            Os indicadores de arrecadação aparecerão aqui quando as prestações de contas começarem a
-            ser registradas.
-          </p>
-        </div>
-      </Cartao>
+      <PainelIndicadores />
 
       <section aria-labelledby="titulo-atalhos">
         <h2
