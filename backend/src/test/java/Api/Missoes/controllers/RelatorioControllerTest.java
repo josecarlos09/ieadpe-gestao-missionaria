@@ -1,0 +1,153 @@
+package Api.Missoes.controllers;
+
+import Api.Missoes.enums.PerfilUsuario;
+import Api.Missoes.models.AgenteModel;
+import Api.Missoes.suporte.CadastrosTeste;
+import Api.Missoes.suporte.IntegracaoBase;
+import Api.Missoes.suporte.UsuariosTeste;
+import com.jayway.jsonpath.JsonPath;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.io.ByteArrayInputStream;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static Api.Missoes.suporte.UsuariosTeste.bearer;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Relatórios: os cinco tipos em tela e os mesmos totais no PDF e no Excel. */
+class RelatorioControllerTest extends IntegracaoBase {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    UsuariosTeste usuarios;
+
+    @Autowired
+    CadastrosTeste cadastros;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    String token;
+    String hoje = LocalDate.now().toString();
+
+    @BeforeEach
+    void preparar() throws Exception {
+        token = usuarios.token(mvc, usuarios.criar(PerfilUsuario.FINANCEIRO));
+    }
+
+    private ResultActions postar(String rota, String corpo) throws Exception {
+        return mvc.perform(post(rota).header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    private void prestar(AgenteModel ag, int valor, int folhas) throws Exception {
+        String r = postar("/taloes", "{\"numero\":\"R" + UUID.randomUUID().toString().substring(0, 7)
+                + "\",\"valorFace\":" + valor + "}").andReturn().getResponse().getContentAsString();
+        String talao = JsonPath.read(r, "$.id");
+        postar("/taloes/" + talao + "/associacao", "{\"agenteId\":\"" + ag.getAgenteId() + "\"}");
+        postar("/prestacoes", "{\"agenteId\":\"" + ag.getAgenteId() + "\",\"itens\":[{\"talaoId\":\"" + talao
+                + "\",\"quantidadeFolhas\":" + folhas + ",\"finalizaTalao\":false}]}").andExpect(status().isCreated());
+    }
+
+    @Test
+    void cincoTiposEmJson() throws Exception {
+        prestar(cadastros.agente("Relatório"), 10, 3);
+        for (String tipo : List.of("arrecadacao-periodo", "por-agente", "por-area", "por-congregacao", "geral")) {
+            mvc.perform(get("/relatorios/" + tipo).param("desde", hoje).param("ate", hoje)
+                            .header("Authorization", bearer(token)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.tipo").value(tipo))
+                    .andExpect(jsonPath("$.titulo", notNullValue()))
+                    .andExpect(jsonPath("$.colunas.length()", greaterThanOrEqualTo(2)))
+                    .andExpect(jsonPath("$.linhas.length()", greaterThanOrEqualTo(1)))
+                    .andExpect(jsonPath("$.totais.valor", notNullValue()));
+        }
+        mvc.perform(get("/relatorios/inexistente").param("desde", hoje).param("ate", hoje)
+                .header("Authorization", bearer(token))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void periodoMaiorQue366Dias422() throws Exception {
+        mvc.perform(get("/relatorios/geral").param("desde", LocalDate.now().minusDays(366).toString())
+                        .param("ate", hoje).header("Authorization", bearer(token)))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(get("/relatorios/geral").param("desde", LocalDate.now().minusDays(365).toString())
+                .param("ate", hoje).header("Authorization", bearer(token))).andExpect(status().isOk());
+    }
+
+    @Test
+    void totaisIguaisNosTresFormatos() throws Exception {
+        AgenteModel ag = cadastros.agente("Conferência");
+        prestar(ag, 20, 5);
+        prestar(ag, 2, 10);
+        String json = mvc.perform(get("/relatorios/por-agente").param("desde", hoje).param("ate", hoje)
+                        .param("agenteId", ag.getAgenteId().toString()).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.linhas.length()").value(1))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(((Number) JsonPath.read(json, "$.totais.valor")).doubleValue()).isEqualTo(120.0);
+        assertThat(((Number) JsonPath.read(json, "$.totais.folhas")).intValue()).isEqualTo(15);
+
+        byte[] pdf = mvc.perform(get("/relatorios/por-agente/arquivo").param("formato", "pdf").param("desde", hoje)
+                        .param("ate", hoje).param("agenteId", ag.getAgenteId().toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var doc = Loader.loadPDF(pdf)) {
+            String texto = new PDFTextStripper().getText(doc);
+            assertThat(texto).contains("Total").contains("120,00").contains(ag.getNome());
+        }
+
+        byte[] xlsx = mvc.perform(get("/relatorios/por-agente/arquivo").param("formato", "xlsx").param("desde", hoje)
+                        .param("ate", hoje).param("agenteId", ag.getAgenteId().toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+            Sheet aba = wb.getSheetAt(0);
+            Row total = null;
+            for (Row r : aba) {
+                if (r.getCell(0) != null && "Total".equals(r.getCell(0).toString())) total = r;
+            }
+            assertThat(total).isNotNull();
+            assertThat(total.getCell(total.getLastCellNum() - 1).getNumericCellValue()).isEqualTo(120.0);
+        }
+    }
+
+    @Test
+    void geracaoAuditada() throws Exception {
+        Integer antes = jdbc.queryForObject("SELECT count(*) FROM tb_auditoria WHERE operacao = 'RELATORIO_GERADO'",
+                Integer.class);
+        mvc.perform(get("/relatorios/geral/arquivo").param("formato", "xlsx").param("desde", hoje)
+                .param("ate", hoje).header("Authorization", bearer(token))).andExpect(status().isOk());
+        Integer depois = jdbc.queryForObject("SELECT count(*) FROM tb_auditoria WHERE operacao = 'RELATORIO_GERADO'",
+                Integer.class);
+        assertThat(depois).isEqualTo(antes + 1);
+    }
+
+    @Test
+    void agenteNaoGeraRelatorio() throws Exception {
+        String agente = usuarios.token(mvc, usuarios.criar(PerfilUsuario.AGENTE));
+        mvc.perform(get("/relatorios/geral").param("desde", hoje).param("ate", hoje)
+                .header("Authorization", bearer(agente))).andExpect(status().isForbidden());
+    }
+}
