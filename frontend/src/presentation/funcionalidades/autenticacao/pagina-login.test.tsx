@@ -80,7 +80,7 @@ describe('PaginaLogin', () => {
     })
   })
 
-  it('agente entra e vai para Meus dados', async () => {
+  it('agente entra e vai para o Meu painel', async () => {
     const { casos, definirSessao } = criarCasosDeUsoFalsos()
     vi.mocked(casos.autenticacao.entrar.executar).mockImplementation(async () => {
       const sessao = sessaoDe('AGENTE')
@@ -91,7 +91,7 @@ describe('PaginaLogin', () => {
     await userEvent.type(await screen.findByLabelText('Usuário'), 'joao')
     await userEvent.type(screen.getByLabelText('Senha'), 'Senha2026')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    await waitFor(() => expect(roteador.state.location.pathname).toBe('/meus-dados'))
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/meu-painel'))
   })
 
   it('volta para a página pedida quando o perfil pode abri-la', async () => {
@@ -126,7 +126,7 @@ describe('PaginaLogin', () => {
     await userEvent.type(await screen.findByLabelText('Usuário'), 'joao')
     await userEvent.type(screen.getByLabelText('Senha'), 'Senha2026')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    await waitFor(() => expect(roteador.state.location.pathname).toBe('/meus-dados'))
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/meu-painel'))
   })
 
   it('mostra a mensagem da API quando as credenciais são recusadas', async () => {

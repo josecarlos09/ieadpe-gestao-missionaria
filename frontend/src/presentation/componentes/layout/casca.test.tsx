@@ -23,14 +23,14 @@ describe('Casca', () => {
     if (!menu) throw new Error('menu ausente')
     expect(within(menu).getByRole('link', { name: /Usuários/ })).toBeInTheDocument()
     expect(within(menu).getByRole('link', { name: /Histórico de operações/ })).toBeInTheDocument()
-    expect(within(menu).queryByRole('link', { name: /Meus dados/ })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('link', { name: /Meu cadastro/ })).not.toBeInTheDocument()
   })
 
-  it('agente vê somente Meus dados', async () => {
+  it('agente vê somente a área dele', async () => {
     renderizarEm('/meus-dados', preparar('AGENTE'))
     const [menu] = await screen.findAllByRole('navigation', { name: 'Menu principal' })
     if (!menu) throw new Error('menu ausente')
-    expect(within(menu).getByRole('link', { name: /Meus dados/ })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: /Meu cadastro/ })).toBeInTheDocument()
     expect(within(menu).queryByRole('link', { name: /Usuários/ })).not.toBeInTheDocument()
     expect(within(menu).queryByRole('link', { name: /Histórico/ })).not.toBeInTheDocument()
   })

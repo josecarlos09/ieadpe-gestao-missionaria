@@ -62,7 +62,27 @@ export const rotas: RouteObject[] = [
             element: <InicioPorPerfil />,
             handle: { titulo: 'Início' } satisfies DadosRota,
           },
-          rota('meus-dados', 'Meus dados', 'meus-dados:ver', () =>
+          rota('meu-painel', 'Meu painel', 'meus-dados:ver', () =>
+            import('@/presentation/funcionalidades/area-agente/pagina-meu-painel').then(
+              (m) => m.PaginaMeuPainel,
+            ),
+          ),
+          rota('meu-talao', 'Meus talões', 'meus-dados:ver', () =>
+            import('@/presentation/funcionalidades/area-agente/pagina-meus-taloes').then(
+              (m) => m.PaginaMeusTaloes,
+            ),
+          ),
+          rota(
+            'meu-talao/:id',
+            'Meu talão',
+            'meus-dados:ver',
+            () =>
+              import('@/presentation/funcionalidades/area-agente/pagina-meus-taloes').then(
+                (m) => m.PaginaMeuTalao,
+              ),
+            { voltar: '/meu-talao' },
+          ),
+          rota('meus-dados', 'Meu cadastro', 'meus-dados:ver', () =>
             import('@/presentation/funcionalidades/meus-dados/pagina-meus-dados').then(
               (m) => m.PaginaMeusDados,
             ),

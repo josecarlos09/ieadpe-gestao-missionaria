@@ -31,10 +31,10 @@ describe('Início', () => {
     expect(document.body.textContent).not.toMatch(/R\$/)
   })
 
-  it('leva o agente para Meus dados', async () => {
+  it('leva o agente para o Meu painel', async () => {
     const { casos } = criarCasosDeUsoFalsos(sessaoDe('AGENTE'))
     const { roteador } = renderizarEm('/', casos)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Meus dados' })).toBeInTheDocument()
-    expect(roteador.state.location.pathname).toBe('/meus-dados')
+    expect(await screen.findByRole('heading', { level: 1, name: /Olá, Maria/ })).toBeInTheDocument()
+    expect(roteador.state.location.pathname).toBe('/meu-painel')
   })
 })

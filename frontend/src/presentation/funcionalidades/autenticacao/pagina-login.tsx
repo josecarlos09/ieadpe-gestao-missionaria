@@ -274,11 +274,11 @@ export function PaginaLogin() {
 }
 
 /**
- * Para onde ir depois de entrar: a página pedida, se o perfil puder abri-la; senão o Início (ou Meus dados, para o
+ * Para onde ir depois de entrar: a página pedida, se o perfil puder abri-la; senão o Início (ou o Meu painel, para o
  * agente). A página pedida pode ter ficado de outra pessoa que saiu nesta mesma aba.
  */
 function destinoDe(perfil: PerfilUsuario, pedido: string | undefined): string {
-  const inicio = administrativo(perfil) ? '/' : '/meus-dados'
+  const inicio = administrativo(perfil) ? '/' : '/meu-painel'
   if (!pedido || pedido === '/') return inicio
   const area = ITENS_MENU.filter(
     (item) => item.caminho !== '/' && pedido.startsWith(item.caminho),

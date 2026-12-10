@@ -14,7 +14,7 @@ import { saudacaoDoHorario } from '@/presentation/lib/saudacao'
 export function InicioPorPerfil() {
   const sessao = useSessao()
   if (sessao && !podeExecutar(sessao.usuario.perfil, 'painel:ver')) {
-    return <Navigate to="/meus-dados" replace />
+    return <Navigate to="/meu-painel" replace />
   }
   return <PaginaInicio />
 }
