@@ -1,4 +1,6 @@
+import { MENSAGEM_REGRA_SENHA } from '@/application/casos-de-uso/autenticacao/alterar-senha'
 import { dentroDosLimites } from '@/application/casos-de-uso/comum'
+import { senhaForte } from '@/domain/entidades/usuario'
 import { problemaDoPeriodo } from '@/application/casos-de-uso/gestao/financeiro'
 import type {
   RepositorioEmails,
@@ -119,6 +121,7 @@ export class RecuperarSenha {
 
   redefinir(token: string, novaSenha: string, confirmacao: string) {
     if (!token) throw new Error('Link de redefinição incompleto. Abra de novo o link do e-mail.')
+    if (!senhaForte(novaSenha)) throw new Error(MENSAGEM_REGRA_SENHA)
     if (novaSenha !== confirmacao) throw new Error('A confirmação não é igual à nova senha.')
     return this.repositorio.redefinir(token, novaSenha)
   }

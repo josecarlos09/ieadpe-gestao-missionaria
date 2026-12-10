@@ -26,7 +26,7 @@ export function PilulaFiltro({
       type="button"
       onClick={aoRemover}
       className={cn(
-        'inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-acao-suave py-1 pr-2.5 pl-3 text-left text-sm text-acao transition-colors duration-150 select-none hover:bg-acao-suave-hover lg:min-h-8 [&_strong]:font-semibold',
+        'inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-md bg-acao-suave py-1 pr-2.5 pl-3 text-left text-sm text-acao transition-colors duration-150 select-none hover:bg-acao-suave-hover lg:min-h-8 [&_strong]:font-semibold',
         className,
       )}
     >

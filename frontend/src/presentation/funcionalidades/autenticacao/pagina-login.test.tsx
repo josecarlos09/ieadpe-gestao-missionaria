@@ -30,16 +30,15 @@ describe('PaginaLogin', () => {
     ).toBeInTheDocument()
   })
 
-  it('identifica a igreja e o departamento, com o motivo missionário só decorativo', async () => {
+  it('identifica a igreja e o departamento, sem ornamento decorativo', async () => {
     const { casos } = criarCasosDeUsoFalsos()
     renderizarEm('/login', casos)
     await screen.findByRole('button', { name: 'Entrar' })
     const institucional = screen.getByRole('region', { name: 'Departamento de Missões' })
     expect(institucional).toHaveTextContent('Assembleia de Deus em Pernambuco')
     expect(institucional).toHaveTextContent('Filial Caruaru')
-    const motivo = institucional.querySelector('[data-motivo="meridianos"]')
-    expect(motivo).not.toBeNull()
-    expect(motivo).toHaveAttribute('aria-hidden', 'true')
+    // Redesenho institucional (10/12/2026): o globo decorativo saiu; fica só a identificação.
+    expect(institucional.querySelector('[data-motivo="meridianos"]')).toBeNull()
   })
 
   it('o olho mostra e esconde a senha digitada', async () => {

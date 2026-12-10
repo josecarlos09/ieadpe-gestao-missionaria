@@ -23,7 +23,7 @@ export function CabecalhoPagina({
   sobreMarinho?: boolean
 }) {
   return (
-    <header className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
+    <header className="mb-4 flex flex-col gap-3 border-b border-borda pb-4 md:mb-5 md:flex-row md:items-center md:justify-between">
       <div className={cn(!descricao && !tituloVisivelNoCelular && 'max-md:sr-only')}>
         <h1
           className={cn(
@@ -35,7 +35,7 @@ export function CabecalhoPagina({
           {titulo}
         </h1>
         {descricao && (
-          <p className={cn('text-corpo md:mt-1', sobreMarinho ? 'text-prata' : 'text-suave')}>
+          <p className={cn('text-sm md:mt-0.5', sobreMarinho ? 'text-prata' : 'text-suave')}>
             {descricao}
           </p>
         )}

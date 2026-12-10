@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import type { Credenciais } from '@/application/portas/repositorio-autenticacao'
 import { AvisoConexao } from '@/presentation/componentes/layout/aviso-conexao'
@@ -23,7 +23,6 @@ import {
   NOME_MARCA,
   NomeMissoes,
 } from '@/presentation/componentes/layout/marca'
-import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { Aviso, AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Botao } from '@/presentation/componentes/ui/botao'
 import { CampoSenhaOculta } from '@/presentation/componentes/ui/campo-senha-oculta'
@@ -35,6 +34,8 @@ import type { PerfilUsuario } from '@/domain/entidades/enumeracoes'
 import { administrativo, podeExecutar } from '@/domain/permissoes'
 import { ITENS_MENU } from '@/presentation/componentes/layout/itens-menu'
 import { aplicarErrosNoFormulario } from '@/presentation/lib/erros'
+
+import { useRecuperacaoDisponivel } from '../integracoes/consultas-integracoes'
 
 const esquemaLogin = z.object({
   login: z.string().trim().min(1, 'Informe o usuário.'),
@@ -99,6 +100,7 @@ export function PaginaLogin() {
   const navegar = useNavigate()
   const pedido = (useLocation().state as { de?: string } | null)?.de
   const sessaoEncerrada = useSessaoEncerrada()
+  const recuperacaoDisponivel = useRecuperacaoDisponivel()
 
   // Caps Lock ligado é a causa mais comum de "senha inválida" (e de bloqueio após 5 erros).
   const [capsLock, setCapsLock] = useState(false)
@@ -126,14 +128,8 @@ export function PaginaLogin() {
       {/* Área institucional: faixa no celular, metade da tela no computador. */}
       <section
         aria-label="Departamento de Missões"
-        className="moldura relative isolate overflow-hidden bg-tinta px-6 pt-8 pb-14 text-white lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-2xl lg:px-14 lg:py-12 xl:px-20"
+        className="moldura relative isolate overflow-hidden bg-tinta px-6 pt-8 pb-14 text-white lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-12 xl:px-20"
       >
-        {/* Globo em traço fino com uma rota tracejada: o tema missionário sem ilustração nem foto. */}
-        <MotivoMeridianos className="absolute -right-24 -bottom-28 -z-10 size-[22rem] text-white/[0.09] lg:-right-32 lg:-bottom-40 lg:size-[40rem]" />
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-ceu/40 to-transparent"
-        />
 
         <div className="flex items-center gap-3">
           <MarcaMissoes />
@@ -262,11 +258,20 @@ export function PaginaLogin() {
               'Entrar'
             )}
           </Botao>
-          {/* Só informa (não é link): não há "esqueci a senha" nem "criar conta"; quem cuida das
-              senhas e dos acessos é a coordenação. */}
-          <p className="text-center text-sm text-balance text-suave">
-            Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação do departamento.
-          </p>
+          {/* Com o e-mail configurado, a própria pessoa recupera a senha; sem ele, quem cuida das
+              senhas e dos acessos é a coordenação. Não há "criar conta". */}
+          {recuperacaoDisponivel.data ? (
+            <p className="flex flex-col items-center gap-1 text-center text-sm text-suave">
+              <Link to="/recuperar-senha" className="font-medium text-acao hover:underline">
+                Esqueceu a senha?
+              </Link>
+              <span>Ainda não tem acesso? Fale com a coordenação do departamento.</span>
+            </p>
+          ) : (
+            <p className="text-center text-sm text-balance text-suave">
+              Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação do departamento.
+            </p>
+          )}
         </form>
       </div>
     </main>

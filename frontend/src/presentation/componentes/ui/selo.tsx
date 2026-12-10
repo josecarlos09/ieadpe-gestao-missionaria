@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/presentation/lib/cn'
 
 const variantesSelo = cva(
-  'inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-2 text-xs leading-5 font-semibold whitespace-nowrap before:size-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-80',
+  'inline-flex items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-1.5 text-xs leading-5 font-semibold whitespace-nowrap before:size-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-80',
   {
     variants: {
       tom: {

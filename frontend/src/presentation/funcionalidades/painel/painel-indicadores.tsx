@@ -61,7 +61,7 @@ export function PainelIndicadores() {
     <section aria-labelledby="titulo-indicadores" className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 id="titulo-indicadores" className="font-titulo text-lg font-semibold text-texto-forte">
+          <h2 id="titulo-indicadores" className="font-titulo text-base font-semibold text-texto-forte">
             Indicadores do departamento
           </h2>
           {painel && (
@@ -112,11 +112,7 @@ export function PainelIndicadores() {
       {consulta.isError ? (
         <AvisoErro erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} tentando={consulta.isFetching} />
       ) : !painel ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-gelo" />
-          ))}
-        </div>
+        <div className="h-36 rounded-xl esqueleto" aria-busy />
       ) : (
         <div className={cn('flex flex-col gap-4 transition-opacity', consulta.isFetching && 'opacity-60')}>
           <Indicadores painel={painel} />
@@ -166,60 +162,61 @@ export function PainelIndicadores() {
 
 function Indicadores({ painel }: { painel: Painel }) {
   const i = painel.indicadores
+  const emitidos = painel.situacaoTaloes.reduce((soma, s) => soma + s.quantidade, 0)
   return (
-    <>
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Bloco rotulo="Arrecadado no período" destaque>
-          <Dinheiro valor={i.arrecadado} tamanho="grande" className="text-inherit" />
-          <span className="text-sm text-ceu numeros">{formatarQuantidade(i.quantidadePrestacoes)} prestações</span>
+    // Um painel só, dividido em células: os números principais em cima, os de apoio embaixo.
+    <div className="overflow-hidden rounded-xl border border-borda bg-superficie">
+      <dl className="grid sm:grid-cols-2 xl:grid-cols-4 [&>div]:border-borda max-sm:[&>div+div]:border-t sm:max-xl:[&>div:nth-child(n+3)]:border-t sm:max-xl:[&>div:nth-child(odd)]:border-r xl:[&>div+div]:border-l">
+        <Bloco rotulo="Arrecadado no período">
+          <Dinheiro valor={i.arrecadado} tamanho="grande" />
+          <span className="text-rotulo text-suave numeros">
+            {formatarQuantidade(i.quantidadePrestacoes)} prestações de contas
+          </span>
         </Bloco>
-        <Bloco rotulo="Folhas vendidas">
-          <Numero valor={i.folhasVendidas} />
-        </Bloco>
-        <Bloco rotulo="Talões com prestação">
-          <Numero valor={i.taloesEntregues} />
-          <span className="text-sm text-suave numeros">{formatarQuantidade(i.taloesFinalizados)} finalizados</span>
+        <Bloco rotulo="Recebido hoje">
+          <Dinheiro valor={i.arrecadadoHoje} tamanho="grande" />
+          <span className="text-rotulo text-suave numeros">no mês: {formatarMoeda(i.arrecadadoMes)}</span>
         </Bloco>
         <Bloco rotulo="Talões distribuídos">
           <Numero valor={i.taloesDistribuidos} />
-          <span className="text-sm text-suave">entregues a agentes no período</span>
+          <span className="text-rotulo text-suave numeros">
+            {formatarQuantidade(i.taloesEntregues)} com prestação · {formatarQuantidade(i.taloesFinalizados)}{' '}
+            finalizados
+          </span>
+        </Bloco>
+        <Bloco rotulo="Agentes ativos">
+          <Numero valor={i.agentesAtivos} />
+          <span className="text-rotulo text-suave numeros">{formatarQuantidade(i.agentesInativos)} inativos</span>
         </Bloco>
       </dl>
-      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao sm:grid-cols-3 xl:grid-cols-6">
-        <Miudo rotulo="Recebido hoje" texto={formatarMoeda(i.arrecadadoHoje)} />
-        <Miudo rotulo="Recebido no mês" texto={formatarMoeda(i.arrecadadoMes)} />
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-borda bg-gelo/60 px-4 py-3 sm:grid-cols-4">
+        <Miudo rotulo="Folhas vendidas" texto={formatarQuantidade(i.folhasVendidas)} />
+        <Miudo rotulo="Talões emitidos" texto={formatarQuantidade(emitidos)} />
         <Miudo rotulo="Talões com agentes" texto={formatarQuantidade(i.taloesComAgente)} />
         <Miudo rotulo="Talões no estoque" texto={formatarQuantidade(i.taloesDisponiveis)} />
-        <Miudo rotulo="Agentes ativos" texto={formatarQuantidade(i.agentesAtivos)} />
-        <Miudo rotulo="Agentes inativos" texto={formatarQuantidade(i.agentesInativos)} />
       </dl>
-    </>
+    </div>
   )
 }
 
-function Bloco({ rotulo, destaque, children }: { rotulo: string; destaque?: boolean; children: React.ReactNode }) {
+function Bloco({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-1.5 rounded-xl border p-5 shadow-cartao',
-        destaque ? 'tema-escuro border-transparent bg-marinho text-white' : 'border-borda/80 bg-superficie',
-      )}
-    >
-      <dt className={cn('text-sm', destaque ? 'text-prata' : 'text-suave')}>{rotulo}</dt>
-      <dd className="flex flex-col gap-1">{children}</dd>
+    <div className="flex flex-col gap-1 px-4 py-3.5">
+      <dt className="text-rotulo font-medium text-suave">{rotulo}</dt>
+      <dd className="flex flex-col gap-0.5">{children}</dd>
     </div>
   )
 }
 
 function Numero({ valor }: { valor: number }) {
-  return <span className="text-2xl leading-none font-semibold text-texto-forte numeros">{formatarQuantidade(valor)}</span>
+  return <span className="text-2xl leading-tight font-semibold text-texto-forte numeros">{formatarQuantidade(valor)}</span>
 }
 
 function Miudo({ rotulo, texto }: { rotulo: string; texto: string }) {
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-0">
       <dt className="truncate text-xs text-suave">{rotulo}</dt>
-      <dd className="font-semibold text-texto-forte numeros">{texto}</dd>
+      <dd className="text-sm font-semibold text-texto-forte numeros">{texto}</dd>
     </div>
   )
 }

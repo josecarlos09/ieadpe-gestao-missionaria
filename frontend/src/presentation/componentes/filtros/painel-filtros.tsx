@@ -208,7 +208,7 @@ export function PainelFiltros({
             key={assinaturaDigitados}
             id={`${id}-avancados`}
             hidden={!aberto}
-            className="rounded-xl border border-borda/80 bg-superficie p-4 shadow-cartao"
+            className="rounded-xl border border-borda bg-superficie p-4"
           >
             {/*
              * Grade de colunas iguais (28/11/2026): 6 no computador largo, 3 no tablet, 2 no

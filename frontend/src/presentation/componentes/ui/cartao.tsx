@@ -8,7 +8,7 @@ export function Cartao({ className, ...props }: ComponentProps<'section'>) {
   return (
     <section
       className={cn(
-        'rounded-xl border border-borda/80 bg-superficie p-5 shadow-cartao lg:p-6',
+        'rounded-xl border border-borda bg-superficie p-4 shadow-cartao lg:p-5',
         className,
       )}
       {...props}

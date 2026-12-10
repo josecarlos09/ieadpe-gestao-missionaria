@@ -59,7 +59,7 @@ export function PaginaMeusTaloes() {
                   {t.comigo ? (
                     <SeloTalao situacao={t.situacao} />
                   ) : (
-                    <span className="rounded-full bg-gelo px-2 py-0.5 text-xs font-semibold text-suave">
+                    <span className="rounded-sm bg-gelo px-1.5 py-0.5 text-xs font-semibold text-suave">
                       Passou adiante
                     </span>
                   )}
@@ -162,7 +162,7 @@ export function PaginaMeuTalao() {
                   </span>
                   <span
                     className={cn(
-                      'rounded-full px-2 py-0.5 text-xs font-semibold',
+                      'rounded-sm px-1.5 py-0.5 text-xs font-semibold',
                       p.fim ? 'bg-superficie text-suave' : 'bg-acao-suave text-acao',
                     )}
                   >

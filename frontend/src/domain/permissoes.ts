@@ -15,6 +15,8 @@ export const ACOES = [
   'taloes:gerenciar',
   'prestacoes:gerenciar',
   'relatorios:gerar',
+  'emails:enviar',
+  'importacoes:gerenciar',
 ] as const
 export type Acao = (typeof ACOES)[number]
 
@@ -29,6 +31,8 @@ const MATRIZ: Readonly<Record<Acao, readonly PerfilUsuario[]>> = {
   'taloes:gerenciar': PERFIS_ADMINISTRATIVOS,
   'prestacoes:gerenciar': PERFIS_ADMINISTRATIVOS,
   'relatorios:gerar': PERFIS_ADMINISTRATIVOS,
+  'emails:enviar': PERFIS_ADMINISTRATIVOS,
+  'importacoes:gerenciar': PERFIS_ADMINISTRATIVOS,
 }
 
 export function podeExecutar(perfil: PerfilUsuario, acao: Acao): boolean {

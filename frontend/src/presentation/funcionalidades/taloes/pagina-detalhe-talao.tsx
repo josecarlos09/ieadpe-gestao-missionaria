@@ -291,7 +291,7 @@ function ItemLinha({ item, ultimo }: { item: Associacao; ultimo: boolean }) {
           </Link>
           <span
             className={cn(
-              'rounded-full px-2 py-0.5 text-xs font-semibold',
+              'rounded-sm px-1.5 py-0.5 text-xs font-semibold',
               aberto ? 'bg-acao-suave text-acao' : 'bg-gelo text-suave',
             )}
           >

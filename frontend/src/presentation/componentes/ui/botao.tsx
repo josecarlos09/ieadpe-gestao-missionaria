@@ -9,12 +9,12 @@ import { cn } from '@/presentation/lib/cn'
  * Ícone dentro do botão nunca substitui o texto, exceto no tamanho "icone", que exige aria-label.
  */
 const variantesBotao = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,border-color] duration-150 ease-saida select-none disabled:pointer-events-none disabled:opacity-45 [&_svg]:shrink-0',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,border-color] duration-150 ease-saida select-none disabled:pointer-events-none disabled:opacity-45 [&_svg]:shrink-0',
   {
     variants: {
       variante: {
         primario:
-          'bg-acao text-white shadow-[0_1px_2px_rgb(10_26_64/0.18)] hover:bg-acao-forte hover:shadow-[0_4px_12px_-2px_rgb(10_26_64/0.3)]',
+          'bg-acao text-white hover:bg-acao-forte active:bg-acao-forte',
         secundario: 'bg-acao-suave text-acao hover:bg-acao-suave-hover',
         /** O principal sobre a moldura marinho (faixa do Início, login escuro): branco. */
         'sobre-marinho': 'bg-white text-tinta hover:bg-acao-suave',
@@ -30,10 +30,10 @@ const variantesBotao = cva(
       },
       tamanho: {
         // 44px de toque no celular; no computador, 40px (padrão) e 36px (pequeno).
-        padrao: 'h-11 px-4 text-corpo lg:h-10 lg:px-4 lg:text-sm [&_svg]:size-4.5',
-        pequeno: 'h-11 px-3 text-sm lg:h-9 lg:px-3 [&_svg]:size-4',
+        padrao: 'h-11 px-4 text-corpo lg:h-9 lg:px-3.5 lg:text-sm [&_svg]:size-4',
+        pequeno: 'h-11 px-3 text-sm lg:h-8 lg:px-2.5 lg:text-rotulo [&_svg]:size-4',
         grande: 'h-12 px-5 text-base lg:h-11 lg:text-corpo [&_svg]:size-5',
-        icone: 'size-11 lg:size-10 [&_svg]:size-4.5',
+        icone: 'size-11 lg:size-9 [&_svg]:size-4',
       },
       largo: { true: 'w-full' },
     },

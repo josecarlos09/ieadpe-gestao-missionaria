@@ -90,7 +90,7 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
         // Até 1280px a tabela pode não caber ao lado da barra lateral: rola de lado (e o
         // cabeçalho não gruda). Daí em diante as colunas cabem, e "clip" deixa o cabeçalho
         // grudar no topo da página, coisa que um contêiner que rola impediria.
-        'relative overflow-x-auto rounded-xl border border-borda/80 bg-superficie shadow-cartao xl:overflow-x-clip',
+        'relative overflow-x-auto rounded-xl border border-borda bg-superficie xl:overflow-x-clip',
         className,
       )}
       aria-busy={carregando}
@@ -118,7 +118,7 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
                           : undefined
                     }
                     className={cn(
-                      'z-10 h-11 border-b border-borda bg-superficie px-4 py-0 font-semibold tracking-wide whitespace-nowrap uppercase first:rounded-tl-xl last:rounded-tr-xl xl:sticky xl:top-16',
+                      'z-10 h-10 border-b border-borda bg-gelo px-4 py-0 font-semibold tracking-wide whitespace-nowrap uppercase first:rounded-tl-xl last:rounded-tr-xl xl:sticky xl:top-14',
                       aDireita(cabecalho.column.id) && 'text-right',
                     )}
                   >
@@ -127,7 +127,7 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
                         type="button"
                         onClick={() => ordenacao.aoOrdenar(campo)}
                         className={cn(
-                          '-mx-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 uppercase transition-colors duration-150 hover:bg-gelo hover:text-texto-forte',
+                          '-mx-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 uppercase transition-colors duration-150 hover:bg-superficie hover:text-texto-forte',
                           ativa && 'text-texto-forte',
                         )}
                       >
@@ -181,7 +181,7 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
                     <td
                       key={celula.id}
                       className={cn(
-                        'h-13 px-4 py-2 align-middle',
+                        'h-11 px-4 py-1.5 align-middle',
                         aDireita(celula.column.id) && 'text-right [&>div]:flex [&>div]:justify-end',
                       )}
                     >

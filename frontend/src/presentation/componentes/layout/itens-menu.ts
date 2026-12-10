@@ -1,6 +1,7 @@
 import {
   BookOpen,
   FileChartColumn,
+  FileUp,
   HandCoins,
   History,
   House,
@@ -123,6 +124,15 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     icone: FileChartColumn,
     grupo: 'Departamento',
     acao: 'relatorios:gerar',
+  },
+  {
+    rotulo: 'Importação de planilhas',
+    rotuloCurto: 'Importação',
+    descricao: 'Agentes, talões e prestações a partir do Excel',
+    caminho: '/importacoes',
+    icone: FileUp,
+    grupo: 'Administração',
+    acao: 'importacoes:gerenciar',
   },
   {
     rotulo: 'Usuários',

@@ -31,7 +31,8 @@ export function AtalhosLista({
       role="group"
       aria-label={rotulo}
       className={cn(
-        '-mx-4 mb-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0',
+        // Controle segmentado: um contorno só, as opções coladas, a escolhida em azul-claro.
+        'mb-4 flex max-w-full [scrollbar-width:none] gap-0.5 self-start overflow-x-auto rounded-md border border-borda bg-superficie p-0.5 lg:w-fit',
         className,
       )}
     >
@@ -45,19 +46,19 @@ export function AtalhosLista({
             onClick={() => aoEscolher(atalho.valor)}
             className={cn(
               // Filtros rápidos: o ativo fica no azul original; os outros, brancos com borda leve.
-              'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1 pr-1.5 pl-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 ease-saida select-none lg:min-h-9',
-              atalho.quantidade === undefined && 'pr-3.5',
+              'inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[0.25rem] py-1 pr-1.5 pl-3 text-sm whitespace-nowrap transition-[background-color,color] duration-150 ease-saida select-none lg:min-h-8',
+              atalho.quantidade === undefined && 'pr-3',
               ativo
-                ? 'border-acao bg-acao text-white'
-                : 'border-borda bg-superficie text-texto hover:border-borda-forte hover:bg-gelo',
+                ? 'bg-acao-suave font-semibold text-tinta'
+                : 'font-medium text-suave hover:bg-gelo hover:text-texto-forte',
             )}
           >
             {atalho.rotulo}
             {atalho.quantidade !== undefined && (
               <span
                 className={cn(
-                  'grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-semibold numeros',
-                  ativo ? 'bg-white/15 text-white' : 'bg-gelo text-suave',
+                  'grid h-5 min-w-5 place-items-center rounded-sm px-1.5 text-xs font-semibold numeros',
+                  ativo ? 'bg-superficie text-tinta' : 'bg-gelo text-suave',
                 )}
               >
                 {atalho.quantidade}

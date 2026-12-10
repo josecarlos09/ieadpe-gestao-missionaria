@@ -86,4 +86,46 @@ describe('Relatórios', () => {
     expect(casos.financeiro.relatorios.gerar).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: /Baixar PDF/ })).not.toBeInTheDocument()
   })
+
+  it('mostra o histórico mensal quando o relatório traz', async () => {
+    const casos = preparar()
+    vi.mocked(casos.financeiro.relatorios.gerar).mockResolvedValue({
+      ...relatorio,
+      historico: {
+        meses: ['nov/2026', 'dez/2026'],
+        linhas: [{ rotulo: 'Sertão', valores: [50, 200], total: 250 }],
+        totais: [50, 200],
+      },
+    })
+    renderizarEm('/relatorios?tipo=por-area&desde=2026-11-01&ate=2026-12-10', casos)
+    const tabela = await screen.findByRole('table', { name: 'Histórico mensal' })
+    expect(within(tabela).getByRole('columnheader', { name: 'dez/2026' })).toBeInTheDocument()
+    const linha = within(tabela).getByRole('row', { name: /Sertão/ })
+    expect(linha).toHaveTextContent(/R\$\s*200,00/)
+    expect(linha).toHaveTextContent(/R\$\s*250,00/)
+  })
+
+  it('envia o relatório por e-mail com os mesmos filtros', async () => {
+    const casos = preparar()
+    vi.mocked(casos.integracoes.emails.enviar).mockResolvedValue({ situacao: 'ENVIADO' } as never)
+    renderizarEm('/relatorios?tipo=por-area&desde=2026-12-01&ate=2026-12-10', casos)
+    await userEvent.click(await screen.findByRole('button', { name: /Enviar por e-mail/ }))
+    const folha = await screen.findByRole('dialog', { name: /Enviar relatório por e-mail/ })
+    await userEvent.type(within(folha).getByRole('textbox', { name: /Destinatário/ }), 'pastor@igreja.org')
+    await userEvent.click(within(folha).getByRole('radio', { name: /Excel/ }))
+    await userEvent.click(within(folha).getByRole('button', { name: 'Enviar' }))
+    await waitFor(() => expect(casos.integracoes.emails.enviar).toHaveBeenCalled())
+    expect(vi.mocked(casos.integracoes.emails.enviar).mock.calls[0]?.[0]).toMatchObject({
+      tipo: 'por-area',
+      formato: 'xlsx',
+      destinatario: 'pastor@igreja.org',
+    })
+  })
+
+  it('sem servidor de e-mail configurado, o envio fica indisponível', async () => {
+    const casos = preparar()
+    vi.mocked(casos.integracoes.emails.habilitado).mockResolvedValue(false)
+    renderizarEm('/relatorios?tipo=por-area&desde=2026-12-01&ate=2026-12-10', casos)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Enviar por e-mail/ })).toBeDisabled())
+  })
 })

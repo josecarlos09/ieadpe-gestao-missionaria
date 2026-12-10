@@ -6,7 +6,7 @@ import { mascararCpf, mascararTelefone } from '@/presentation/lib/mascaras'
 
 /** 16px de texto no celular evita o zoom automático do iPhone ao tocar no campo. */
 const ESTILO_CAMPO =
-  'h-11 w-full rounded-lg border border-borda-campo/70 bg-superficie px-3.5 text-base text-texto-forte shadow-[0_1px_1px_rgb(10_26_64/0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-aco hover:border-borda-campo focus:border-acao focus:ring-4 focus:ring-acao/10 focus:outline-none disabled:bg-gelo disabled:opacity-60 aria-invalid:border-perigo aria-invalid:focus:ring-perigo/15 lg:h-10 lg:px-3 lg:text-sm'
+  'h-11 w-full rounded-md border border-borda-campo/70 bg-superficie px-3.5 text-base text-texto-forte transition-[border-color,box-shadow] duration-150 placeholder:text-aco hover:border-borda-campo focus:border-acao focus:ring-3 focus:ring-acao/12 focus:outline-none disabled:bg-gelo disabled:opacity-60 aria-invalid:border-perigo aria-invalid:focus:ring-perigo/15 lg:h-9 lg:px-3 lg:text-sm'
 
 export function CampoTexto({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(ESTILO_CAMPO, className)} {...props} />

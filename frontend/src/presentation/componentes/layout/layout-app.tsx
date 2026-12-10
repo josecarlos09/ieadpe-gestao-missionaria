@@ -26,7 +26,6 @@ import type { UsuarioLogado } from '@/domain/entidades/usuario'
 import { podeExecutar } from '@/domain/permissoes'
 import { useCasosDeUso } from '@/presentation/contexto/casos-de-uso'
 import { useSessao } from '@/presentation/contexto/sessao'
-import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { cn } from '@/presentation/lib/cn'
 import { apagarRascunhosDoUsuario } from '@/presentation/lib/rascunho'
 
@@ -112,19 +111,24 @@ function Casca({ usuario }: { usuario: UsuarioLogado }) {
           >
             Pular para o conteúdo
           </a>
-          <BarraLateral itens={itens} recolhida={recolhida} aoAlternar={alternarBarra} />
+          <BarraLateral
+            itens={itens}
+            usuario={usuario}
+            recolhida={recolhida}
+            aoAlternar={alternarBarra}
+          />
 
           <div className="flex min-w-0 flex-1 flex-col">
             <header
-              className="moldura sticky top-0 z-20 flex h-14 items-center gap-3 bg-tinta px-4 text-white md:hidden"
+              className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-borda bg-superficie px-4 text-texto-forte md:hidden"
               style={{ viewTransitionName: 'cabecalho' }}
             >
-              {voltar ? <BotaoVoltar para={voltar} naCasca /> : <MarcaMissoes compacta />}
+              {voltar ? <BotaoVoltar para={voltar} naCasca /> : <MarcaMissoes compacta sobreClaro />}
               <p className="truncate text-base font-semibold">{titulo ?? NOME_MARCA}</p>
               <BarraProgresso />
             </header>
 
-            <header className="sticky top-0 z-20 hidden h-16 items-center gap-2 border-b border-borda bg-superficie/90 px-5 backdrop-blur-md md:flex lg:gap-3 lg:px-8">
+            <header className="sticky top-0 z-20 hidden h-14 items-center gap-2 border-b border-borda bg-superficie px-5 md:flex lg:gap-3 lg:px-8">
               <div className="min-w-0 flex-1">
                 <Trilha titulo={titulo ?? NOME_MARCA} voltar={voltar} caminho={pathname} />
               </div>
@@ -133,7 +137,7 @@ function Casca({ usuario }: { usuario: UsuarioLogado }) {
             </header>
 
             {/* Logo abaixo do cabeçalho e presa a ele ao rolar: não cobre os botões de baixo. */}
-            <AvisoConexao className="sticky top-14 z-10 md:top-16" />
+            <AvisoConexao className="sticky top-14 z-10" />
 
             <main
               id="conteudo"
@@ -199,7 +203,7 @@ function MenuUsuario({ usuario, aoSair }: { usuario: UsuarioLogado; aoSair: () =
       gatilho={
         <>
           <Iniciais nome={usuario.nome} />
-          <span className="hidden min-w-0 text-left leading-tight lg:block">
+          <span className="sr-only">
             <span className="block max-w-36 truncate text-rotulo font-medium text-texto-forte">
               {usuario.nome}
             </span>
@@ -261,7 +265,7 @@ function BotaoVoltar({
       className={cn(
         'inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md pr-2.5 pl-1 font-medium transition-colors duration-150',
         naCasca
-          ? '-ml-1.5 h-11 text-corpo text-acao-sobre-tinta hover:bg-white/8 active:bg-white/12'
+          ? '-ml-1.5 h-11 text-corpo text-acao hover:bg-acao-suave active:bg-acao-suave'
           : 'h-9 text-sm text-acao hover:bg-acao-suave active:bg-acao-suave',
         className,
       )}
@@ -307,7 +311,9 @@ function BarraLateral({
   recolhida,
   aoAlternar,
   contagens = {},
+  usuario,
 }: {
+  usuario?: UsuarioLogado
   itens: ItemMenu[]
   recolhida: boolean
   aoAlternar: () => void
@@ -320,34 +326,25 @@ function BarraLateral({
   return (
     <aside
       className={cn(
-        'moldura relative sticky top-0 isolate hidden h-dvh shrink-0 flex-col overflow-hidden bg-tinta text-prata md:flex',
-        recolhida ? 'w-18' : 'w-18 lg:w-64',
+        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-borda bg-superficie md:flex',
+        recolhida ? 'w-16' : 'w-16 lg:w-60',
         'transition-[width] duration-200 ease-saida',
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
-      <MotivoMeridianos
-        rota={false}
-        className={cn(
-          'absolute -bottom-20 -left-24 -z-10 size-80 text-white/[0.05]',
-          recolhida ? 'hidden' : 'max-lg:hidden',
-        )}
-      />
       <div
         className={cn(
-          // Respiro acima da marca (28/11/2026): a marca e o menu não ficam colados no topo; a
-          // divisória separa a marca dos itens. Em notebook (~670px de altura) o menu cabe sem rolar.
-          'mx-3 flex h-22 shrink-0 items-center gap-3 border-b border-white/10 px-1 pt-3',
-          recolhida ? 'justify-center' : 'max-lg:justify-center lg:px-2',
+          'flex h-14 shrink-0 items-center gap-2.5 border-b border-borda px-3',
+          recolhida ? 'justify-center' : 'max-lg:justify-center lg:px-4',
         )}
       >
-        <MarcaMissoes />
+        <MarcaMissoes compacta sobreClaro />
         {/* flex, e não block: o nome vem empilhado em duas linhas. */}
-        <NomeMissoes className={cn('text-destaque', recolhida ? 'hidden' : 'hidden lg:flex')} />
+        <NomeMissoes sobreClaro className={cn('text-sm', recolhida ? 'hidden' : 'hidden lg:flex')} />
       </div>
       <nav
         aria-label="Menu principal"
-        className="flex flex-1 rolagem-discreta flex-col gap-5 overflow-y-auto px-3 pt-6 pb-4"
+        className="flex flex-1 flex-col gap-4 overflow-y-auto px-2 pt-4 pb-4 [scrollbar-width:thin]"
       >
         {GRUPOS.map((grupo) => {
           const doGrupo = itens.filter((item) => item.grupo === grupo)
@@ -356,14 +353,14 @@ function BarraLateral({
             <div key={grupo}>
               <p
                 className={cn(
-                  'mb-1.5 px-3 text-[0.6875rem] font-semibold tracking-wider text-prata/75 uppercase',
+                  'mb-1 px-3 text-[0.6875rem] font-semibold tracking-wider text-aco uppercase',
                   soLarga,
                 )}
               >
                 {grupo}
               </p>
-              <div aria-hidden className={cn('mx-2 mb-1.5 h-px bg-white/10', soEstreita)} />
-              <ul className="flex flex-col gap-0.5">
+              <div aria-hidden className={cn('mx-2 mb-1 h-px bg-borda', soEstreita)} />
+              <ul className="flex flex-col gap-px">
                 {doGrupo.map(({ caminho, rotulo, icone: Icone }) => {
                   const contagem = contagens[caminho]
                   return (
@@ -375,11 +372,12 @@ function BarraLateral({
                         title={recolhida ? rotulo : undefined}
                         className={({ isActive }) =>
                           cn(
-                            // Item ativo: pílula no azul um tom acima, com o ícone no acento ceu.
-                            'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150',
+                            // Item ativo: fundo azul-claro e um fio azul à esquerda; nada de pílula.
+                            'group relative flex h-9 items-center gap-2.5 rounded-md px-3 text-sm transition-colors duration-150',
+                            'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full',
                             isActive
-                              ? 'bg-marinho-2 font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]'
-                              : 'hover:bg-white/6 hover:text-white active:bg-white/10',
+                              ? 'bg-acao-suave font-semibold text-tinta before:bg-tinta'
+                              : 'font-medium text-texto hover:bg-gelo hover:text-texto-forte',
                           )
                         }
                       >
@@ -388,8 +386,8 @@ function BarraLateral({
                             <span className="relative">
                               <Icone
                                 className={cn(
-                                  'size-[1.125rem] transition-colors',
-                                  isActive ? 'text-ceu' : 'text-prata/80 group-hover:text-white',
+                                  'size-4 transition-colors',
+                                  isActive ? 'text-tinta' : 'text-aco group-hover:text-texto-forte',
                                 )}
                                 aria-hidden
                               />
@@ -397,9 +395,7 @@ function BarraLateral({
                                 <span
                                   aria-hidden
                                   className={cn(
-                                    'absolute -top-1.5 -right-2 grid min-w-4 place-items-center rounded-full bg-ceu px-1 text-mini leading-4 font-semibold text-tinta numeros',
-                                    // Larga e aberta, o número fica no fim da linha; estreita ou
-                                    // recolhida, no ícone.
+                                    'absolute -top-1.5 -right-2 grid min-w-4 place-items-center rounded-sm bg-tinta px-1 text-mini leading-4 font-semibold text-white numeros',
                                     soEstreita,
                                   )}
                                 >
@@ -422,7 +418,7 @@ function BarraLateral({
                               <span
                                 aria-hidden
                                 className={cn(
-                                  'rounded-full bg-ceu px-2 py-px text-xs font-semibold text-tinta numeros',
+                                  'rounded-sm bg-gelo px-1.5 py-px text-xs font-semibold text-tinta numeros',
                                   soLarga,
                                 )}
                               >
@@ -433,7 +429,7 @@ function BarraLateral({
                             <span
                               aria-hidden
                               className={cn(
-                                'pointer-events-none absolute top-1/2 left-full z-30 ml-3 -translate-y-1/2 rounded-lg bg-tinta px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-menu transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100',
+                                'pointer-events-none absolute top-1/2 left-full z-30 ml-3 -translate-y-1/2 rounded-md bg-ardosia px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-menu transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100',
                                 soEstreita || 'hidden',
                               )}
                             >
@@ -450,18 +446,33 @@ function BarraLateral({
           )
         })}
       </nav>
-      <div className="hidden shrink-0 border-t border-white/10 p-3 lg:block">
+      <div className="shrink-0 border-t border-borda p-2">
+        {usuario && (
+          <div
+            className={cn(
+              'mb-1 flex items-center gap-2.5 px-2 py-1.5',
+              recolhida ? 'justify-center' : 'max-lg:justify-center',
+            )}
+            title={recolhida ? `${usuario.nome} · ${ROTULO_PERFIL[usuario.perfil]}` : undefined}
+          >
+            <Iniciais nome={usuario.nome} className="size-7 text-[0.6875rem]" />
+            <span className={cn('min-w-0 leading-tight', recolhida ? 'sr-only' : 'max-lg:sr-only')}>
+              <span className="block truncate text-rotulo font-medium text-texto-forte">{usuario.nome}</span>
+              <span className="block text-xs text-suave">{ROTULO_PERFIL[usuario.perfil]}</span>
+            </span>
+          </div>
+        )}
         <button
           type="button"
           onClick={aoAlternar}
           aria-label={recolhida ? 'Abrir a barra lateral' : 'Recolher a barra lateral'}
-          className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-white/6 hover:text-white"
+          className="hidden h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-rotulo font-medium text-suave transition-colors hover:bg-gelo hover:text-texto-forte lg:flex"
         >
           {recolhida ? (
-            <PanelLeftOpen className="size-4" aria-hidden />
+            <PanelLeftOpen className="mx-auto size-4" aria-hidden />
           ) : (
             <>
-              <PanelLeftClose className="size-4" aria-hidden /> Recolher
+              <PanelLeftClose className="size-4" aria-hidden /> Recolher menu
             </>
           )}
         </button>
@@ -594,7 +605,7 @@ function CartaoUsuario({ usuario }: { usuario: UsuarioLogado }) {
   )
 }
 
-function Iniciais({ nome }: { nome: string }) {
+function Iniciais({ nome, className }: { nome: string; className?: string }) {
   const iniciais = nome
     .split(/\s+/)
     .filter(Boolean)
@@ -604,7 +615,10 @@ function Iniciais({ nome }: { nome: string }) {
   return (
     <span
       aria-hidden
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-nevoa text-xs font-bold text-tinta"
+      className={cn(
+        'grid size-8 shrink-0 place-items-center rounded-full bg-acao-suave text-xs font-semibold text-tinta',
+        className,
+      )}
     >
       {iniciais}
     </span>

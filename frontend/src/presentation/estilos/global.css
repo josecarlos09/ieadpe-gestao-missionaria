@@ -30,7 +30,7 @@
   --nevoa: #d3e4f8;
 
   /* Papéis */
-  --chao: #f4f6fa;
+  --chao: #f5f6f9;
   --superficie: #ffffff;
   --texto: var(--ardosia);
   --texto-forte: var(--tinta);
@@ -125,18 +125,19 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.375rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.75rem;
-  --radius-3xl: 0.875rem;
+  /* Redesenho institucional (10/12/2026): painéis com 8px, nada acima de 10px. */
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.625rem;
 
   /* Sombras discretas e naturais: profundidade sem contornos pesados. */
-  --shadow-cartao:
-    0 1px 2px rgb(var(--sombra-cor) / 0.04), 0 3px 12px -4px rgb(var(--sombra-cor) / 0.08);
+  /* Painéis se separam pela borda; a sombra é só um fio, quase imperceptível. */
+  --shadow-cartao: 0 1px 1px rgb(var(--sombra-cor) / 0.03);
   --shadow-flutuante:
     0 -1px 0 rgb(var(--sombra-cor) / 0.04), 0 -8px 24px -8px rgb(var(--sombra-cor) / 0.12);
   --shadow-folha: 0 -12px 40px -8px rgb(var(--sombra-cor) / 0.25);
   --shadow-elevado:
-    0 1px 2px rgb(var(--sombra-cor) / 0.05), 0 10px 30px -10px rgb(var(--sombra-cor) / 0.18);
+    0 1px 2px rgb(var(--sombra-cor) / 0.05), 0 6px 16px -8px rgb(var(--sombra-cor) / 0.14);
   --shadow-menu:
     0 0 0 1px rgb(var(--sombra-cor) / 0.06), 0 12px 32px -8px rgb(var(--sombra-cor) / 0.2);
 
@@ -154,10 +155,11 @@
   --text-rotulo: 0.8125rem;
   --text-corpo: 0.9375rem;
   --text-destaque: 1.0625rem;
-  --text-titulo: 1.5rem;
-  --text-titulo-grande: 1.75rem;
-  --text-vitrine: 2.25rem;
-  --text-vitrine-grande: 2.75rem;
+  /* Títulos de tela contidos (redesenho de 10/12/2026): a informação é o destaque, não o título. */
+  --text-titulo: 1.25rem;
+  --text-titulo-grande: 1.375rem;
+  --text-vitrine: 1.75rem;
+  --text-vitrine-grande: 2rem;
 
   --tracking-titulo: -0.02em;
   --tracking-marca: -0.02em;

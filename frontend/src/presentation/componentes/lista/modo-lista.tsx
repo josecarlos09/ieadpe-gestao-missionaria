@@ -24,7 +24,7 @@ export function AlternarModoLista({
       aria-label="Mostrar como"
       className={cn(
         // Ao lado da busca, na altura do campo (o rótulo do campo fica acima dele).
-        'inline-flex shrink-0 gap-1 rounded-xl bg-gelo p-1 ring-1 ring-borda/70 ring-inset max-lg:hidden lg:mt-6',
+        'inline-flex shrink-0 gap-0.5 rounded-md border border-borda bg-superficie p-0.5 max-lg:hidden lg:mt-6',
         className,
       )}
     >
@@ -35,10 +35,10 @@ export function AlternarModoLista({
           aria-pressed={modo === valor}
           onClick={() => aoEscolher(valor)}
           className={cn(
-            'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150',
+            'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[0.25rem] px-2.5 text-rotulo transition-[background-color,color] duration-150',
             modo === valor
-              ? 'bg-superficie text-texto-forte shadow-[0_1px_3px_rgb(10_26_64/0.1)]'
-              : 'text-suave hover:text-texto-forte',
+              ? 'bg-acao-suave font-semibold text-tinta'
+              : 'font-medium text-suave hover:bg-gelo hover:text-texto-forte',
           )}
         >
           <Icone className="size-4" aria-hidden />

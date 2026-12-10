@@ -233,7 +233,7 @@ function useAcoesUsuario(meuId: string | undefined) {
 
 function MarcaVoce() {
   return (
-    <span className="ml-1.5 rounded-full bg-acao-suave px-2 py-0.5 align-middle text-xs font-semibold text-acao">
+    <span className="ml-1.5 rounded-sm bg-acao-suave px-1.5 py-0.5 align-middle text-xs font-semibold text-acao">
       Você
     </span>
   )

@@ -23,7 +23,7 @@ export function Sugestoes({ opcoes, aoEscolher, atual, rotulo = 'Sugestões' }: 
             variante={escolhida ? 'secundario' : 'contorno'}
             tamanho="pequeno"
             aria-pressed={escolhida}
-            className="rounded-full"
+            className="rounded-md"
             onClick={() => aoEscolher(opcao)}
           >
             {opcao}

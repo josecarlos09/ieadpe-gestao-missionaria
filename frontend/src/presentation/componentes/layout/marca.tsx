@@ -26,13 +26,13 @@ export function MarcaMissoes({
     <span
       aria-hidden
       className={cn(
-        'grid shrink-0 place-items-center rounded-xl',
+        'grid shrink-0 place-items-center rounded-md',
         sobreClaro ? 'bg-tinta text-white' : 'bg-white text-tinta',
-        compacta ? 'size-9' : 'size-10',
+        compacta ? 'size-8' : 'size-10',
         className,
       )}
     >
-      <Earth className={compacta ? 'size-5' : 'size-5.5'} strokeWidth={1.75} />
+      <Earth className={compacta ? 'size-4.5' : 'size-5.5'} strokeWidth={1.75} />
     </span>
   )
 }

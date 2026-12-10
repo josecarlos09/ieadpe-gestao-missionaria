@@ -50,6 +50,24 @@ export const rotas: RouteObject[] = [
     hydrateFallbackElement: <div className="min-h-dvh bg-chao" />,
   },
   {
+    path: '/recuperar-senha',
+    lazy: async () => ({
+      Component: (await import('@/presentation/funcionalidades/autenticacao/pagina-recuperacao'))
+        .PaginaRecuperarSenha,
+    }),
+    errorElement: <PaginaErro />,
+    hydrateFallbackElement: <div className="min-h-dvh bg-chao" />,
+  },
+  {
+    path: '/redefinir-senha',
+    lazy: async () => ({
+      Component: (await import('@/presentation/funcionalidades/autenticacao/pagina-recuperacao'))
+        .PaginaRedefinirSenha,
+    }),
+    errorElement: <PaginaErro />,
+    hydrateFallbackElement: <div className="min-h-dvh bg-chao" />,
+  },
+  {
     element: <RequerSessao />,
     errorElement: <PaginaErro />,
     hydrateFallbackElement: <div className="min-h-dvh bg-chao" />,
@@ -211,6 +229,41 @@ export const rotas: RouteObject[] = [
             import('@/presentation/funcionalidades/relatorios/pagina-relatorios').then(
               (m) => m.PaginaRelatorios,
             ),
+          ),
+          rota(
+            'relatorios/envios',
+            'Envios por e-mail',
+            'emails:enviar',
+            () =>
+              import('@/presentation/funcionalidades/integracoes/pagina-envios').then(
+                (m) => m.PaginaEnvios,
+              ),
+            { voltar: '/relatorios' },
+          ),
+          rota('importacoes', 'Importação de planilhas', 'importacoes:gerenciar', () =>
+            import('@/presentation/funcionalidades/integracoes/pagina-importacoes').then(
+              (m) => m.PaginaImportacoes,
+            ),
+          ),
+          rota(
+            'importacoes/nova',
+            'Nova importação',
+            'importacoes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/integracoes/pagina-importacao').then(
+                (m) => m.PaginaImportacao,
+              ),
+            { voltar: '/importacoes', tarefa: true },
+          ),
+          rota(
+            'importacoes/:id',
+            'Importação',
+            'importacoes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/integracoes/pagina-importacao').then(
+                (m) => m.PaginaImportacao,
+              ),
+            { voltar: '/importacoes', tarefa: true },
           ),
           rota('configuracoes', 'Configurações', 'cadastros:gerenciar', () =>
             import('@/presentation/funcionalidades/configuracoes/pagina-configuracoes').then(
