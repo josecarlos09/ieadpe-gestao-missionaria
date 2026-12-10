@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router'
 
 import { podeExecutar } from '@/domain/permissoes'
 import { LEMA } from '@/presentation/componentes/layout/marca'
+import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { ITENS_MENU } from '@/presentation/componentes/layout/itens-menu'
 import { ROTULO_PERFIL } from '@/presentation/componentes/rotulos-status'
 import { Cartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
@@ -34,10 +35,7 @@ export function PaginaInicio() {
   return (
     <div className="flex flex-col gap-6">
       <section className="moldura relative isolate overflow-hidden rounded-2xl bg-tinta px-6 py-7 text-white lg:px-8 lg:py-9">
-        <span
-          aria-hidden
-          className="absolute -top-20 -right-16 -z-10 size-64 rounded-full bg-marinho-2"
-        />
+        <MotivoMeridianos className="absolute -top-24 -right-16 -z-10 size-80 text-white/[0.08] lg:-top-32 lg:right-6 lg:size-[26rem]" />
         <p className="text-sm text-prata">{ROTULO_PERFIL[perfil]}</p>
         <h1 className="mt-1 font-titulo text-titulo font-semibold tracking-titulo lg:text-titulo-grande">
           {saudacaoDoHorario()}, {primeiroNome}

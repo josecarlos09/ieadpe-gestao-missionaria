@@ -20,8 +20,10 @@ import {
   INSTITUICAO,
   LEMA,
   MarcaMissoes,
+  NOME_MARCA,
   NomeMissoes,
 } from '@/presentation/componentes/layout/marca'
+import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { Aviso, AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Botao } from '@/presentation/componentes/ui/botao'
 import { CampoSenhaOculta } from '@/presentation/componentes/ui/campo-senha-oculta'
@@ -65,7 +67,7 @@ const DESTAQUES: { icone: LucideIcon; titulo: string; texto: string }[] = [
   {
     icone: ReceiptText,
     titulo: 'Talões e prestações de contas',
-    texto: 'Cada contribuição registrada e conferida.',
+    texto: 'Entregas, transferências e cada contribuição conferida.',
   },
   {
     icone: FileText,
@@ -124,20 +126,13 @@ export function PaginaLogin() {
       {/* Área institucional: faixa no celular, metade da tela no computador. */}
       <section
         aria-label="Departamento de Missões"
-        className="moldura relative isolate overflow-hidden bg-tinta px-6 pt-9 pb-14 text-white lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-3xl lg:px-14 lg:py-12 xl:px-20"
+        className="moldura relative isolate overflow-hidden bg-tinta px-6 pt-8 pb-14 text-white lg:m-3 lg:flex lg:flex-col lg:justify-between lg:rounded-2xl lg:px-14 lg:py-12 xl:px-20"
       >
-        {/* Elementos gráficos discretos: círculos em tons do próprio azul, sem ilustração. */}
+        {/* Globo em traço fino com uma rota tracejada: o tema missionário sem ilustração nem foto. */}
+        <MotivoMeridianos className="absolute -right-24 -bottom-28 -z-10 size-[22rem] text-white/[0.09] lg:-right-32 lg:-bottom-40 lg:size-[40rem]" />
         <span
           aria-hidden
-          className="absolute -top-24 -right-20 -z-10 size-72 rounded-full bg-marinho-2 lg:size-[26rem]"
-        />
-        <span
-          aria-hidden
-          className="absolute -bottom-32 -left-24 -z-10 size-80 rounded-full border-[28px] border-marinho-2/70 max-lg:hidden"
-        />
-        <span
-          aria-hidden
-          className="absolute top-1/2 right-[12%] -z-10 size-24 rounded-full border border-white/10 max-lg:hidden"
+          className="absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-ceu/40 to-transparent"
         />
 
         <div className="flex items-center gap-3">
@@ -145,33 +140,47 @@ export function PaginaLogin() {
           <NomeMissoes className="text-lg" />
         </div>
 
-        <div className="mt-7 max-w-md lg:mt-0">
-          <p className="font-titulo text-2xl leading-tight font-semibold tracking-titulo text-balance lg:text-vitrine">
-            Gestão dos agentes missionários, talões de contribuição e arrecadação do departamento.
+        <div className="mt-7 max-w-lg lg:mt-0">
+          <p className="text-xs font-semibold tracking-maiusculas text-ceu uppercase">
+            Assembleia de Deus em Pernambuco · Filial Caruaru
           </p>
-          <p className="mt-4 text-base font-medium text-ceu italic">{LEMA}</p>
-          <ul className="mt-10 hidden flex-col gap-5 lg:flex">
+          <p className="mt-3 font-titulo text-2xl leading-tight font-semibold tracking-titulo text-balance lg:text-vitrine">
+            Cada contribuição, um passo da missão.
+          </p>
+          <p className="mt-4 max-w-md text-base text-prata">
+            Agentes missionários, talões e prestações de contas do departamento, organizados em um
+            só lugar.
+          </p>
+          <ol className="mt-10 hidden max-w-md flex-col border-l border-white/12 lg:flex">
             {DESTAQUES.map(({ icone: Icone, titulo, texto }) => (
-              <li key={titulo} className="flex items-start gap-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/8 text-ceu ring-1 ring-white/10 ring-inset">
-                  <Icone className="size-5" aria-hidden />
-                </span>
+              <li key={titulo} className="relative flex items-start gap-4 py-3 pl-6">
+                <span
+                  aria-hidden
+                  className="absolute top-[1.15rem] -left-[5px] size-[9px] rounded-full border-2 border-tinta bg-ceu"
+                />
+                <Icone className="mt-0.5 size-5 shrink-0 text-ceu" aria-hidden />
                 <span>
                   <span className="block font-semibold text-white">{titulo}</span>
                   <span className="block text-sm text-prata">{texto}</span>
                 </span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
 
-        <p className="hidden text-xs text-prata lg:block">
-          Assembleia de Deus em Pernambuco · {INSTITUICAO.replace('IEADPE · ', '')}
-        </p>
+        <figure className="hidden lg:block">
+          <blockquote className="font-titulo text-lg font-medium text-white/90 italic">
+            “{LEMA}”
+          </blockquote>
+          <figcaption className="mt-1 text-xs text-prata">
+            {NOME_MARCA} · {INSTITUICAO}
+          </figcaption>
+        </figure>
+        <p className="mt-4 text-sm font-medium text-ceu italic lg:hidden">{LEMA}</p>
       </section>
 
       {/* Área de autenticação: o centro da tela. No celular sobe sobre a faixa azul. */}
-      <div className="relative z-10 -mt-7 flex flex-1 justify-center rounded-t-3xl bg-superficie px-6 pt-8 pb-10 lg:mt-0 lg:items-center lg:rounded-none lg:px-10">
+      <div className="relative z-10 -mt-6 flex flex-1 justify-center rounded-t-2xl bg-superficie px-6 pt-8 pb-10 lg:mt-0 lg:items-center lg:rounded-none lg:px-10">
         <form
           noValidate
           onSubmit={formulario.handleSubmit((valores) => {
@@ -258,7 +267,6 @@ export function PaginaLogin() {
           <p className="text-center text-sm text-balance text-suave">
             Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação do departamento.
           </p>
-          <p className="text-center text-xs text-suave italic lg:hidden">{LEMA}</p>
         </form>
       </div>
     </main>

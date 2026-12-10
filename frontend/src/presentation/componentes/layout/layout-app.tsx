@@ -26,6 +26,7 @@ import type { UsuarioLogado } from '@/domain/entidades/usuario'
 import { podeExecutar } from '@/domain/permissoes'
 import { useCasosDeUso } from '@/presentation/contexto/casos-de-uso'
 import { useSessao } from '@/presentation/contexto/sessao'
+import { MotivoMeridianos } from '@/presentation/componentes/ui/motivo-meridianos'
 import { cn } from '@/presentation/lib/cn'
 import { apagarRascunhosDoUsuario } from '@/presentation/lib/rascunho'
 
@@ -319,12 +320,19 @@ function BarraLateral({
   return (
     <aside
       className={cn(
-        'moldura sticky top-0 hidden h-dvh shrink-0 flex-col bg-tinta text-prata md:flex',
+        'moldura relative sticky top-0 isolate hidden h-dvh shrink-0 flex-col overflow-hidden bg-tinta text-prata md:flex',
         recolhida ? 'w-18' : 'w-18 lg:w-64',
         'transition-[width] duration-200 ease-saida',
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
+      <MotivoMeridianos
+        rota={false}
+        className={cn(
+          'absolute -bottom-20 -left-24 -z-10 size-80 text-white/[0.05]',
+          recolhida ? 'hidden' : 'max-lg:hidden',
+        )}
+      />
       <div
         className={cn(
           // Respiro acima da marca (28/11/2026): a marca e o menu não ficam colados no topo; a

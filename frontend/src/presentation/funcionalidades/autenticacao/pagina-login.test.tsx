@@ -30,6 +30,31 @@ describe('PaginaLogin', () => {
     ).toBeInTheDocument()
   })
 
+  it('identifica a igreja e o departamento, com o motivo missionário só decorativo', async () => {
+    const { casos } = criarCasosDeUsoFalsos()
+    renderizarEm('/login', casos)
+    await screen.findByRole('button', { name: 'Entrar' })
+    const institucional = screen.getByRole('region', { name: 'Departamento de Missões' })
+    expect(institucional).toHaveTextContent('Assembleia de Deus em Pernambuco')
+    expect(institucional).toHaveTextContent('Filial Caruaru')
+    const motivo = institucional.querySelector('[data-motivo="meridianos"]')
+    expect(motivo).not.toBeNull()
+    expect(motivo).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('o olho mostra e esconde a senha digitada', async () => {
+    const { casos } = criarCasosDeUsoFalsos()
+    renderizarEm('/login', casos)
+    const senha = await screen.findByLabelText('Senha')
+    expect(senha).toHaveAttribute('type', 'password')
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
+    expect(senha).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('button', { name: 'Esconder senha' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
   it('campos têm rótulos associados', async () => {
     const { casos } = criarCasosDeUsoFalsos()
     renderizarEm('/login', casos)
