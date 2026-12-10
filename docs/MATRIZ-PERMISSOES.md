@@ -4,7 +4,7 @@ Perfis: **ADMIN**, **PASTOR**, **COORDENACAO**, **FINANCEIRO** (administrativos,
 coordenação em 09/12/2026) e **AGENTE** (agente missionário, somente os próprios dados).
 
 Toda regra é aplicada no backend (`WebSecurityConfigurations` e serviços). O frontend apenas esconde o que o backend
-já nega. A tabela da Fase 1 é verificada rota a rota pelo teste
+já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 `backend/src/test/java/Api/Missoes/configs/security/MatrizPermissoesIntegracaoTest.java`.
 
 ## Fase 1 (implementada)
@@ -35,6 +35,28 @@ já nega. A tabela da Fase 1 é verificada rota a rota pelo teste
 - Mudança de senha, perfil ou situação invalida todos os tokens do usuário alterado; "Sair" encerra somente a sessão
   usada.
 - Usuários não são excluídos: são inativados (preservam o histórico da auditoria).
+
+## Fase 2 (implementada)
+
+| Rota | Administrativos | AGENTE | Sem token |
+|---|---|---|---|
+| `GET/POST /areas`, `GET/PUT /areas/{id}`, `PATCH /areas/{id}/ativo` | sim | 403 | 401 |
+| `GET/POST /congregacoes`, `GET/PUT /congregacoes/{id}`, `PATCH /congregacoes/{id}/ativo` | sim | 403 | 401 |
+| `GET/POST /agentes`, `GET/PUT/DELETE /agentes/{id}`, `PATCH /agentes/{id}/situacao`, `POST /agentes/{id}/acesso` | sim | 403 | 401 |
+| `GET/POST /taloes`, `GET/PUT/DELETE /taloes/{id}`, `PATCH /taloes/{id}/ativo` | sim | 403 | 401 |
+| `POST /taloes/{id}/associacao`, `POST /taloes/{id}/associacao/encerrar`, `GET /taloes/{id}/associacoes`, `GET /taloes/{id}/extrato.pdf` | sim | 403 | 401 |
+| `GET /me/agente`, `GET /me/taloes`, `GET /me/taloes/{id}`, `GET /me/taloes/{id}/associacoes`, `GET /me/taloes/{id}/extrato.pdf` | 403 | sim (somente os próprios) | 401 |
+
+### Regras de serviço da Fase 2
+
+- Áreas e congregações não são excluídas: são inativadas (somem das opções, ficam nos cadastros antigos).
+- Agente com talão em mãos não pode ser inativado (409). Agente só é excluído se nunca recebeu talão; se tinha
+  acesso, o usuário dele é inativado.
+- Um talão tem no máximo uma associação aberta (índice único parcial + bloqueio pessimista). Entregar um talão que
+  já está com outro agente só acontece com `transferir: true`; sem isso, 409.
+- Número e valor do talão só mudam enquanto ele nunca foi entregue. Número + valor é único.
+- O agente vê apenas os períodos em que o talão esteve com ele; depois de transferido, não vê o novo portador.
+  Talão que nunca esteve com ele responde 404 (não revela que existe).
 
 ## Visão geral do produto (fases seguintes)
 

@@ -70,3 +70,65 @@ ativo; mudar senha, perfil ou situação encerra as sessões do usuário alterad
 
 Operações registradas na Fase 1: `LOGIN`, `LOGIN_FALHA`, `LOGOUT`, `USUARIO_CRIADO`, `USUARIO_ALTERADO`,
 `USUARIO_INATIVADO`, `USUARIO_REATIVADO`, `SENHA_ALTERADA`, `SENHA_REDEFINIDA`. `antes`/`depois` nunca contêm senhas.
+
+Operações acrescentadas na Fase 2: `AREA_CRIADA`, `AREA_ALTERADA`, `CONGREGACAO_CRIADA`, `CONGREGACAO_ALTERADA`,
+`AGENTE_CRIADO`, `AGENTE_ALTERADO`, `AGENTE_INATIVADO`, `AGENTE_REATIVADO`, `AGENTE_EXCLUIDO`, `AGENTE_ACESSO_CRIADO`,
+`TALAO_CRIADO`, `TALAO_ALTERADO`, `TALAO_INATIVADO`, `TALAO_REATIVADO`, `TALAO_EXCLUIDO`, `TALAO_ASSOCIADO`,
+`TALAO_TRANSFERIDO`, `TALAO_DEVOLVIDO`, `TALAO_FINALIZADO`.
+
+## Áreas e congregações (perfis administrativos)
+
+`CadastroApoio`: `{ id, nome, ativo, versao }`. Mesmas rotas para `/areas` e `/congregacoes`.
+
+| Método e rota | Corpo / parâmetros | Resposta |
+|---|---|---|
+| `GET /areas` | `nome` (sem acento), `ativo`, paginação | 200 página de `CadastroApoio` |
+| `GET /areas/{id}` | — | 200 + `ETag` |
+| `POST /areas` | `{ nome }` | 201; 409 `detalhesErro.nome` se o nome já existe (sem diferenciar maiúsculas) |
+| `PUT /areas/{id}` | `If-Match`; `{ nome }` | 200 |
+| `PATCH /areas/{id}/ativo` | `{ ativo }` | 200 |
+
+## Agentes missionários (perfis administrativos)
+
+`Agente`: `{ id, nome, cpf?, telefone?, email?, congregacao: {id, nome}, area: {id, nome}, situacao, dataCadastro,
+observacoes?, usuarioLogin?, quantidadeTaloesComAgente, versao }`. Situação: `ATIVO`, `INATIVO`.
+
+| Método e rota | Corpo / parâmetros | Resposta |
+|---|---|---|
+| `GET /agentes` | `nome` (sem acento), `areaId`, `congregacaoId`, `situacao`, `comTalao` (true/false), paginação | 200 página |
+| `GET /agentes/{id}` | — | 200 + `ETag` |
+| `POST /agentes` | `{ nome, cpf?, telefone?, email?, congregacaoId, areaId, dataCadastro?, observacoes?, acesso?: { login, senha } }` | 201; com `acesso`, cria o usuário AGENTE na mesma transação |
+| `PUT /agentes/{id}` | `If-Match`; mesmo corpo, sem `acesso` | 200 |
+| `PATCH /agentes/{id}/situacao` | `{ situacao }` | 200; 409 se estiver com talão |
+| `POST /agentes/{id}/acesso` | `{ login, senha }` | 200; 409 se já tem acesso |
+| `DELETE /agentes/{id}` | — | 204; 409 se já recebeu talão |
+
+CPF é opcional (11 dígitos válidos, único). Congregação e área inativas são recusadas (422).
+
+## Talões (perfis administrativos)
+
+`Talao`: `{ id, numero, valorFace, situacao, agenteAtual?: {id, nome}, observacoes?, criadoEm, versao }`.
+`valorFace` ∈ {2, 10, 20, 50, 100}. Situação: `DISPONIVEL`, `COM_AGENTE`, `FINALIZADO`, `INATIVO`.
+
+| Método e rota | Corpo / parâmetros | Resposta |
+|---|---|---|
+| `GET /taloes` | `numero`, `valorFace`, `situacao`, `agenteAtualId`, paginação | 200 página |
+| `GET /taloes/{id}` | — | 200 + `ETag` |
+| `POST /taloes` | `{ numero, valorFace, observacoes? }` | 201; 409 `detalhesErro.numero` se número + valor já existe |
+| `PUT /taloes/{id}` | `If-Match`; mesmo corpo | 200; número/valor só mudam se nunca foi entregue (409) |
+| `PATCH /taloes/{id}/ativo` | `{ ativo }` | 200; 409 se estiver com agente |
+| `POST /taloes/{id}/associacao` | `{ agenteId, transferir }` | 200; 409 se já está com alguém e `transferir` ≠ true |
+| `POST /taloes/{id}/associacao/encerrar` | `{ motivo: "DEVOLUCAO" \| "FINALIZACAO" }` | 200; 409 se não está com agente |
+| `GET /taloes/{id}/associacoes` | — | 200 `[{ id, agente, inicio, fim?, motivoFim?, responsavel? }]`, mais recente primeiro |
+| `DELETE /taloes/{id}` | — | 204; 409 se já foi entregue |
+| `GET /taloes/{id}/extrato.pdf` | — | 200 `application/pdf` |
+
+## Área do agente (somente AGENTE)
+
+| Método e rota | Resposta |
+|---|---|
+| `GET /me/agente` | 200 `Agente`; 404 se o usuário ainda não foi ligado a um cadastro |
+| `GET /me/taloes` | `situacao?`, paginação → 200 página de `{ id, numero, valorFace, situacao, comigo }` |
+| `GET /me/taloes/{id}` | 200; 404 se o talão nunca esteve com o agente |
+| `GET /me/taloes/{id}/associacoes` | 200, somente os períodos do próprio agente |
+| `GET /me/taloes/{id}/extrato.pdf` | 200 `application/pdf`, somente os próprios períodos |
