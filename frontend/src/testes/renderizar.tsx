@@ -49,7 +49,7 @@ export function criarCasosDeUsoFalsos(sessaoInicial: Sessao | null = null) {
       listar: { executar: vi.fn() },
     },
     gestao: {
-      apoio: { listar: vi.fn(), salvar: vi.fn(), alterarAtivo: vi.fn() },
+      apoio: { listar: vi.fn(), todos: vi.fn(), salvar: vi.fn(), alterarAtivo: vi.fn() },
       agentes: {
         listar: vi.fn(),
         buscar: vi.fn(),

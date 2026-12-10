@@ -11,6 +11,7 @@ import type {
 } from '@/application/portas/repositorio-gestao'
 import type {
   AcessoAgente,
+  CadastroApoio,
   DadosAgente,
   DadosTalao,
   SituacaoAgente,
@@ -35,6 +36,25 @@ export class GerenciarCadastrosApoio {
 
   listar(tipo: TipoCadastroApoio, filtros: FiltrosCadastroApoio, paginacao: Paginacao<'nome'>) {
     return this.repositorio.listar(tipo, semCamposVazios(filtros), dentroDosLimites(paginacao))
+  }
+
+  /**
+   * Todas as áreas ou congregações (página a página, a API devolve no máximo 20 por vez), em ordem de nome.
+   * Para os filtros e o cadastro do agente; `soAtivas` esconde as inativadas.
+   */
+  async todos(tipo: TipoCadastroApoio, soAtivas = false): Promise<CadastroApoio[]> {
+    const itens: CadastroApoio[] = []
+    for (let pagina = 0; pagina < 50; pagina++) {
+      const resultado = await this.repositorio.listar(tipo, soAtivas ? { ativo: true } : {}, {
+        pagina,
+        tamanho: 20,
+        ordenarPor: 'nome',
+        direcao: 'asc',
+      })
+      itens.push(...resultado.itens)
+      if (pagina + 1 >= resultado.totalPaginas) break
+    }
+    return itens
   }
 
   salvar(tipo: TipoCadastroApoio, nome: string, edicao?: { id: string; versao: number }) {

@@ -45,6 +45,8 @@ export interface DadosAgente {
   email?: string
   congregacaoId: string
   areaId: string
+  /** Quando entrou no departamento; vazio = hoje (no cadastro) ou mantém (na edição). */
+  dataCadastro?: Date
   observacoes?: string
   /** Só no cadastro: cria o usuário AGENTE junto. */
   acesso?: AcessoAgente

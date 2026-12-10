@@ -52,6 +52,16 @@ export function useOpcoesApoio(tipo: TipoCadastroApoio, busca: string) {
   )
 }
 
+/** Todas as áreas ou congregações (para filtros e para o cadastro do agente). */
+export function useTodosApoio(tipo: TipoCadastroApoio, soAtivas = false) {
+  const { apoio } = useCasosDeUso().gestao
+  return useQuery({
+    queryKey: [...chavesGestao.apoio(tipo), 'todos', soAtivas],
+    queryFn: () => apoio.todos(tipo, soAtivas),
+    staleTime: 60_000,
+  })
+}
+
 export function useSalvarCadastroApoio(tipo: TipoCadastroApoio) {
   const { apoio } = useCasosDeUso().gestao
   const cliente = useQueryClient()

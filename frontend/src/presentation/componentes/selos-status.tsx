@@ -1,8 +1,20 @@
-import { CircleCheck, CircleSlash, CircleX } from 'lucide-react'
+import {
+  BookCheck,
+  BookOpen,
+  CircleCheck,
+  CircleSlash,
+  CircleX,
+  UserRoundCheck,
+} from 'lucide-react'
 
 import type { ResultadoAuditoria, StatusUsuario } from '@/domain/entidades/enumeracoes'
+import type { SituacaoAgente, SituacaoTalao } from '@/domain/entidades/gestao'
 
 import {
+  DESCRICAO_SITUACAO_AGENTE,
+  DESCRICAO_SITUACAO_TALAO,
+  ROTULO_SITUACAO_AGENTE,
+  ROTULO_SITUACAO_TALAO,
   DESCRICAO_STATUS_USUARIO,
   ROTULO_RESULTADO_AUDITORIA,
   ROTULO_STATUS_USUARIO,
@@ -37,6 +49,36 @@ export function SeloResultado({ resultado }: { resultado: ResultadoAuditoria }) 
   return (
     <Selo tom={tom} icone={icone}>
       {ROTULO_RESULTADO_AUDITORIA[resultado]}
+    </Selo>
+  )
+}
+
+const SITUACAO_AGENTE = {
+  ATIVO: { tom: 'sucesso', icone: CircleCheck },
+  INATIVO: { tom: 'neutro', icone: CircleSlash },
+} as const
+
+export function SeloAgente({ situacao }: { situacao: SituacaoAgente }) {
+  const { tom, icone } = SITUACAO_AGENTE[situacao]
+  return (
+    <Selo tom={tom} icone={icone} title={DESCRICAO_SITUACAO_AGENTE[situacao]}>
+      {ROTULO_SITUACAO_AGENTE[situacao]}
+    </Selo>
+  )
+}
+
+const SITUACAO_TALAO = {
+  DISPONIVEL: { tom: 'acao', icone: BookOpen },
+  COM_AGENTE: { tom: 'atencao', icone: UserRoundCheck },
+  FINALIZADO: { tom: 'sucesso', icone: BookCheck },
+  INATIVO: { tom: 'neutro', icone: CircleSlash },
+} as const
+
+export function SeloTalao({ situacao }: { situacao: SituacaoTalao }) {
+  const { tom, icone } = SITUACAO_TALAO[situacao]
+  return (
+    <Selo tom={tom} icone={icone} title={DESCRICAO_SITUACAO_TALAO[situacao]}>
+      {ROTULO_SITUACAO_TALAO[situacao]}
     </Selo>
   )
 }

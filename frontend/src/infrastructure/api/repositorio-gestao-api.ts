@@ -28,7 +28,9 @@ import type { Pagina, Paginacao } from '@/domain/paginacao'
 
 import type { ClienteHttp } from '../http/cliente-http'
 import type { DataApi, DataHoraApi, PaginaDto } from './dtos'
-import { lerData, lerDataHora } from './mapeadores/datas'
+import { soDigitos } from '@/domain/documentos'
+
+import { escreverData, lerData, lerDataHora } from './mapeadores/datas'
 import { escreverPaginacao, lerPagina } from './mapeadores/paginacao'
 
 interface ReferenciaDto {
@@ -143,11 +145,12 @@ export function lerMeuTalao(dto: MeuTalaoDto): MeuTalao {
 function escreverAgente(dados: DadosAgente) {
   return {
     nome: dados.nome.trim(),
-    cpf: textoOuNada(dados.cpf),
-    telefone: textoOuNada(dados.telefone),
+    cpf: soDigitos(dados.cpf) || undefined,
+    telefone: soDigitos(dados.telefone) || undefined,
     email: textoOuNada(dados.email),
     congregacaoId: dados.congregacaoId,
     areaId: dados.areaId,
+    dataCadastro: dados.dataCadastro ? escreverData(dados.dataCadastro) : undefined,
     observacoes: textoOuNada(dados.observacoes),
     acesso: dados.acesso
       ? { login: dados.acesso.login.trim(), senha: dados.acesso.senha }

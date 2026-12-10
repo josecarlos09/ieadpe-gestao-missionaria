@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { RepositorioTaloes } from '@/application/portas/repositorio-gestao'
+import type {
+  RepositorioCadastrosApoio,
+  RepositorioTaloes,
+} from '@/application/portas/repositorio-gestao'
 
-import { expandirNumeros, GerenciarTaloes } from './gestao'
+import { expandirNumeros, GerenciarCadastrosApoio, GerenciarTaloes } from './gestao'
 
 describe('expandirNumeros', () => {
   it('aceita lista e faixas, mantendo zeros à esquerda e sem repetir', () => {
@@ -34,5 +37,27 @@ describe('GerenciarTaloes.cadastrarEmLote', () => {
     expect(resultado.falhas).toHaveLength(1)
     expect(resultado.falhas[0]?.numero).toBe('2')
     expect(cadastrar).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('GerenciarCadastrosApoio.todos', () => {
+  it('junta todas as páginas da API', async () => {
+    const item = (id: string) => ({ id, nome: id, ativo: true, versao: 0 })
+    const listar = vi.fn((_t: string, _f: unknown, p: { pagina: number }) =>
+      Promise.resolve({
+        itens: p.pagina === 0 ? [item('a'), item('b')] : [item('c')],
+        numero: p.pagina,
+        tamanho: 20,
+        totalItens: 3,
+        totalPaginas: 2,
+      }),
+    )
+    const casos = new GerenciarCadastrosApoio({ listar } as unknown as RepositorioCadastrosApoio)
+    expect((await casos.todos('areas', true)).map((i) => i.id)).toEqual(['a', 'b', 'c'])
+    expect(listar).toHaveBeenCalledWith(
+      'areas',
+      { ativo: true },
+      expect.objectContaining({ pagina: 1 }),
+    )
   })
 })

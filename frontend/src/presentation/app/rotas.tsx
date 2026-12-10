@@ -92,6 +92,41 @@ export const rotas: RouteObject[] = [
               ),
             { voltar: '/usuarios', tarefa: true },
           ),
+          rota('agentes', 'Agentes missionários', 'agentes:gerenciar', () =>
+            import('@/presentation/funcionalidades/agentes/pagina-agentes').then(
+              (m) => m.PaginaAgentes,
+            ),
+          ),
+          rota(
+            'agentes/novo',
+            'Novo agente',
+            'agentes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/agentes/pagina-formulario-agente').then(
+                (m) => m.PaginaFormularioAgente,
+              ),
+            { voltar: '/agentes', tarefa: true },
+          ),
+          rota(
+            'agentes/:id',
+            'Agente missionário',
+            'agentes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/agentes/pagina-detalhe-agente').then(
+                (m) => m.PaginaDetalheAgente,
+              ),
+            { voltar: '/agentes' },
+          ),
+          rota(
+            'agentes/:id/editar',
+            'Editar agente',
+            'agentes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/agentes/pagina-formulario-agente').then(
+                (m) => m.PaginaFormularioAgente,
+              ),
+            { voltar: '/agentes/:id', tarefa: true },
+          ),
           rota('configuracoes', 'Configurações', 'cadastros:gerenciar', () =>
             import('@/presentation/funcionalidades/configuracoes/pagina-configuracoes').then(
               (m) => m.PaginaConfiguracoes,

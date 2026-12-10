@@ -1,3 +1,4 @@
+import { MOTIVOS_FIM, SITUACOES_AGENTE, SITUACOES_TALAO } from '@/domain/entidades/gestao'
 import {
   OPERACOES_AUDITORIA,
   PERFIS_USUARIO,
@@ -73,6 +74,55 @@ export const ENUMS = {
       rotulo: 'Senha redefinida',
       descricao: 'Senha redefinida pela administração.',
     },
+    AREA_CRIADA: { rotulo: 'Área cadastrada', descricao: 'Nova área do departamento.' },
+    AREA_ALTERADA: { rotulo: 'Área alterada', descricao: 'Nome ou situação da área alterados.' },
+    CONGREGACAO_CRIADA: { rotulo: 'Congregação cadastrada', descricao: 'Nova congregação.' },
+    CONGREGACAO_ALTERADA: {
+      rotulo: 'Congregação alterada',
+      descricao: 'Nome ou situação da congregação alterados.',
+    },
+    AGENTE_CRIADO: { rotulo: 'Agente cadastrado', descricao: 'Novo agente missionário.' },
+    AGENTE_ALTERADO: { rotulo: 'Agente alterado', descricao: 'Dados do agente alterados.' },
+    AGENTE_INATIVADO: { rotulo: 'Agente inativado', descricao: 'O agente foi inativado.' },
+    AGENTE_REATIVADO: { rotulo: 'Agente reativado', descricao: 'O agente foi reativado.' },
+    AGENTE_EXCLUIDO: { rotulo: 'Agente excluído', descricao: 'Cadastro sem histórico excluído.' },
+    AGENTE_ACESSO_CRIADO: {
+      rotulo: 'Acesso do agente criado',
+      descricao: 'O agente ganhou login no sistema.',
+    },
+    TALAO_CRIADO: { rotulo: 'Talão cadastrado', descricao: 'Novo talão no estoque.' },
+    TALAO_ALTERADO: {
+      rotulo: 'Talão alterado',
+      descricao: 'Número, valor ou observações alterados.',
+    },
+    TALAO_INATIVADO: { rotulo: 'Talão inativado', descricao: 'O talão saiu de uso.' },
+    TALAO_REATIVADO: { rotulo: 'Talão reativado', descricao: 'O talão voltou ao estoque.' },
+    TALAO_EXCLUIDO: { rotulo: 'Talão excluído', descricao: 'Talão nunca entregue excluído.' },
+    TALAO_ASSOCIADO: { rotulo: 'Talão entregue', descricao: 'O talão foi entregue a um agente.' },
+    TALAO_TRANSFERIDO: {
+      rotulo: 'Talão transferido',
+      descricao: 'O talão passou de um agente para outro.',
+    },
+    TALAO_DEVOLVIDO: { rotulo: 'Talão devolvido', descricao: 'O agente devolveu o talão.' },
+    TALAO_FINALIZADO: { rotulo: 'Talão finalizado', descricao: 'O talão chegou ao fim.' },
+  }),
+  situacaoAgente: catalogo(SITUACOES_AGENTE, {
+    ATIVO: { rotulo: 'Ativo', descricao: 'Pode receber talões.' },
+    INATIVO: {
+      rotulo: 'Inativo',
+      descricao: 'Não recebe talões; o histórico continua preservado.',
+    },
+  }),
+  situacaoTalao: catalogo(SITUACOES_TALAO, {
+    DISPONIVEL: { rotulo: 'Disponível', descricao: 'No estoque, pronto para entregar.' },
+    COM_AGENTE: { rotulo: 'Com agente', descricao: 'Entregue a um agente missionário.' },
+    FINALIZADO: { rotulo: 'Finalizado', descricao: 'Todas as folhas usadas; encerrado.' },
+    INATIVO: { rotulo: 'Inativo', descricao: 'Fora de uso (perdido, danificado).' },
+  }),
+  motivoFim: catalogo(MOTIVOS_FIM, {
+    DEVOLUCAO: { rotulo: 'Devolvido', descricao: 'O agente devolveu o talão.' },
+    TRANSFERENCIA: { rotulo: 'Transferido', descricao: 'Passou para outro agente.' },
+    FINALIZACAO: { rotulo: 'Finalizado', descricao: 'O talão chegou ao fim.' },
   }),
   resultadoAuditoria: catalogo(RESULTADOS_AUDITORIA, {
     SUCESSO: { rotulo: 'Sucesso', descricao: 'A operação foi concluída.' },
@@ -109,3 +159,8 @@ export const DESCRICAO_STATUS_USUARIO = mapa('statusUsuario', 'descricao')
 export const ROTULO_OPERACAO_AUDITORIA = mapa('operacaoAuditoria', 'rotulo')
 export const DESCRICAO_OPERACAO_AUDITORIA = mapa('operacaoAuditoria', 'descricao')
 export const ROTULO_RESULTADO_AUDITORIA = mapa('resultadoAuditoria', 'rotulo')
+export const ROTULO_SITUACAO_AGENTE = mapa('situacaoAgente', 'rotulo')
+export const DESCRICAO_SITUACAO_AGENTE = mapa('situacaoAgente', 'descricao')
+export const ROTULO_SITUACAO_TALAO = mapa('situacaoTalao', 'rotulo')
+export const DESCRICAO_SITUACAO_TALAO = mapa('situacaoTalao', 'descricao')
+export const ROTULO_MOTIVO_FIM = mapa('motivoFim', 'rotulo')

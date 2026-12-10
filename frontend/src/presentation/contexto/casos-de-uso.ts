@@ -38,7 +38,7 @@ export interface CasosDeUso {
     listar: Pick<ListarAuditoria, 'executar'>
   }
   gestao: {
-    apoio: Pick<GerenciarCadastrosApoio, 'listar' | 'salvar' | 'alterarAtivo'>
+    apoio: Pick<GerenciarCadastrosApoio, 'listar' | 'todos' | 'salvar' | 'alterarAtivo'>
     agentes: Pick<
       GerenciarAgentes,
       'listar' | 'buscar' | 'salvar' | 'alterarSituacao' | 'criarAcesso' | 'excluir'

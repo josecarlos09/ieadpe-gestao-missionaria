@@ -1,4 +1,12 @@
-import { House, type LucideIcon, ScrollText, Settings, UserCog, UserRound } from 'lucide-react'
+import {
+  House,
+  type LucideIcon,
+  ScrollText,
+  Settings,
+  UserCog,
+  UserRound,
+  UsersRound,
+} from 'lucide-react'
 
 import type { PerfilUsuario } from '@/domain/entidades/enumeracoes'
 import type { Acao } from '@/domain/permissoes'
@@ -40,6 +48,15 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     acao: 'meus-dados:ver',
   },
   {
+    rotulo: 'Agentes missionários',
+    rotuloCurto: 'Agentes',
+    descricao: 'Cadastro dos agentes, congregação e área',
+    caminho: '/agentes',
+    icone: UsersRound,
+    grupo: 'Departamento',
+    acao: 'agentes:gerenciar',
+  },
+  {
     rotulo: 'Usuários',
     rotuloCurto: 'Usuários',
     descricao: 'Quem acessa o sistema e com qual perfil',
@@ -70,9 +87,9 @@ export const ITENS_MENU: readonly ItemMenu[] = [
 
 /** Atalhos da barra inferior no celular, por perfil (o restante fica no Menu). */
 export const BARRA_INFERIOR: Readonly<Record<PerfilUsuario, readonly string[]>> = {
-  ADMIN: ['/', '/usuarios', '/auditoria'],
-  PASTOR: ['/', '/usuarios', '/auditoria'],
-  COORDENACAO: ['/', '/usuarios', '/auditoria'],
-  FINANCEIRO: ['/', '/usuarios', '/auditoria'],
+  ADMIN: ['/', '/agentes', '/usuarios', '/auditoria'],
+  PASTOR: ['/', '/agentes', '/usuarios', '/auditoria'],
+  COORDENACAO: ['/', '/agentes', '/usuarios', '/auditoria'],
+  FINANCEIRO: ['/', '/agentes', '/usuarios', '/auditoria'],
   AGENTE: ['/meus-dados'],
 }
