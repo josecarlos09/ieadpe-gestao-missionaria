@@ -184,6 +184,12 @@ function useAoMudarTalao() {
   }
 }
 
+/** Recusa por conflito (alguém mexeu no talão antes): a tela recarrega para mostrar como ele está agora. */
+function useAoFalharTalao() {
+  const cliente = useQueryClient()
+  return () => void cliente.invalidateQueries({ queryKey: chavesGestao.taloes })
+}
+
 export function useSalvarTalao(edicao?: { id: string; versao: number }) {
   const { taloes } = useCasosDeUso().gestao
   const aoMudar = useAoMudarTalao()
@@ -206,6 +212,7 @@ export function useCadastrarTaloesEmLote() {
 export function useEntregarTalao() {
   const { taloes } = useCasosDeUso().gestao
   const aoMudar = useAoMudarTalao()
+  const aoFalhar = useAoFalharTalao()
   return useMutation({
     mutationFn: ({
       id,
@@ -217,25 +224,30 @@ export function useEntregarTalao() {
       transferir?: boolean
     }) => taloes.entregar(id, agenteId, transferir),
     onSuccess: aoMudar,
+    onError: aoFalhar,
   })
 }
 
 export function useEncerrarTalao() {
   const { taloes } = useCasosDeUso().gestao
   const aoMudar = useAoMudarTalao()
+  const aoFalhar = useAoFalharTalao()
   return useMutation({
     mutationFn: ({ id, motivo }: { id: string; motivo: 'DEVOLUCAO' | 'FINALIZACAO' }) =>
       taloes.encerrar(id, motivo),
     onSuccess: aoMudar,
+    onError: aoFalhar,
   })
 }
 
 export function useAtivoTalao() {
   const { taloes } = useCasosDeUso().gestao
   const aoMudar = useAoMudarTalao()
+  const aoFalhar = useAoFalharTalao()
   return useMutation({
     mutationFn: ({ id, ativo }: { id: string; ativo: boolean }) => taloes.alterarAtivo(id, ativo),
     onSuccess: aoMudar,
+    onError: aoFalhar,
   })
 }
 

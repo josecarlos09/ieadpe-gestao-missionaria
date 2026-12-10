@@ -127,6 +127,41 @@ export const rotas: RouteObject[] = [
               ),
             { voltar: '/agentes/:id', tarefa: true },
           ),
+          rota('taloes', 'Talões', 'taloes:gerenciar', () =>
+            import('@/presentation/funcionalidades/taloes/pagina-taloes').then(
+              (m) => m.PaginaTaloes,
+            ),
+          ),
+          rota(
+            'taloes/novo',
+            'Novos talões',
+            'taloes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/taloes/pagina-formulario-talao').then(
+                (m) => m.PaginaFormularioTalao,
+              ),
+            { voltar: '/taloes', tarefa: true },
+          ),
+          rota(
+            'taloes/:id',
+            'Talão',
+            'taloes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/taloes/pagina-detalhe-talao').then(
+                (m) => m.PaginaDetalheTalao,
+              ),
+            { voltar: '/taloes' },
+          ),
+          rota(
+            'taloes/:id/editar',
+            'Editar talão',
+            'taloes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/taloes/pagina-formulario-talao').then(
+                (m) => m.PaginaFormularioTalao,
+              ),
+            { voltar: '/taloes/:id', tarefa: true },
+          ),
           rota('configuracoes', 'Configurações', 'cadastros:gerenciar', () =>
             import('@/presentation/funcionalidades/configuracoes/pagina-configuracoes').then(
               (m) => m.PaginaConfiguracoes,

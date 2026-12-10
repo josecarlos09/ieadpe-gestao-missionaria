@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   House,
   type LucideIcon,
   ScrollText,
@@ -57,6 +58,15 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     acao: 'agentes:gerenciar',
   },
   {
+    rotulo: 'Talões',
+    rotuloCurto: 'Talões',
+    descricao: 'Estoque, entregas e devoluções dos talões',
+    caminho: '/taloes',
+    icone: BookOpen,
+    grupo: 'Departamento',
+    acao: 'taloes:gerenciar',
+  },
+  {
     rotulo: 'Usuários',
     rotuloCurto: 'Usuários',
     descricao: 'Quem acessa o sistema e com qual perfil',
@@ -87,9 +97,9 @@ export const ITENS_MENU: readonly ItemMenu[] = [
 
 /** Atalhos da barra inferior no celular, por perfil (o restante fica no Menu). */
 export const BARRA_INFERIOR: Readonly<Record<PerfilUsuario, readonly string[]>> = {
-  ADMIN: ['/', '/agentes', '/usuarios', '/auditoria'],
-  PASTOR: ['/', '/agentes', '/usuarios', '/auditoria'],
-  COORDENACAO: ['/', '/agentes', '/usuarios', '/auditoria'],
-  FINANCEIRO: ['/', '/agentes', '/usuarios', '/auditoria'],
+  ADMIN: ['/', '/agentes', '/taloes', '/configuracoes'],
+  PASTOR: ['/', '/agentes', '/taloes', '/configuracoes'],
+  COORDENACAO: ['/', '/agentes', '/taloes', '/configuracoes'],
+  FINANCEIRO: ['/', '/agentes', '/taloes', '/configuracoes'],
   AGENTE: ['/meus-dados'],
 }
