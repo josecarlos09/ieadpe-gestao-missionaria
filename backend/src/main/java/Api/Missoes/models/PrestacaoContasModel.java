@@ -61,6 +61,9 @@ public class PrestacaoContasModel implements Serializable {
     @Column(nullable = false, updatable = false, length = 12)
     private OrigemPrestacao origem = OrigemPrestacao.MANUAL;
 
+    @Column(name = "importacao_id", updatable = false)
+    private UUID importacaoId;
+
     @Column(length = 500, updatable = false)
     private String observacoes;
 
@@ -113,6 +116,8 @@ public class PrestacaoContasModel implements Serializable {
     public void setFinalizaTalao(boolean finalizaTalao) { this.finalizaTalao = finalizaTalao; }
     public OrigemPrestacao getOrigem() { return origem; }
     public void setOrigem(OrigemPrestacao origem) { this.origem = origem; }
+    public UUID getImportacaoId() { return importacaoId; }
+    public void setImportacaoId(UUID importacaoId) { this.importacaoId = importacaoId; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
     public UsuarioModel getRegistradoPor() { return registradoPor; }

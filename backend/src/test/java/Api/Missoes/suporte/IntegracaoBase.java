@@ -37,9 +37,14 @@ public abstract class IntegracaoBase {
                     .withCommand("redis-server", "--requirepass", SENHA_REDIS, "--save", "", "--appendonly", "no")
                     .withExposedPorts(6379);
 
+    /** Servidor SMTP de teste, em memória, compartilhado por todas as classes. */
+    public static final com.icegreen.greenmail.util.GreenMail SMTP =
+            new com.icegreen.greenmail.util.GreenMail(com.icegreen.greenmail.util.ServerSetupTest.SMTP.dynamicPort());
+
     static {
         POSTGRES.start();
         REDIS.start();
+        SMTP.start();
     }
 
     @DynamicPropertySource
@@ -54,5 +59,10 @@ public abstract class IntegracaoBase {
         registro.add("autorizacao.jwtSecret", () -> JWT_SECRET_TESTE);
         // Todos os testes fazem login do mesmo IP (127.0.0.1): o limite por IP não pode vazar de um teste para outro.
         registro.add("aplicacao.login.max-falhas-ip", () -> "100000");
+        registro.add("spring.mail.host", () -> "127.0.0.1");
+        registro.add("spring.mail.port", () -> SMTP.getSmtp().getPort());
+        registro.add("aplicacao.email.remetente", () -> "missoes@teste.local");
+        registro.add("spring.mail.properties.mail.smtp.auth", () -> "false");
+        registro.add("resilience4j.retry.instances.smtp.wait-duration", () -> "10ms");
     }
 }

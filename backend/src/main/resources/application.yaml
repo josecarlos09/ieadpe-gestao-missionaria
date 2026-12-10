@@ -79,6 +79,19 @@ spring:
       # O esquema é criado pelo Flyway; o Hibernate apenas confere se as entidades batem com as tabelas.
       ddl-auto: ${JPA_DDL_AUTO:validate}
 
+  # E-mail (Fase 4): sem MAIL_HOST o envio fica desligado (relatórios por e-mail e recuperação de senha somem).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 20000
+      mail.smtp.writetimeout: 20000
+
   data:
     web:
       pageable:
@@ -151,6 +164,9 @@ management:
       enabled: false
     db:
       enabled: false
+    # SMTP externo fora do ar não derruba a saúde do sistema: a falha fica registrada em cada envio.
+    mail:
+      enabled: false
   info:
     env:
       enabled: false  # /actuator/info exige perfil administrativo e não expõe versões da aplicação nem do Java
@@ -164,7 +180,29 @@ management:
 # Dados exibidos em /actuator/info (versão preenchida pelo Maven na compilação)
 
 # Configurações da aplicação
+# Resilience4j no SMTP externo: 3 tentativas com espera crescente (2 s, 4 s) e disjuntor que abre depois de 50% de
+# falhas em 6 envios, por 1 minuto (o usuário recebe "servidor de e-mail indisponível" sem esperar).
+resilience4j:
+  retry:
+    instances:
+      smtp:
+        max-attempts: 3
+        wait-duration: 2s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+  circuitbreaker:
+    instances:
+      smtp:
+        sliding-window-size: 6
+        minimum-number-of-calls: 6
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 60s
+
 aplicacao:
+  email:
+    remetente: ${MAIL_FROM:}             # Endereço que aparece como remetente (ex.: missoes@ieadpecaruaru.org.br)
+    # Endereço público do sistema, usado no link de redefinição de senha enviado por e-mail.
+    url-publica: ${APP_URL_PUBLICA:http://localhost:8095}
   saude:
     prazo-banco-ms: ${SAUDE_PRAZO_BANCO_MS:2000}  # tempo máximo da checagem do PostgreSQL (passou → DOWN)
     prazo-redis-ms: ${SAUDE_PRAZO_REDIS_MS:1000}  # tempo máximo da checagem do Redis (passou → DEGRADADO)

@@ -127,6 +127,8 @@ public class WebSecurityConfigurations {
                         .requestMatchers("/areas", "/areas/**", "/congregacoes", "/congregacoes/**",
                                 "/agentes", "/agentes/**", "/taloes", "/taloes/**", "/prestacoes", "/prestacoes/**", "/painel",
                                 "/painel/**", "/relatorios", "/relatorios/**").hasAnyRole(Perfis.ADMINISTRATIVOS)
+                        .requestMatchers("/emails", "/emails/**", "/importacoes", "/importacoes/**")
+                        .hasAnyRole(Perfis.ADMINISTRATIVOS)
                         .requestMatchers("/me", "/me/**").hasRole(Perfis.AGENTE)
                         .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria/**").hasAnyRole(Perfis.ADMINISTRATIVOS)
                         .requestMatchers("/auditoria", "/auditoria/**").denyAll()
