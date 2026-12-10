@@ -56,4 +56,28 @@ public final class SpecificationsTemplate {
     })
     public interface CongregacaoSpec extends Specification<Api.Missoes.models.CongregacaoModel> {
     }
+
+    /** {@code GET /agentes?nome=&areaId=&congregacaoId=&situacao=} (e {@code comTalao}, tratado no controller). */
+    @And({
+            @Spec(path = "nome", spec = LikeSemAcento.class),
+            @Spec(path = "area.id", params = "areaId", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION),
+            @Spec(path = "congregacao.id", params = "congregacaoId", spec = Equal.class,
+                    onTypeMismatch = OnTypeMismatch.EXCEPTION),
+            @Spec(path = "situacao", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION)
+    })
+    public interface AgenteSpec extends Specification<Api.Missoes.models.AgenteModel> {
+    }
+
+    /** Agentes com (true) ou sem (false) talão em mãos; {@code null} não filtra. */
+    public static Specification<Api.Missoes.models.AgenteModel> comTalao(Boolean comTalao) {
+        if (comTalao == null) {
+            return (root, query, cb) -> null;
+        }
+        return (root, query, cb) -> {
+            var sub = query.subquery(Integer.class);
+            var talao = sub.from(Api.Missoes.models.TalaoModel.class);
+            sub.select(cb.literal(1)).where(cb.equal(talao.get("agenteAtual"), root));
+            return comTalao ? cb.exists(sub) : cb.not(cb.exists(sub));
+        };
+    }
 }
