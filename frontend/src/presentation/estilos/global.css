@@ -3,48 +3,47 @@
    reescrevia o caminho dos arquivos no Windows e o navegador caía na Arial. */
 
 /*
- * Identidade visual do Sistema de Missões (IEADPE Filial Caruaru), derivada do impresso do talão
- * "Minha contribuição missionária": azul royal profundo na moldura e nas ações, azul céu como acento
- * (somente marca e contadores sobre o azul, nunca cor de botão), superfícies claras azuladas.
- *   #0B2A6F tinta: moldura, menu lateral, botões principais
- *   #123A8C marinho-2: realce dentro da moldura, item ativo
- *   #1E4FB0 marinho-3: superfícies elevadas no escuro
- *   #7CB8F2 céu: acento sobre o azul; #1659B3 céu-texto: acento sobre fundo claro
- * Semântica: azul = identidade e ações; laranja-escuro = atenção (--atencao); verde = sucesso;
- * vermelho = erro; cinza = neutro. Status sempre com palavra, nunca só cor.
+ * Identidade visual da Secretaria de Missões (IEADPE Filial Caruaru), tirada da logomarca oficial:
+ * o azul petróleo do letreiro "Assembleia de Deus", o azul do globo e o vermelho da chama.
+ *   #0E3A5C tinta: menu lateral, títulos, moldura
+ *   #14578C ação: botões principais, links, seleção
+ *   #7AB8E4 céu: acento sobre o azul (globo); #17639E céu-texto: acento sobre o claro
+ *   #D7152B brasa: chama do emblema, só em detalhes de marca
+ * Fundos claros azulados; o azul aparece em navegação e ações, não em superfícies grandes de conteúdo.
+ * Semântica: laranja-escuro = atenção; verde = sucesso; vermelho de estado (--perigo) = erro.
  * Contrastes conferidos em contraste.test.ts (WCAG AA).
  */
 :root {
   /* Paleta base (originais do projeto) */
-  --tinta: #0b2a6f;
-  --marinho-2: #123a8c;
-  --marinho-3: #1e4fb0;
-  --ardosia: #26324f;
-  --aco: #6b7a9c;
-  --prata: #b4c3e3;
-  --gelo: #eff3fa;
-  --ceu: #7cb8f2;
-  --ceu-texto: #1659b3;
+  --tinta: #0e3a5c;
+  --marinho-2: #12456c;
+  --marinho-3: #1d6aa3;
+  --ardosia: #223241;
+  --aco: #64788a;
+  --prata: #b3c8d9;
+  --gelo: #edf4fa;
+  --ceu: #7ab8e4;
+  --ceu-texto: #17639e;
   --marinho: var(--tinta);
-  --ceu-suave: #e6f1fd;
-  --nevoa: #d3e4f8;
+  --ceu-suave: #e5f1fa;
+  --nevoa: #cfe3f2;
 
   /* Papéis */
-  --chao: #f5f6f9;
+  --chao: #f1f5f9;
   --superficie: #ffffff;
   --texto: var(--ardosia);
   --texto-forte: var(--tinta);
-  --suave: #56607a;
-  --borda: #e3e8f1;
-  --borda-forte: #cdd4e3;
+  --suave: #526273;
+  --borda: #e1e8ef;
+  --borda-forte: #c9d5e0;
   /* Contorno de campo: acima de 3:1 no branco e no chão (WCAG 1.4.11). */
-  --borda-campo: #7b86a3;
+  --borda-campo: #7a8a99;
 
   /* Ação: o azul original; seleção e foco em azuis claros da mesma família. */
-  --acao: var(--tinta);
-  --acao-forte: #14388f;
-  --acao-suave: #e7eefa;
-  --acao-suave-hover: #d8e4f7;
+  --acao: #14578c;
+  --acao-forte: var(--tinta);
+  --acao-suave: #e6f0f8;
+  --acao-suave-hover: #d6e6f3;
   --acao-sobre-tinta: var(--ceu);
 
   /* Estados (sempre com palavra, nunca só cor) */
@@ -56,7 +55,9 @@
   --perigo-forte: #912018;
   --perigo-fundo: #fde8e6;
 
-  --sombra-cor: 10 26 64;
+  --sombra-cor: 14 42 66;
+  /* Vermelho da chama do emblema: só em detalhes de marca, nunca como cor de estado. */
+  --brasa: #d7152b;
 }
 
 /*
@@ -78,6 +79,7 @@
 
 @theme inline {
   --color-tinta: var(--tinta);
+  --color-brasa: var(--brasa);
   --color-marinho: var(--marinho);
   --color-marinho-2: var(--marinho-2);
   --color-marinho-3: var(--marinho-3);

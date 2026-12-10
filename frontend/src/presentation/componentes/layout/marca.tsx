@@ -13,13 +13,21 @@ export const LEMA =
   'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.'
 export const ARQUIVO_MARCA = '/marca/ieadpe-caruaru.png'
 const NOME_EMBLEMA = 'Assembleia de Deus · Caruaru'
+/**
+ * Fotografia institucional do login (trabalho missionário da igreja). Só entra material autorizado
+ * pela coordenação: coloque o arquivo em public/marca/ e informe o caminho aqui (ex.: '/marca/foto-login.jpg').
+ * Sem foto, o painel azul fica só com a identificação e a frase.
+ */
+export const FOTO_LOGIN: string | null = null
 
 const TAMANHOS = {
   /** Cabeçalho do celular e barra lateral recolhida. */
   pequena: 'h-8',
   /** Barra lateral aberta e telas de senha. */
   media: 'h-11',
-  /** Login. */
+  /** Barra institucional do login. */
+  cabecalho: 'h-12 lg:h-16',
+  /** Telas de destaque. */
   grande: 'h-28 lg:h-44',
 } as const
 
