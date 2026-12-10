@@ -68,6 +68,7 @@ public class RelatorioServiceImpl implements RelatorioService {
                 + (f.agenteId() == null ? "" : " AND p.agente_id = :agente");
         List<Coluna> colunas;
         List<Map<String, Object>> linhas;
+        RelatorioDto.Historico historico = null;
         switch (tipo) {
             case ARRECADACAO_PERIODO -> {
                 colunas = List.of(RelatorioDto.data("data", "Data"), RelatorioDto.texto("talao", "Talão"),
@@ -91,6 +92,8 @@ public class RelatorioServiceImpl implements RelatorioService {
             }
             case POR_AGENTE -> {
                 colunas = agrupadas("Agente", true);
+                historico = historico("p.agente_id", "a.nome", "JOIN tb_agente a ON a.agente_id = p.agente_id",
+                        filtro, p, f);
                 linhas = consultar("SELECT a.nome, c.nome AS extra, count(*) AS prestacoes, "
                         + "count(DISTINCT p.talao_id) AS taloes, sum(p.quantidade_folhas) AS folhas, "
                         + "sum(p.valor_total) AS valor FROM tb_prestacao_contas p JOIN tb_agente a "
@@ -105,14 +108,15 @@ public class RelatorioServiceImpl implements RelatorioService {
                         + " GROUP BY r.area_id, r.nome ORDER BY valor DESC, r.nome", p, false);
             }
             case POR_CONGREGACAO -> {
-                colunas = agrupadas("Congregação", true);
-                colunas = new ArrayList<>(colunas);
-                colunas.set(1, RelatorioDto.texto("extra", "Área"));
-                linhas = consultar("SELECT c.nome, r.nome AS extra, count(*) AS prestacoes, "
+                // Congregação não pertence a área (decisão de 09/12/2026): uma linha por congregação.
+                colunas = agrupadas("Congregação", false);
+                linhas = consultar("SELECT c.nome, count(*) AS prestacoes, "
                         + "count(DISTINCT p.talao_id) AS taloes, sum(p.quantidade_folhas) AS folhas, "
                         + "sum(p.valor_total) AS valor FROM tb_prestacao_contas p JOIN tb_congregacao c "
-                        + "ON c.congregacao_id = p.congregacao_id JOIN tb_area r ON r.area_id = p.area_id" + filtro
-                        + " GROUP BY c.congregacao_id, c.nome, r.nome ORDER BY valor DESC, c.nome", p, true);
+                        + "ON c.congregacao_id = p.congregacao_id" + filtro
+                        + " GROUP BY c.congregacao_id, c.nome ORDER BY valor DESC, c.nome", p, false);
+                historico = historico("p.congregacao_id", "c.nome",
+                        "JOIN tb_congregacao c ON c.congregacao_id = p.congregacao_id", filtro, p, f);
             }
             case GERAL -> {
                 colunas = List.of(RelatorioDto.texto("nome", "Valor da folha"),
@@ -143,7 +147,51 @@ public class RelatorioServiceImpl implements RelatorioService {
             totais.put("taloes", distintos == null ? 0L : distintos);
         }
         return new RelatorioDto(tipo.identificador(), tipo.titulo(), descreverFiltros(f), colunas, linhas, totais,
-                Relogio.agora());
+                Relogio.agora(), historico);
+    }
+
+    private static final String[] MESES = {"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov",
+            "dez"};
+
+    /** Valor por mês do período para cada grupo; linhas na ordem do maior total. */
+    private RelatorioDto.Historico historico(String chave, String nome, String junta, String filtro,
+                                             MapSqlParameterSource p, Filtros f) {
+        List<java.time.YearMonth> meses = new ArrayList<>();
+        for (var m = java.time.YearMonth.from(f.desde()); !m.isAfter(java.time.YearMonth.from(f.ate()));
+             m = m.plusMonths(1)) {
+            meses.add(m);
+        }
+        Map<String, BigDecimal[]> porGrupo = new LinkedHashMap<>();
+        Map<String, String> nomes = new LinkedHashMap<>();
+        jdbc.query("SELECT " + chave + "::text AS chave, " + nome + " AS nome, "
+                + "to_char(p.data_prestacao, 'YYYY-MM') AS mes, sum(p.valor_total) AS valor "
+                + "FROM tb_prestacao_contas p " + junta + filtro + " GROUP BY 1, 2, 3", p, rs -> {
+            String k = rs.getString("chave");
+            nomes.put(k, rs.getString("nome"));
+            BigDecimal[] v = porGrupo.computeIfAbsent(k, x -> zeros(meses.size()));
+            int i = meses.indexOf(java.time.YearMonth.parse(rs.getString("mes")));
+            v[i] = v[i].add(rs.getBigDecimal("valor"));
+        });
+        List<RelatorioDto.LinhaHistorico> linhas = new ArrayList<>();
+        BigDecimal[] totais = zeros(meses.size());
+        for (var e : porGrupo.entrySet()) {
+            BigDecimal total = BigDecimal.ZERO;
+            for (int i = 0; i < meses.size(); i++) {
+                total = total.add(e.getValue()[i]);
+                totais[i] = totais[i].add(e.getValue()[i]);
+            }
+            linhas.add(new RelatorioDto.LinhaHistorico(nomes.get(e.getKey()), List.of(e.getValue()), total));
+        }
+        linhas.sort(java.util.Comparator.comparing(RelatorioDto.LinhaHistorico::total).reversed()
+                .thenComparing(RelatorioDto.LinhaHistorico::rotulo));
+        List<String> rotulos = meses.stream().map(m -> MESES[m.getMonthValue() - 1] + "/" + m.getYear()).toList();
+        return new RelatorioDto.Historico(rotulos, linhas, List.of(totais));
+    }
+
+    private static BigDecimal[] zeros(int n) {
+        BigDecimal[] v = new BigDecimal[n];
+        java.util.Arrays.fill(v, BigDecimal.ZERO.setScale(2));
+        return v;
     }
 
     @Override
@@ -186,7 +234,7 @@ public class RelatorioServiceImpl implements RelatorioService {
     private static List<Coluna> agrupadas(String nome, boolean extra) {
         List<Coluna> c = new ArrayList<>();
         c.add(RelatorioDto.texto("nome", nome));
-        if (extra) c.add(RelatorioDto.texto("extra", "Congregação"));
+        if (extra) c.add(RelatorioDto.texto("extra", "Congregação atual"));
         c.add(RelatorioDto.inteiro("prestacoes", "Prestações"));
         c.add(RelatorioDto.inteiro("taloes", "Talões"));
         c.add(RelatorioDto.inteiro("folhas", "Folhas"));

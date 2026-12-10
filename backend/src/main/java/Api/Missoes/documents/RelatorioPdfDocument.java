@@ -23,7 +23,7 @@ public class RelatorioPdfDocument {
 
     public byte[] gerar(RelatorioDto r, String emitidoPor) {
         ByteArrayOutputStream saida = new ByteArrayOutputStream();
-        boolean largo = r.colunas().size() > 6;
+        boolean largo = r.colunas().size() > 6 || (r.historico() != null && r.historico().meses().size() > 4);
         Document doc = novoDocumento(largo ? PageSize.A4.rotate() : PageSize.A4);
         PdfWriter writer = PdfWriter.getInstance(doc, saida);
         instalarRodape(writer);
@@ -71,8 +71,51 @@ public class RelatorioPdfDocument {
             t.addCell(total);
         }
         doc.add(t);
+        if (r.historico() != null && !r.historico().linhas().isEmpty()) {
+            historico(doc, r.historico());
+        }
         doc.close();
         return saida.toByteArray();
+    }
+
+    private static void historico(Document doc, RelatorioDto.Historico h) {
+        doc.add(secao("Histórico mensal"));
+        int n = h.meses().size();
+        float[] larguras = new float[n + 2];
+        larguras[0] = 2.6f;
+        for (int i = 1; i < larguras.length; i++) larguras[i] = 1.1f;
+        PdfPTable t = new PdfPTable(larguras);
+        t.setWidthPercentage(100);
+        t.setHeaderRows(1);
+        t.addCell(cabecalhoTabela("Nome", Element.ALIGN_LEFT));
+        for (String m : h.meses()) t.addCell(cabecalhoTabela(m, Element.ALIGN_RIGHT));
+        t.addCell(cabecalhoTabela("Total", Element.ALIGN_RIGHT));
+        boolean zebra = false;
+        for (RelatorioDto.LinhaHistorico l : h.linhas()) {
+            t.addCell(celulaTabela(l.rotulo(), Element.ALIGN_LEFT, zebra));
+            for (var v : l.valores()) t.addCell(celulaTabela(ExtratoTalaoDocument.moeda(v), Element.ALIGN_RIGHT, zebra));
+            t.addCell(celulaTabela(ExtratoTalaoDocument.moeda(l.total()), Element.ALIGN_RIGHT, zebra));
+            zebra = !zebra;
+        }
+        java.math.BigDecimal geral = java.math.BigDecimal.ZERO;
+        PdfPCell rotulo = new PdfPCell(new Phrase("Total", fonte(9, Font.BOLD, TINTA)));
+        rotulo.setBorder(Rectangle.TOP);
+        rotulo.setPadding(6);
+        t.addCell(rotulo);
+        for (var v : h.totais()) {
+            geral = geral.add(v);
+            t.addCell(totalCelula(ExtratoTalaoDocument.moeda(v)));
+        }
+        t.addCell(totalCelula(ExtratoTalaoDocument.moeda(geral)));
+        doc.add(t);
+    }
+
+    private static PdfPCell totalCelula(String texto) {
+        PdfPCell c = new PdfPCell(new Phrase(texto, fonte(9, Font.BOLD, TINTA)));
+        c.setBorder(Rectangle.TOP);
+        c.setPadding(6);
+        c.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        return c;
     }
 
     private static int alinhamento(Coluna c) {

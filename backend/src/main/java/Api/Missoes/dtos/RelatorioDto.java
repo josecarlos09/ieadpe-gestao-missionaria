@@ -9,7 +9,19 @@ import java.util.Map;
  * Tipos de coluna: texto, moeda, inteiro, data.
  */
 public record RelatorioDto(String tipo, String titulo, String filtros, List<Coluna> colunas,
-                           List<Map<String, Object>> linhas, Map<String, Object> totais, LocalDateTime geradoEm) {
+                           List<Map<String, Object>> linhas, Map<String, Object> totais, LocalDateTime geradoEm,
+                           @com.fasterxml.jackson.annotation.JsonInclude(
+                                   com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Historico historico) {
+
+    /**
+     * Valor arrecadado mês a mês no período (relatórios por agente e por congregação). A soma dos meses de uma linha é
+     * o total da linha; a soma das linhas de um mês é o total do mês.
+     */
+    public record Historico(List<String> meses, List<LinhaHistorico> linhas, List<java.math.BigDecimal> totais) {
+    }
+
+    public record LinhaHistorico(String rotulo, List<java.math.BigDecimal> valores, java.math.BigDecimal total) {
+    }
 
     public record Coluna(String chave, String titulo, String tipo) {
     }

@@ -62,12 +62,58 @@ class RelatorioControllerTest extends IntegracaoBase {
     }
 
     private void prestar(AgenteModel ag, int valor, int folhas) throws Exception {
+        prestarEm(ag, valor, folhas, hoje);
+    }
+
+    private void prestarEm(AgenteModel ag, int valor, int folhas, String data) throws Exception {
         String r = postar("/taloes", "{\"numero\":\"R" + UUID.randomUUID().toString().substring(0, 7)
                 + "\",\"valorFace\":" + valor + "}").andReturn().getResponse().getContentAsString();
         String talao = JsonPath.read(r, "$.id");
         postar("/taloes/" + talao + "/associacao", "{\"agenteId\":\"" + ag.getAgenteId() + "\"}");
-        postar("/prestacoes", "{\"agenteId\":\"" + ag.getAgenteId() + "\",\"itens\":[{\"talaoId\":\"" + talao
-                + "\",\"quantidadeFolhas\":" + folhas + ",\"finalizaTalao\":false}]}").andExpect(status().isCreated());
+        postar("/prestacoes", "{\"dataPrestacao\":\"" + data + "\",\"agenteId\":\"" + ag.getAgenteId()
+                + "\",\"itens\":[{\"talaoId\":\"" + talao + "\",\"quantidadeFolhas\":" + folhas
+                + ",\"finalizaTalao\":false}]}").andExpect(status().isCreated());
+    }
+
+    @Test
+    void historicoMensalNosRelatoriosPorAgenteEPorCongregacao() throws Exception {
+        AgenteModel ag = cadastros.agente("Histórico");
+        LocalDate h = LocalDate.parse(hoje);
+        LocalDate mesPassado = h.minusMonths(1).withDayOfMonth(10);
+        prestarEm(ag, 10, 2, mesPassado.toString());
+        prestarEm(ag, 10, 3, hoje);
+        String desde = mesPassado.withDayOfMonth(1).toString();
+        for (String tipo : List.of("por-agente", "por-congregacao")) {
+            String json = mvc.perform(get("/relatorios/" + tipo).param("desde", desde).param("ate", hoje)
+                            .param("agenteId", ag.getAgenteId().toString()).header("Authorization", bearer(token)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.historico.meses.length()").value(2))
+                    .andExpect(jsonPath("$.historico.linhas.length()").value(1))
+                    .andReturn().getResponse().getContentAsString();
+            List<Number> valores = JsonPath.read(json, "$.historico.linhas[0].valores");
+            assertThat(valores.stream().map(Number::doubleValue).toList()).as(tipo).containsExactly(20.0, 30.0);
+            assertThat(((Number) JsonPath.read(json, "$.historico.linhas[0].total")).doubleValue()).isEqualTo(50.0);
+            assertThat(((Number) JsonPath.read(json, "$.totais.valor")).doubleValue()).isEqualTo(50.0);
+            List<Number> totaisMes = JsonPath.read(json, "$.historico.totais");
+            assertThat(totaisMes.stream().map(Number::doubleValue).toList()).containsExactly(20.0, 30.0);
+        }
+        mvc.perform(get("/relatorios/por-area").param("desde", hoje).param("ate", hoje)
+                .header("Authorization", bearer(token))).andExpect(jsonPath("$.historico").doesNotExist());
+
+        byte[] xlsx = mvc.perform(get("/relatorios/por-agente/arquivo").param("formato", "xlsx").param("desde", desde)
+                        .param("ate", hoje).param("agenteId", ag.getAgenteId().toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+            assertThat(wb.getSheet("Histórico mensal")).isNotNull();
+        }
+        byte[] pdf = mvc.perform(get("/relatorios/por-congregacao/arquivo").param("formato", "pdf")
+                        .param("desde", desde).param("ate", hoje).param("agenteId", ag.getAgenteId().toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var doc = Loader.loadPDF(pdf)) {
+            assertThat(new PDFTextStripper().getText(doc)).contains("HISTÓRICO MENSAL");
+        }
     }
 
     @Test

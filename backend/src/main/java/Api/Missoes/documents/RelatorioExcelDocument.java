@@ -107,6 +107,52 @@ public class RelatorioExcelDocument {
             for (int i = 0; i < colunas.size(); i++) {
                 aba.setColumnWidth(i, "texto".equals(colunas.get(i).tipo()) ? 34 * 256 : 16 * 256);
             }
+            if (r.historico() != null) {
+                Sheet hist = wb.createSheet("Histórico mensal");
+                var hm = r.historico();
+                linhaTexto(hist, 0, r.titulo() + " — histórico mensal", titulo);
+                linhaTexto(hist, 1, r.filtros(), null);
+                Row cab = hist.createRow(3);
+                List<String> titulos = new java.util.ArrayList<>();
+                titulos.add("Nome");
+                titulos.addAll(hm.meses());
+                titulos.add("Total");
+                for (int i = 0; i < titulos.size(); i++) {
+                    Cell c = cab.createCell(i);
+                    c.setCellValue(titulos.get(i));
+                    c.setCellStyle(cabecalho);
+                }
+                int m = 4;
+                for (var l : hm.linhas()) {
+                    Row row = hist.createRow(m++);
+                    row.createCell(0).setCellValue(l.rotulo());
+                    for (int i = 0; i < l.valores().size(); i++) {
+                        Cell c = row.createCell(i + 1);
+                        c.setCellValue(l.valores().get(i).doubleValue());
+                        c.setCellStyle(moeda);
+                    }
+                    Cell c = row.createCell(l.valores().size() + 1);
+                    c.setCellValue(l.total().doubleValue());
+                    c.setCellStyle(moeda);
+                }
+                Row tot = hist.createRow(m);
+                Cell rot = tot.createCell(0);
+                rot.setCellValue("Total");
+                rot.setCellStyle(totalTexto);
+                double geral = 0;
+                for (int i = 0; i < hm.totais().size(); i++) {
+                    Cell c = tot.createCell(i + 1);
+                    c.setCellValue(hm.totais().get(i).doubleValue());
+                    c.setCellStyle(totalMoeda);
+                    geral += hm.totais().get(i).doubleValue();
+                }
+                Cell g = tot.createCell(hm.totais().size() + 1);
+                g.setCellValue(geral);
+                g.setCellStyle(totalMoeda);
+                hist.setColumnWidth(0, 34 * 256);
+                for (int i = 1; i < titulos.size(); i++) hist.setColumnWidth(i, 14 * 256);
+                hist.createFreezePane(1, 4);
+            }
             wb.write(saida);
             return saida.toByteArray();
         } catch (IOException e) {
