@@ -1,0 +1,100 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import type { FiltrosPainel, FiltrosPrestacoes } from '@/application/portas/repositorio-financeiro'
+import type { FiltrosRelatorio, NovaPrestacao, TipoRelatorio } from '@/domain/entidades/financeiro'
+import type { Paginacao } from '@/domain/paginacao'
+import { useCasosDeUso } from '@/presentation/contexto/casos-de-uso'
+
+import { chavesGestao } from '../gestao/consultas-gestao'
+
+export const chavesFinanceiro = {
+  prestacoes: ['prestacoes'] as const,
+  painel: ['painel'] as const,
+  relatorios: ['relatorios'] as const,
+  meu: ['me', 'financeiro'] as const,
+}
+
+export function useListaPrestacoes(filtros: FiltrosPrestacoes, paginacao: Paginacao<'dataPrestacao'>) {
+  const { prestacoes } = useCasosDeUso().financeiro
+  return useQuery({
+    queryKey: [...chavesFinanceiro.prestacoes, 'lista', filtros, paginacao],
+    queryFn: () => prestacoes.listar(filtros, paginacao),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTotalPrestacoes(filtros: FiltrosPrestacoes) {
+  const { prestacoes } = useCasosDeUso().financeiro
+  return useQuery({
+    queryKey: [...chavesFinanceiro.prestacoes, 'total', filtros],
+    queryFn: () => prestacoes.total(filtros),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Lançar ou estornar mexe em talões, agentes, painel e relatórios: tudo recarrega. */
+function useRecarregarDepoisDePrestacao() {
+  const cliente = useQueryClient()
+  return () =>
+    Promise.all(
+      [
+        chavesFinanceiro.prestacoes,
+        chavesFinanceiro.painel,
+        chavesFinanceiro.relatorios,
+        chavesGestao.taloes,
+        chavesGestao.agentes,
+        chavesGestao.me,
+      ].map((queryKey) => cliente.invalidateQueries({ queryKey })),
+    )
+}
+
+export function useRegistrarPrestacao() {
+  const { prestacoes } = useCasosDeUso().financeiro
+  const recarregar = useRecarregarDepoisDePrestacao()
+  return useMutation({
+    mutationFn: (nova: NovaPrestacao) => prestacoes.registrar(nova),
+    onSettled: recarregar,
+  })
+}
+
+export function useEstornarPrestacao() {
+  const { prestacoes } = useCasosDeUso().financeiro
+  const recarregar = useRecarregarDepoisDePrestacao()
+  return useMutation({
+    mutationFn: ({ id, motivo }: { id: string; motivo: string }) => prestacoes.estornar(id, motivo),
+    onSettled: recarregar,
+  })
+}
+
+export function usePainel(filtros: FiltrosPainel) {
+  const { painel } = useCasosDeUso().financeiro
+  return useQuery({
+    queryKey: [...chavesFinanceiro.painel, filtros],
+    queryFn: () => painel.carregar(filtros),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useRelatorio(tipo: TipoRelatorio, filtros: FiltrosRelatorio | undefined) {
+  const { relatorios } = useCasosDeUso().financeiro
+  return useQuery({
+    queryKey: [...chavesFinanceiro.relatorios, tipo, filtros],
+    queryFn: () => relatorios.gerar(tipo, filtros as FiltrosRelatorio),
+    enabled: Boolean(filtros),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useMinhasPrestacoes(paginacao: Paginacao<'dataPrestacao'>, desde?: Date, ate?: Date) {
+  const { meu } = useCasosDeUso().financeiro
+  return useQuery({
+    queryKey: [...chavesFinanceiro.meu, 'prestacoes', paginacao, desde, ate],
+    queryFn: () => meu.minhasPrestacoes(paginacao, desde, ate),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useMeuResumo() {
+  const { meu } = useCasosDeUso().financeiro
+  return useQuery({ queryKey: [...chavesFinanceiro.meu, 'resumo'], queryFn: () => meu.meuResumo() })
+}

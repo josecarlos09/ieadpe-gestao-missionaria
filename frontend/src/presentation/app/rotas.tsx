@@ -182,6 +182,21 @@ export const rotas: RouteObject[] = [
               ),
             { voltar: '/taloes/:id', tarefa: true },
           ),
+          rota('contribuicoes', 'Contribuições', 'prestacoes:gerenciar', () =>
+            import('@/presentation/funcionalidades/contribuicoes/pagina-contribuicoes').then(
+              (m) => m.PaginaContribuicoes,
+            ),
+          ),
+          rota(
+            'contribuicoes/nova',
+            'Registrar prestação',
+            'prestacoes:gerenciar',
+            () =>
+              import('@/presentation/funcionalidades/contribuicoes/pagina-registrar-prestacao').then(
+                (m) => m.PaginaRegistrarPrestacao,
+              ),
+            { voltar: '/contribuicoes', tarefa: true },
+          ),
           rota('configuracoes', 'Configurações', 'cadastros:gerenciar', () =>
             import('@/presentation/funcionalidades/configuracoes/pagina-configuracoes').then(
               (m) => m.PaginaConfiguracoes,

@@ -28,7 +28,7 @@ describe('GerenciarPrestacoes', () => {
         { talaoId: 't2', quantidadeFolhas: 0, finalizaTalao: false },
       ],
     })
-    expect(registrar.mock.calls[0][0].itens).toEqual([{ talaoId: 't1', quantidadeFolhas: 3, finalizaTalao: false }])
+    expect(registrar.mock.calls[0]?.[0].itens).toEqual([{ talaoId: 't1', quantidadeFolhas: 3, finalizaTalao: false }])
     expect(() =>
       casos.registrar({ agenteId: 'a', itens: [{ talaoId: 't1', quantidadeFolhas: 0, finalizaTalao: false }] }),
     ).toThrow(/ao menos um talão/)

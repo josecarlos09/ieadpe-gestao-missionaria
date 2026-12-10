@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  HandCoins,
   House,
   LayoutDashboard,
   type LucideIcon,
@@ -86,6 +87,15 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     acao: 'taloes:gerenciar',
   },
   {
+    rotulo: 'Contribuições',
+    rotuloCurto: 'Contribuições',
+    descricao: 'Prestações de contas: folhas vendidas e valor recebido',
+    caminho: '/contribuicoes',
+    icone: HandCoins,
+    grupo: 'Departamento',
+    acao: 'prestacoes:gerenciar',
+  },
+  {
     rotulo: 'Usuários',
     rotuloCurto: 'Usuários',
     descricao: 'Quem acessa o sistema e com qual perfil',
@@ -116,9 +126,9 @@ export const ITENS_MENU: readonly ItemMenu[] = [
 
 /** Atalhos da barra inferior no celular, por perfil (o restante fica no Menu). */
 export const BARRA_INFERIOR: Readonly<Record<PerfilUsuario, readonly string[]>> = {
-  ADMIN: ['/', '/agentes', '/taloes', '/configuracoes'],
-  PASTOR: ['/', '/agentes', '/taloes', '/configuracoes'],
-  COORDENACAO: ['/', '/agentes', '/taloes', '/configuracoes'],
-  FINANCEIRO: ['/', '/agentes', '/taloes', '/configuracoes'],
+  ADMIN: ['/', '/contribuicoes', '/taloes', '/agentes'],
+  PASTOR: ['/', '/contribuicoes', '/taloes', '/agentes'],
+  COORDENACAO: ['/', '/contribuicoes', '/taloes', '/agentes'],
+  FINANCEIRO: ['/', '/contribuicoes', '/taloes', '/agentes'],
   AGENTE: ['/meu-painel', '/meu-talao', '/meus-dados'],
 }
