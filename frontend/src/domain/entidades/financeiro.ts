@@ -111,6 +111,12 @@ export interface Relatorio {
   linhas: Record<string, string | number | null>[]
   totais: Record<string, number>
   geradoEm: Date
+  /** Valor mês a mês (relatórios por agente e por congregação). */
+  historico?: {
+    meses: string[]
+    linhas: { rotulo: string; valores: number[]; total: number }[]
+    totais: number[]
+  }
 }
 
 export interface FiltrosRelatorio {

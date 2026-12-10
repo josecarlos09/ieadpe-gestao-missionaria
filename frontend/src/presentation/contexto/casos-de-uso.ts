@@ -12,6 +12,11 @@ import type {
   GerenciarPrestacoes,
   MeuFinanceiro,
 } from '@/application/casos-de-uso/gestao/financeiro'
+import type {
+  EnviarRelatoriosPorEmail,
+  ImportarPlanilhas,
+  RecuperarSenha,
+} from '@/application/casos-de-uso/integracoes/integracoes'
 import type { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import type { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import type { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
@@ -72,6 +77,14 @@ export interface CasosDeUso {
     painel: Pick<ConsultarPainel, 'carregar'>
     relatorios: Pick<GerarRelatorios, 'gerar' | 'arquivo'>
     meu: Pick<MeuFinanceiro, 'minhasPrestacoes' | 'meuResumo' | 'minhasEntregas'>
+  }
+  integracoes: {
+    emails: Pick<EnviarRelatoriosPorEmail, 'habilitado' | 'enviar' | 'reenviar' | 'listar'>
+    importacoes: Pick<
+      ImportarPlanilhas,
+      'enviar' | 'previa' | 'confirmar' | 'descartar' | 'buscar' | 'listar' | 'linhas' | 'modelo'
+    >
+    recuperacao: Pick<RecuperarSenha, 'disponivel' | 'solicitar' | 'redefinir'>
   }
 }
 

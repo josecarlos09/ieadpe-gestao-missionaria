@@ -10,6 +10,16 @@ import {
   GerenciarPrestacoes,
   MeuFinanceiro,
 } from '@/application/casos-de-uso/gestao/financeiro'
+import {
+  EnviarRelatoriosPorEmail,
+  ImportarPlanilhas,
+  RecuperarSenha,
+} from '@/application/casos-de-uso/integracoes/integracoes'
+import {
+  RepositorioEmailsApi,
+  RepositorioImportacoesApi,
+  RepositorioRecuperacaoSenhaApi,
+} from '@/infrastructure/api/repositorio-integracoes-api'
 import { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
@@ -95,6 +105,11 @@ export function montarCasosDeUso(
       painel: new ConsultarPainel(new RepositorioPainelApi(http)),
       relatorios: new GerarRelatorios(new RepositorioRelatoriosApi(http)),
       meu: new MeuFinanceiro(new RepositorioMeFinanceiroApi(http)),
+    },
+    integracoes: {
+      emails: new EnviarRelatoriosPorEmail(new RepositorioEmailsApi(http)),
+      importacoes: new ImportarPlanilhas(new RepositorioImportacoesApi(http)),
+      recuperacao: new RecuperarSenha(new RepositorioRecuperacaoSenhaApi(http)),
     },
   }
 }

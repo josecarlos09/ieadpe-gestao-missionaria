@@ -105,7 +105,9 @@ export class ClienteHttp {
     const token = opcoes.token ?? this.configuracao.obterToken()
     const cabecalhos: Record<string, string> = { ...opcoes.cabecalhos, Accept: aceitar }
     if (token) cabecalhos.Authorization = `Bearer ${token}`
-    if (opcoes.corpo !== undefined) cabecalhos['Content-Type'] = 'application/json'
+    const multipart = opcoes.corpo instanceof FormData
+    // FormData (envio de arquivo): o navegador define o Content-Type com o separador das partes.
+    if (opcoes.corpo !== undefined && !multipart) cabecalhos['Content-Type'] = 'application/json'
 
     const metodo = opcoes.metodo ?? 'GET'
     const executarFetch = this.configuracao.fetch ?? globalThis.fetch.bind(globalThis)
@@ -120,7 +122,12 @@ export class ClienteHttp {
       resposta = await executarFetch(this.montarUrl(caminho, opcoes.parametros), {
         method: metodo,
         headers: cabecalhos,
-        body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
+        body:
+          opcoes.corpo === undefined
+            ? undefined
+            : multipart
+              ? (opcoes.corpo as FormData)
+              : JSON.stringify(opcoes.corpo),
         signal: controle.signal,
       })
     } catch {

@@ -84,6 +84,29 @@ export function criarCasosDeUsoFalsos(sessaoInicial: Sessao | null = null) {
       relatorios: { gerar: vi.fn(), arquivo: vi.fn() },
       meu: { minhasPrestacoes: vi.fn(), meuResumo: vi.fn(), minhasEntregas: vi.fn() },
     },
+    integracoes: {
+      emails: {
+        habilitado: vi.fn(async () => true),
+        enviar: vi.fn(),
+        reenviar: vi.fn(),
+        listar: vi.fn(),
+      },
+      importacoes: {
+        enviar: vi.fn(),
+        previa: vi.fn(),
+        confirmar: vi.fn(),
+        descartar: vi.fn(),
+        buscar: vi.fn(),
+        listar: vi.fn(),
+        linhas: vi.fn(),
+        modelo: vi.fn(),
+      },
+      recuperacao: {
+        disponivel: vi.fn(async () => false),
+        solicitar: vi.fn(),
+        redefinir: vi.fn(),
+      },
+    },
   }
   return { casos, definirSessao }
 }
