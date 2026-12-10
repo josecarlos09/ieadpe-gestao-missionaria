@@ -14,7 +14,7 @@ import { formatarDataHora, formatarQuantidade } from '@/presentation/lib/formata
 
 import { useImportacoes } from './consultas-integracoes'
 
-export const SITUACAO_IMPORTACAO: Record<
+const SITUACAO_IMPORTACAO: Record<
   SituacaoImportacao,
   { rotulo: string; tom: 'neutro' | 'acao' | 'sucesso' | 'perigo' }
 > = {
