@@ -192,4 +192,23 @@ describe('Área do agente: permissões', () => {
     expect(novembro).toHaveTextContent('Recebeu o talão nº 0457')
     expect(novembro).toHaveTextContent('Talão finalizado nº 0100')
   })
+
+  it('meu histórico traz todas as páginas de prestações', async () => {
+    const casos = preparar()
+    const antiga: Prestacao = {
+      ...minhas[0]!,
+      id: 'p-velha',
+      talao: { id: 't7', numero: '0777', valorFace: 10 },
+      registradoEm: new Date(2026, 5, 2, 10, 0),
+      dataPrestacao: new Date(2026, 5, 2),
+    }
+    vi.mocked(casos.financeiro.meu.minhasPrestacoes).mockImplementation(async (p) =>
+      p.pagina === 0
+        ? { itens: minhas, numero: 0, tamanho: 20, totalItens: 3, totalPaginas: 2 }
+        : { itens: [antiga], numero: 1, tamanho: 20, totalItens: 3, totalPaginas: 2 },
+    )
+    renderizarEm('/meu-historico', casos)
+    const junho = await screen.findByRole('region', { name: /junho de 2026/i })
+    expect(junho).toHaveTextContent('talão nº 0777')
+  })
 })

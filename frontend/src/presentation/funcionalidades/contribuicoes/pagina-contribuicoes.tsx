@@ -56,6 +56,7 @@ function paraFiltros(valores: ValoresFiltro): FiltrosPrestacoes {
     areaId: textoDoFiltro(valores.areaId),
     congregacaoId: textoDoFiltro(valores.congregacaoId),
     agenteId: textoDoFiltro(valores.agenteId),
+    talaoId: textoDoFiltro(valores.talaoId),
     estornada: valores.situacao === 'estornadas' ? true : valores.situacao === 'validas' ? false : undefined,
   }
   return Object.fromEntries(
@@ -93,6 +94,7 @@ export function PaginaContribuicoes() {
         ],
       },
       { chave: 'agenteId', rotulo: 'Agente', tipo: 'texto', semCampo: true },
+      { chave: 'talaoId', rotulo: 'Talão', tipo: 'texto', semCampo: true },
     ],
     [areas.data, congregacoes.data],
   )

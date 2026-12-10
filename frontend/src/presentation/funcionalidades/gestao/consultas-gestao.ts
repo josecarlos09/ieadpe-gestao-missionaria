@@ -149,6 +149,30 @@ export function useExcluirAgente() {
   })
 }
 
+/**
+ * Todos os talões que estão com o agente agora (a API pagina de 20 em 20: busca página por página). Sem agente, não
+ * busca nada, e sem dado anterior de outro agente aparecendo enquanto carrega.
+ */
+export function useTaloesComAgente(agenteId: string | undefined) {
+  const { taloes } = useCasosDeUso().gestao
+  return useQuery({
+    queryKey: [...chavesGestao.taloes, 'com-agente', agenteId ?? ''],
+    enabled: Boolean(agenteId),
+    queryFn: async () => {
+      const itens = []
+      for (let pagina = 0; pagina < 50; pagina++) {
+        const r = await taloes.listar(
+          { agenteAtualId: agenteId, situacao: 'COM_AGENTE' },
+          { pagina, tamanho: 20, ordenarPor: 'numero', direcao: 'asc' },
+        )
+        itens.push(...r.itens)
+        if (pagina + 1 >= r.totalPaginas) break
+      }
+      return itens
+    },
+  })
+}
+
 export function useListaTaloes(filtros: FiltrosTaloes, paginacao: Paginacao<CampoOrdenacaoTalao>) {
   const { taloes } = useCasosDeUso().gestao
   return useQuery({

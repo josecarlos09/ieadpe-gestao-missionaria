@@ -34,7 +34,7 @@ import {
   useAgente,
   useCriarAcessoAgente,
   useExcluirAgente,
-  useListaTaloes,
+  useTaloesComAgente,
   useSituacaoAgente,
 } from '../gestao/consultas-gestao'
 import { FolhaEntregarTalaoAoAgente } from '../gestao/folhas-entrega'
@@ -102,11 +102,8 @@ function Ficha({ agente }: { agente: Agente }) {
 }
 
 function TaloesDoAgente({ agente, aoEntregar }: { agente: Agente; aoEntregar: () => void }) {
-  const taloes = useListaTaloes(
-    { agenteAtualId: agente.id, situacao: 'COM_AGENTE' },
-    { pagina: 0, tamanho: 20, ordenarPor: 'numero', direcao: 'asc' },
-  )
-  const itens = taloes.data?.itens ?? []
+  const taloes = useTaloesComAgente(agente.id)
+  const itens = taloes.data ?? []
   return (
     <Cartao aria-labelledby="titulo-taloes" className="grid gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -118,6 +115,13 @@ function TaloesDoAgente({ agente, aoEntregar }: { agente: Agente; aoEntregar: ()
             Talões que estão com o agente agora. A prestação de contas é feita ao fim do mês ou do
             talão.
           </DescricaoCartao>
+          <Link
+            viewTransition
+            to={`/contribuicoes?agenteId=${agente.id}`}
+            className="mt-1 inline-block text-sm font-semibold text-tinta underline"
+          >
+            Ver prestações de contas
+          </Link>
         </div>
       </div>
       {taloes.isError ? (

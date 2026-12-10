@@ -136,6 +136,12 @@ public class RelatorioServiceImpl implements RelatorioService {
                 totais.put(c.chave(), somar(linhas, c));
             }
         }
+        if (totais.containsKey("taloes")) {
+            // Somar por linha contaria duas vezes o talão transferido (ou de agente que mudou de área).
+            Long distintos = jdbc.queryForObject("SELECT count(DISTINCT p.talao_id) FROM tb_prestacao_contas p"
+                    + filtro, p, Long.class);
+            totais.put("taloes", distintos == null ? 0L : distintos);
+        }
         return new RelatorioDto(tipo.identificador(), tipo.titulo(), descreverFiltros(f), colunas, linhas, totais,
                 Relogio.agora());
     }
@@ -143,6 +149,9 @@ public class RelatorioServiceImpl implements RelatorioService {
     @Override
     @Transactional
     public ExtratoTalaoService.Arquivo arquivo(TipoRelatorio tipo, Filtros f, String formato) {
+        if (!"pdf".equals(formato) && !"xlsx".equals(formato)) {
+            throw new RegraNegocioException("Formato inválido. Use pdf ou xlsx.");
+        }
         RelatorioDto r = gerar(tipo, f);
         String emitidoPor = usuarios.buscarAutenticado().getLogin();
         String base = "relatorio-" + tipo.identificador() + "-" + ARQUIVO.format(f.desde()) + "-"

@@ -21,7 +21,7 @@ import { lerDataDigitada, paraDataDigitada } from '@/presentation/lib/data-digit
 import { formatarMoeda, formatarQuantidade } from '@/presentation/lib/formatadores'
 import { useAtrasado } from '@/presentation/lib/use-atrasado'
 
-import { useAgente, useListaAgentes, useListaTaloes } from '../gestao/consultas-gestao'
+import { useAgente, useListaAgentes, useTaloesComAgente } from '../gestao/consultas-gestao'
 import { NumeroTalao } from '../taloes/pagina-taloes'
 import { useRegistrarPrestacao } from './consultas-financeiro'
 
@@ -31,6 +31,7 @@ interface Linha {
 }
 
 const SEM_TALOES: Talao[] = []
+const LIMITE_FOLHAS = 1000
 
 function folhasDe(linha: Linha | undefined): number {
   const n = Number((linha?.folhas ?? '').trim())
@@ -52,10 +53,7 @@ export function PaginaRegistrarPrestacao() {
     { nome: nome || undefined, situacao: 'ATIVO' },
     { pagina: 0, tamanho: 20, ordenarPor: 'nome', direcao: 'asc' },
   )
-  const taloes = useListaTaloes(
-    { agenteAtualId: agente?.id, situacao: 'COM_AGENTE' },
-    { pagina: 0, tamanho: 100, ordenarPor: 'numero', direcao: 'asc' },
-  )
+  const taloes = useTaloesComAgente(agente?.id)
   const [data, setData] = useState(() => paraDataDigitada(new Date()))
   const [linhas, setLinhas] = useState<Record<string, Linha>>({})
   const [erro, setErro] = useState<string>()
@@ -63,7 +61,7 @@ export function PaginaRegistrarPrestacao() {
   const confirmar = useConfirmar()
   const navegar = useNavigate()
 
-  const lista = agente ? (taloes.data?.itens ?? SEM_TALOES) : SEM_TALOES
+  const lista = agente ? (taloes.data ?? SEM_TALOES) : SEM_TALOES
   const resumo = useMemo(() => {
     let folhas = 0
     let valor = 0
@@ -88,6 +86,11 @@ export function PaginaRegistrarPrestacao() {
     evento.preventDefault()
     if (!agente) {
       setErro('Escolha o agente que está prestando contas.')
+      return
+    }
+    const demais = lista.find((t) => folhasDe(linhas[t.id]) > LIMITE_FOLHAS)
+    if (demais) {
+      setErro(`No máximo ${LIMITE_FOLHAS} folhas por talão (talão nº ${demais.numero}).`)
       return
     }
     if (resumo.comFolhas === 0) {
@@ -250,7 +253,8 @@ export function PaginaRegistrarPrestacao() {
                         <input
                           type="checkbox"
                           className="size-4 accent-acao"
-                          checked={Boolean(linhas[t.id]?.acabou)}
+                          checked={n > 0 && Boolean(linhas[t.id]?.acabou)}
+                          disabled={n === 0}
                           onChange={(e) => mudar(t.id, { acabou: e.target.checked })}
                           aria-label={`Talão ${t.numero} acabou`}
                         />

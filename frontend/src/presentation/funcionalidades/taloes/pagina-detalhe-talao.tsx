@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleSlash,
   FileDown,
+  HandCoins,
   Pencil,
   Trash2,
   Undo2,
@@ -76,14 +77,21 @@ function FichaTalao({ talao }: { talao: Talao }) {
         tituloVisivelNoCelular
         descricao={`${formatarMoeda(talao.valorFace)} por folha`}
         acoes={
-          <Botao
-            variante="contorno"
-            onClick={() => void baixarExtrato()}
-            disabled={baixando}
-            aria-busy={baixando}
-          >
-            <FileDown aria-hidden /> Extrato em PDF
-          </Botao>
+          <>
+            <Botao comoFilho variante="contorno">
+              <Link viewTransition to={`/contribuicoes?talaoId=${talao.id}`}>
+                <HandCoins aria-hidden /> Ver prestações de contas
+              </Link>
+            </Botao>
+            <Botao
+              variante="contorno"
+              onClick={() => void baixarExtrato()}
+              disabled={baixando}
+              aria-busy={baixando}
+            >
+              <FileDown aria-hidden /> Extrato em PDF
+            </Botao>
+          </>
         }
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">

@@ -122,4 +122,53 @@ describe('Contribuições', () => {
       hoje.toDateString(),
     )
   })
+
+  it('não lista talões antes de escolher o agente e mostra todos, mesmo além da primeira página', async () => {
+    const casos = preparar()
+    const muitos: Talao[] = Array.from({ length: 25 }, (_, n) => ({
+      id: `m${n}`,
+      numero: String(1000 + n),
+      valorFace: 10,
+      situacao: 'COM_AGENTE',
+      agenteAtual: maria,
+      criadoEm: new Date(),
+      versao: 1,
+    }))
+    vi.mocked(casos.gestao.taloes.listar).mockImplementation(async (_f, p) => ({
+      itens: muitos.slice(p.pagina * 20, p.pagina * 20 + 20),
+      numero: p.pagina,
+      tamanho: 20,
+      totalItens: 25,
+      totalPaginas: 2,
+    }))
+    renderizarEm('/contribuicoes/nova', casos)
+    await screen.findByRole('combobox', { name: /Agente/ })
+    expect(casos.gestao.taloes.listar).not.toHaveBeenCalled()
+    await escolherMaria()
+    expect(await screen.findByRole('textbox', { name: 'Folhas vendidas do talão 1024' })).toBeInTheDocument()
+    expect(screen.getAllByRole('textbox', { name: /Folhas vendidas do talão/ })).toHaveLength(25)
+  })
+
+  it('folhas acima de 1000 e acabou sem folhas são recusados na tela', async () => {
+    const casos = preparar()
+    renderizarEm('/contribuicoes/nova', casos)
+    await escolherMaria()
+    const campo = await screen.findByRole('textbox', { name: 'Folhas vendidas do talão 0457' })
+    expect(screen.getByRole('checkbox', { name: 'Talão 0457 acabou' })).toBeDisabled()
+    await userEvent.type(campo, '1500')
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar prestação' }))
+    expect(await screen.findByText(/no máximo 1000 folhas/i)).toBeInTheDocument()
+    expect(casos.financeiro.prestacoes.registrar).not.toHaveBeenCalled()
+  })
+
+  it('filtra por talão vindo do link do talão', async () => {
+    const casos = preparar()
+    renderizarEm('/contribuicoes?talaoId=t1', casos)
+    await waitFor(() =>
+      expect(casos.financeiro.prestacoes.listar).toHaveBeenCalledWith(
+        expect.objectContaining({ talaoId: 't1' }),
+        expect.anything(),
+      ),
+    )
+  })
 })

@@ -134,6 +134,29 @@ class RelatorioControllerTest extends IntegracaoBase {
     }
 
     @Test
+    void totalDeTaloesNaoContaDuasVezesOTalaoTransferido() throws Exception {
+        AgenteModel ana = cadastros.agente("Ana");
+        AgenteModel bia = cadastros.agente("Bia");
+        String r = postar("/taloes", "{\"numero\":\"T" + UUID.randomUUID().toString().substring(0, 7)
+                + "\",\"valorFace\":10}").andReturn().getResponse().getContentAsString();
+        String talao = JsonPath.read(r, "$.id");
+        postar("/taloes/" + talao + "/associacao", "{\"agenteId\":\"" + ana.getAgenteId() + "\"}");
+        postar("/prestacoes", "{\"agenteId\":\"" + ana.getAgenteId() + "\",\"itens\":[{\"talaoId\":\"" + talao
+                + "\",\"quantidadeFolhas\":2,\"finalizaTalao\":false}]}").andExpect(status().isCreated());
+        postar("/taloes/" + talao + "/associacao", "{\"agenteId\":\"" + bia.getAgenteId() + "\",\"transferir\":true}")
+                .andExpect(status().isOk());
+        postar("/prestacoes", "{\"agenteId\":\"" + bia.getAgenteId() + "\",\"itens\":[{\"talaoId\":\"" + talao
+                + "\",\"quantidadeFolhas\":3,\"finalizaTalao\":false}]}").andExpect(status().isCreated());
+        for (String tipo : List.of("por-agente", "por-area", "por-congregacao")) {
+            String json = mvc.perform(get("/relatorios/" + tipo).param("desde", hoje).param("ate", hoje)
+                    .header("Authorization", bearer(token))).andReturn().getResponse().getContentAsString();
+            Integer distintos = jdbc.queryForObject("SELECT count(DISTINCT talao_id) FROM tb_prestacao_contas "
+                    + "WHERE NOT estornada AND data_prestacao = ?", Integer.class, LocalDate.parse(hoje));
+            assertThat(((Number) JsonPath.read(json, "$.totais.taloes")).intValue()).as(tipo).isEqualTo(distintos);
+        }
+    }
+
+    @Test
     void geracaoAuditada() throws Exception {
         Integer antes = jdbc.queryForObject("SELECT count(*) FROM tb_auditoria WHERE operacao = 'RELATORIO_GERADO'",
                 Integer.class);

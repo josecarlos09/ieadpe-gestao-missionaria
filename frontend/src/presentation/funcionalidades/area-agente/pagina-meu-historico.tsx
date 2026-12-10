@@ -13,7 +13,7 @@ import { EstadoVazio } from '@/presentation/componentes/ui/estado-vazio'
 import { cn } from '@/presentation/lib/cn'
 import { formatarData, formatarMoeda } from '@/presentation/lib/formatadores'
 
-import { useMinhasEntregas, useMinhasPrestacoes } from '../contribuicoes/consultas-financeiro'
+import { useMinhasEntregas, useTodasMinhasPrestacoes } from '../contribuicoes/consultas-financeiro'
 import { AvisoSemCadastro } from './aviso-sem-cadastro'
 
 interface Evento {
@@ -24,8 +24,6 @@ interface Evento {
   detalhe?: string
   tom: 'acao' | 'sucesso' | 'neutro' | 'perigo'
 }
-
-const PAGINA_HISTORICO = { pagina: 0, tamanho: 100, ordenarPor: 'dataPrestacao', direcao: 'desc' } as const
 
 const FIM: Record<NonNullable<MinhaEntrega['motivoFim']>, { titulo: string; icone: LucideIcon; tom: Evento['tom'] }> = {
   DEVOLUCAO: { titulo: 'Devolveu o talão', icone: Undo2, tom: 'neutro' },
@@ -74,10 +72,10 @@ const COR: Record<Evento['tom'], string> = {
 /** Linha do tempo do agente: talões recebidos e devolvidos, e cada prestação de contas, mês a mês. */
 export function PaginaMeuHistorico() {
   const entregas = useMinhasEntregas()
-  const prestacoes = useMinhasPrestacoes(PAGINA_HISTORICO)
+  const prestacoes = useTodasMinhasPrestacoes()
   const meses = useMemo(() => {
     const grupos = new Map<string, Evento[]>()
-    for (const ev of eventos(entregas.data ?? [], prestacoes.data?.itens ?? [])) {
+    for (const ev of eventos(entregas.data ?? [], prestacoes.data ?? [])) {
       const chave = format(ev.quando, 'yyyy-MM')
       grupos.set(chave, [...(grupos.get(chave) ?? []), ev])
     }

@@ -35,7 +35,6 @@ public interface PrestacaoContasRepository extends JpaRepository<PrestacaoContas
     @Query("SELECT p FROM PrestacaoContasModel p WHERE p.prestacaoId = :id")
     Optional<PrestacaoContasModel> travar(UUID id);
 
+    @EntityGraph(attributePaths = {"agente"})
     List<PrestacaoContasModel> findByTalaoTalaoIdOrderByDataPrestacaoAscRegistradoEmAsc(UUID talaoId);
-
-    boolean existsByTalaoTalaoIdAndEstornadaFalseAndFinalizaTalaoTrueAndPrestacaoIdNot(UUID talaoId, UUID id);
 }

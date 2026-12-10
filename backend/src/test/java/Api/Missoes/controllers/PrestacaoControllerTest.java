@@ -126,6 +126,34 @@ class PrestacaoControllerTest extends IntegracaoBase {
     }
 
     @Test
+    void estornoQueReabririaTalaoDeAgenteInativo409() throws Exception {
+        AgenteModel ag = cadastros.agente("Ana");
+        String t = talaoCom(ag.getAgenteId(), 20);
+        String r = registrar(ag.getAgenteId(), null, item(t, 5, true)).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(r, "$[0].id");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/agentes/" + ag.getAgenteId() + "/situacao").header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"situacao\":\"INATIVO\"}"))
+                .andExpect(status().isOk());
+        postar("/prestacoes/" + id + "/estorno", "{\"motivo\":\"erro\"}").andExpect(status().isConflict());
+        mvc.perform(get("/taloes/" + t).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.situacao").value("FINALIZADO"));
+    }
+
+    @Test
+    void extratoDoTalaoTrazAsPrestacoes() throws Exception {
+        AgenteModel ag = cadastros.agente("Ana");
+        String t = talaoCom(ag.getAgenteId(), 50);
+        registrar(ag.getAgenteId(), null, item(t, 3, false)).andExpect(status().isCreated());
+        byte[] pdf = mvc.perform(get("/taloes/" + t + "/extrato.pdf").header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            String texto = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+            org.assertj.core.api.Assertions.assertThat(texto).contains("PRESTAÇÕES DE CONTAS").contains("150,00");
+        }
+    }
+
+    @Test
     void estornoMarcaEReabreTalaoFinalizado() throws Exception {
         AgenteModel ag = cadastros.agente("Ana");
         String t = talaoCom(ag.getAgenteId(), 20);

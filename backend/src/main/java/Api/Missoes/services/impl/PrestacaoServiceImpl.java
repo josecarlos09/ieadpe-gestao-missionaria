@@ -76,9 +76,14 @@ public class PrestacaoServiceImpl implements PrestacaoService {
             }
         }
         UsuarioModel responsavel = usuarios.buscarAutenticado();
+        // Trava os talões sempre na mesma ordem (por id): duas prestações simultâneas não se travam em círculo.
+        Map<UUID, TalaoModel> travados = new java.util.HashMap<>();
+        for (UUID id : vistos.stream().sorted().toList()) {
+            travados.put(id, taloes.travarComAgente(id, agente.getAgenteId()));
+        }
         List<PrestacaoContasModel> gravadas = new ArrayList<>();
         for (ItemPrestacaoRecordDto item : dto.itens()) {
-            TalaoModel talao = taloes.travarComAgente(item.talaoId(), agente.getAgenteId());
+            TalaoModel talao = travados.get(item.talaoId());
             PrestacaoContasModel p = new PrestacaoContasModel();
             p.setTalao(talao);
             p.setAgente(agente);
@@ -110,6 +115,12 @@ public class PrestacaoServiceImpl implements PrestacaoService {
         PrestacaoContasModel p = repositorio.travar(prestacaoId).orElseThrow(PrestacaoServiceImpl::naoEncontrada);
         if (p.isEstornada()) {
             throw new ConflitoEstadoException("Esta prestação de contas já foi estornada.");
+        }
+        if (p.isFinalizaTalao() && p.getTalao().getSituacao() == Api.Missoes.enums.SituacaoTalao.FINALIZADO
+                && !p.getAgente().ativo()) {
+            throw new ConflitoEstadoException("Esta prestação finalizou o talão nº " + p.getTalao().getNumero()
+                    + ", e o estorno o devolveria a " + p.getAgente().getNome() + ", que está inativo. Reative o "
+                    + "agente antes de estornar.");
         }
         Map<String, Object> antes = retrato(p);
         p.estornar(usuarios.buscarAutenticado(), motivo.trim(), Relogio.agora());

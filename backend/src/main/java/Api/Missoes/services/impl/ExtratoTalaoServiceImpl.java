@@ -24,9 +24,11 @@ public class ExtratoTalaoServiceImpl implements ExtratoTalaoService {
     private final MeService me;
     private final UsuarioService usuarios;
     private final ExtratoTalaoDocument documento;
+    private final Api.Missoes.services.PrestacaoService prestacoes;
 
     public ExtratoTalaoServiceImpl(TalaoService taloes, MeService me, UsuarioService usuarios,
-                                   ExtratoTalaoDocument documento) {
+                                   ExtratoTalaoDocument documento, Api.Missoes.services.PrestacaoService prestacoes) {
+        this.prestacoes = prestacoes;
         this.taloes = taloes;
         this.me = me;
         this.usuarios = usuarios;
@@ -37,7 +39,7 @@ public class ExtratoTalaoServiceImpl implements ExtratoTalaoService {
     @Transactional(readOnly = true)
     public Arquivo extrato(UUID talaoId) {
         TalaoModel talao = taloes.buscarPorId(talaoId);
-        return gerar(talao, talao.getAgenteAtual(), taloes.historico(talaoId));
+        return gerar(talao, talao.getAgenteAtual(), taloes.historico(talaoId), null, true);
     }
 
     @Override
@@ -45,17 +47,27 @@ public class ExtratoTalaoServiceImpl implements ExtratoTalaoService {
     public Arquivo meuExtrato(UUID talaoId) {
         TalaoModel talao = me.talaoParaExtrato(talaoId);
         AgenteModel eu = me.meuAgente();
-        return gerar(talao, eu, me.minhasAssociacoes(talaoId));
+        return gerar(talao, eu, me.minhasAssociacoes(talaoId), eu.getAgenteId(), false);
     }
 
-    private Arquivo gerar(TalaoModel t, AgenteModel agente, List<AssociacaoTalaoModel> historico) {
+    /**
+     * @param soDoAgente no extrato do agente, só as prestações dele
+     * @param comResponsavel quem registrou a entrega é dado interno: só no extrato da coordenação
+     */
+    private Arquivo gerar(TalaoModel t, AgenteModel agente, List<AssociacaoTalaoModel> historico, UUID soDoAgente,
+                          boolean comResponsavel) {
         var entregas = historico.stream().map(a -> new ExtratoTalaoDocument.Entrega(a.getAgente().getNome(),
                 a.getInicio(), a.getFim(), motivo(a.getMotivoFim()),
-                a.getResponsavel() == null ? null : a.getResponsavel().getNome())).toList();
+                !comResponsavel || a.getResponsavel() == null ? null : a.getResponsavel().getNome())).toList();
+        var lancamentos = prestacoes.doTalao(t.getTalaoId()).stream()
+                .filter(p -> soDoAgente == null || p.getAgente().getAgenteId().equals(soDoAgente))
+                .map(p -> new ExtratoTalaoDocument.Prestacao(p.getDataPrestacao(), p.getAgente().getNome(),
+                        p.getQuantidadeFolhas(), p.getValorTotal(), p.isEstornada()))
+                .toList();
         var dados = new ExtratoTalaoDocument.Dados(t.getNumero(), t.getValorFace(), situacao(t.getSituacao()),
                 agente == null ? null : agente.getNome(),
                 agente == null ? null : agente.getCongregacao().getNome(),
-                agente == null ? null : agente.getArea().getNome(), t.getObservacoes(), entregas,
+                agente == null ? null : agente.getArea().getNome(), t.getObservacoes(), entregas, lancamentos,
                 usuarios.buscarAutenticado().getNome(), Relogio.agora());
         String nome = "talao-" + t.getNumero() + "-" + t.getValorFace().stripTrailingZeros().toPlainString() + ".pdf";
         return new Arquivo(nome, documento.gerar(dados));

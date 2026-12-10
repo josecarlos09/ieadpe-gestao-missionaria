@@ -21,9 +21,13 @@ public class ExtratoTalaoDocument {
     public record Entrega(String agente, LocalDateTime inicio, LocalDateTime fim, String motivo, String responsavel) {
     }
 
+    /** Uma prestação de contas do talão. */
+    public record Prestacao(java.time.LocalDate data, String agente, int folhas, BigDecimal valor, boolean estornada) {
+    }
+
     public record Dados(String numero, BigDecimal valorFace, String situacao, String agente, String congregacao,
-                        String area, String observacoes, List<Entrega> entregas, String emitidoPor,
-                        LocalDateTime geradoEm) {
+                        String area, String observacoes, List<Entrega> entregas, List<Prestacao> prestacoes,
+                        String emitidoPor, LocalDateTime geradoEm) {
     }
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -84,6 +88,41 @@ public class ExtratoTalaoDocument {
             zebra = !zebra;
         }
         doc.add(h);
+
+        doc.add(secao("Prestações de contas"));
+        PdfPTable p = new PdfPTable(new float[]{1.4f, 3.2f, 1.1f, 1.6f, 1.6f});
+        p.setWidthPercentage(100);
+        p.setHeaderRows(1);
+        p.addCell(cabecalhoTabela("Data", Element.ALIGN_LEFT));
+        p.addCell(cabecalhoTabela("Agente", Element.ALIGN_LEFT));
+        p.addCell(cabecalhoTabela("Folhas", Element.ALIGN_RIGHT));
+        p.addCell(cabecalhoTabela("Valor", Element.ALIGN_RIGHT));
+        p.addCell(cabecalhoTabela("Situação", Element.ALIGN_LEFT));
+        if (d.prestacoes().isEmpty()) {
+            PdfPCell vazio = celulaTabela("Nenhuma prestação de contas deste talão.", Element.ALIGN_LEFT, false);
+            vazio.setColspan(5);
+            p.addCell(vazio);
+        }
+        boolean listra = false;
+        int folhas = 0;
+        BigDecimal recebido = BigDecimal.ZERO;
+        for (Prestacao pr : d.prestacoes()) {
+            p.addCell(celulaTabela(DATA.format(pr.data()), Element.ALIGN_LEFT, listra));
+            p.addCell(celulaTabela(pr.agente(), Element.ALIGN_LEFT, listra));
+            p.addCell(celulaTabela(String.valueOf(pr.folhas()), Element.ALIGN_RIGHT, listra));
+            p.addCell(celulaTabela(moeda(pr.valor()), Element.ALIGN_RIGHT, listra));
+            p.addCell(celulaTabela(pr.estornada() ? "Estornada" : "Recebida", Element.ALIGN_LEFT, listra));
+            if (!pr.estornada()) {
+                folhas += pr.folhas();
+                recebido = recebido.add(pr.valor());
+            }
+            listra = !listra;
+        }
+        doc.add(p);
+        if (!d.prestacoes().isEmpty()) {
+            doc.add(new Paragraph("Total recebido (sem estornos): " + folhas + " folhas · " + moeda(recebido),
+                    fonte(9, Font.BOLD, TINTA)));
+        }
 
         doc.add(secao("Conferência"));
         PdfPTable conf = new PdfPTable(new float[]{1, 1, 1});

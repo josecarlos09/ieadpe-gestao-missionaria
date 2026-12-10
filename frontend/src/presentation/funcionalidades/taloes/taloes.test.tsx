@@ -173,4 +173,13 @@ describe('Talões', () => {
     await waitFor(() => expect(casos.gestao.taloes.extrato).toHaveBeenCalledWith('t1'))
     expect(abrirArquivoEmAba).toHaveBeenCalled()
   })
+
+  it('o detalhe do talão leva às prestações de contas dele', async () => {
+    const casos = preparar()
+    renderizarEm('/taloes/t1', casos)
+    expect(await screen.findByRole('link', { name: /Ver prestações de contas/ })).toHaveAttribute(
+      'href',
+      '/contribuicoes?talaoId=t1',
+    )
+  })
 })

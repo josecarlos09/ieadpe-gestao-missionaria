@@ -152,4 +152,13 @@ describe('Agentes missionários', () => {
       expect.anything(),
     )
   })
+
+  it('o detalhe do agente leva às prestações de contas dele', async () => {
+    const casos = preparar()
+    renderizarEm(`/agentes/${maria.id}`, casos)
+    expect(await screen.findByRole('link', { name: /Ver prestações de contas/ })).toHaveAttribute(
+      'href',
+      `/contribuicoes?agenteId=${maria.id}`,
+    )
+  })
 })

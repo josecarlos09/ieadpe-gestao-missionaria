@@ -94,6 +94,23 @@ export function useMinhasPrestacoes(paginacao: Paginacao<'dataPrestacao'>, desde
   })
 }
 
+/** Todas as prestações do agente (para a linha do tempo), página por página, até 500. */
+export function useTodasMinhasPrestacoes() {
+  const { meu } = useCasosDeUso().financeiro
+  return useQuery({
+    queryKey: [...chavesFinanceiro.meu, 'prestacoes', 'todas'],
+    queryFn: async () => {
+      const itens = []
+      for (let pagina = 0; pagina < 25; pagina++) {
+        const r = await meu.minhasPrestacoes({ pagina, tamanho: 20, ordenarPor: 'dataPrestacao', direcao: 'desc' })
+        itens.push(...r.itens)
+        if (pagina + 1 >= r.totalPaginas) break
+      }
+      return itens
+    },
+  })
+}
+
 export function useMinhasEntregas() {
   const { meu } = useCasosDeUso().financeiro
   return useQuery({ queryKey: [...chavesFinanceiro.meu, 'entregas'], queryFn: () => meu.minhasEntregas() })
