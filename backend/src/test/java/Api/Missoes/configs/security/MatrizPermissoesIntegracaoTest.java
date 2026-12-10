@@ -101,8 +101,21 @@ class MatrizPermissoesIntegracaoTest extends IntegracaoBase {
             new Rota(HttpMethod.GET, "/painel", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/relatorios/geral", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/relatorios/geral/arquivo", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/emails", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/emails", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/emails/configuracao", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/emails/" + ID + "/reenvio", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/importacoes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/importacoes", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/importacoes/modelo/AGENTES", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/importacoes/" + ID, Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/importacoes/" + ID + "/linhas", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/importacoes/" + ID + "/previa", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/importacoes/" + ID + "/confirmacao", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.POST, "/importacoes/" + ID + "/descarte", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/actuator/metrics", Acesso.ADMINISTRATIVOS),
             new Rota(HttpMethod.GET, "/actuator/prometheus", Acesso.ADMINISTRATIVOS),
+            new Rota(HttpMethod.GET, "/autenticacao/recuperacao/disponivel", Acesso.PUBLICO),
             new Rota(HttpMethod.GET, "/actuator/health/liveness", Acesso.PUBLICO));
 
     @Autowired

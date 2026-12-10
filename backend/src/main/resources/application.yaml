@@ -79,6 +79,12 @@ spring:
       # O esquema é criado pelo Flyway; o Hibernate apenas confere se as entidades batem com as tabelas.
       ddl-auto: ${JPA_DDL_AUTO:validate}
 
+  # Importação de planilhas: até 5 MB por arquivo.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   # E-mail (Fase 4): sem MAIL_HOST o envio fica desligado (relatórios por e-mail e recuperação de senha somem).
   mail:
     host: ${MAIL_HOST:}
