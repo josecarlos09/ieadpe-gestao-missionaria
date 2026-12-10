@@ -1,0 +1,50 @@
+package Api.Missoes.controllers;
+
+import Api.Missoes.dtos.AgenteResponseDto;
+import Api.Missoes.dtos.AssociacaoResponseDto;
+import Api.Missoes.dtos.MeuTalaoResponseDto;
+import Api.Missoes.enums.SituacaoTalao;
+import Api.Missoes.services.MeService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Área do agente: tudo a partir do usuário do token (somente perfil AGENTE). */
+@RestController
+@RequestMapping("/me")
+public class MeController {
+
+    private final MeService servico;
+
+    public MeController(MeService servico) {
+        this.servico = servico;
+    }
+
+    @GetMapping("/agente")
+    public ResponseEntity<AgenteResponseDto> meuCadastro() {
+        return ResponseEntity.ok(AgenteResponseDto.de(servico.meuAgente()));
+    }
+
+    @GetMapping("/taloes")
+    public ResponseEntity<Page<MeuTalaoResponseDto>> meusTaloes(@RequestParam(required = false) SituacaoTalao situacao,
+                                                                @PageableDefault(size = 20, sort = "numero",
+                                                                        direction = Sort.Direction.ASC) Pageable pageable) {
+        return ResponseEntity.ok(servico.meusTaloes(situacao, pageable));
+    }
+
+    @GetMapping("/taloes/{id}")
+    public ResponseEntity<MeuTalaoResponseDto> meuTalao(@PathVariable UUID id) {
+        return ResponseEntity.ok(servico.meuTalao(id));
+    }
+
+    @GetMapping("/taloes/{id}/associacoes")
+    public ResponseEntity<List<AssociacaoResponseDto>> associacoes(@PathVariable UUID id) {
+        return ResponseEntity.ok(servico.minhasAssociacoes(id).stream().map(AssociacaoResponseDto::de).toList());
+    }
+}
