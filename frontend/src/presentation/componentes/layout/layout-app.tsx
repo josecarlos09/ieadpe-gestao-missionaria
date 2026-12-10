@@ -36,7 +36,7 @@ import { MenuSuspenso } from '../ui/menu-suspenso'
 import { AvisoConexao } from './aviso-conexao'
 import { useFocoNaTrocaDeTela } from './foco-de-tela'
 import { BARRA_INFERIOR, type GrupoMenu, ITENS_MENU, type ItemMenu } from './itens-menu'
-import { FaixaInstitucional, MarcaMissoes, NOME_MARCA, NomeMissoes } from './marca'
+import { MarcaMissoes, NOME_MARCA } from './marca'
 import { ProvedorTrilha, Trilha } from './trilha'
 
 const GRUPOS: readonly GrupoMenu[] = ['Departamento', 'Administração']
@@ -301,10 +301,10 @@ function useBarraRecolhida(): [boolean, () => void] {
 }
 
 /**
- * Barra lateral clara, separada do conteúdo por uma borda fina. No tablet fica sempre estreita
- * (só ícones, com o nome numa dica ao passar o mouse ou focar); no computador, larga ou estreita,
- * como a pessoa escolher. O item atual ganha um "cartão" branco discreto e o ícone em índigo:
- * a cor forte fica para as ações da tela.
+ * Barra lateral no modelo da pasta "desing" (modelo05.png): um trilho de ícones em azul mais claro à
+ * esquerda e o painel azul da IEADPE com os nomes. O item atual vira uma "aba" da cor do fundo da
+ * página, ligada ao conteúdo por cantos curvos, com um fio vermelho (a chama do emblema) no trilho.
+ * No tablet, e quando a pessoa recolhe, fica só o trilho de ícones, com o nome numa dica.
  */
 function BarraLateral({
   itens,
@@ -317,48 +317,49 @@ function BarraLateral({
   itens: ItemMenu[]
   recolhida: boolean
   aoAlternar: () => void
-  /** Contadores ao lado de itens do menu (pendências); nenhum na Fase 1. */
+  /** Contadores ao lado de itens do menu (pendências). */
   contagens?: Record<string, number | undefined>
 }) {
   // Classes de "só com a barra larga": no tablet nunca; no computador, se não estiver recolhida.
   const soLarga = recolhida ? 'hidden' : 'hidden lg:block'
   const soEstreita = recolhida ? '' : 'lg:hidden'
+  // O nome do item: visível só com a barra larga (senão, fica para o leitor de tela).
+  const rotuloVisivel = recolhida ? 'sr-only' : 'max-lg:sr-only'
   return (
     <aside
       className={cn(
-        // Menu branco, da mesma cor do fundo da logomarca: o emblema fica integrado, sem placa.
-        // O azul e o vermelho da IEADPE marcam a navegação (item ativo, ícones, faixa).
-        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-borda bg-superficie md:flex',
-        recolhida ? 'w-[4.5rem]' : 'w-[4.5rem] lg:w-64',
-        'transition-[width] duration-200 ease-saida',
+        'moldura sticky top-0 hidden h-dvh shrink-0 flex-col bg-tinta text-white md:flex',
+        recolhida ? 'w-[4.5rem]' : 'w-[4.5rem] lg:w-[16.5rem]',
+        'transition-[width] duration-300 ease-saida',
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
-      {/* Logomarca direto sobre o branco do menu, com a faixa das quatro cores embaixo. Em telas
-          baixas (notebooks de 768px) o emblema encolhe para todas as opções caberem sem rolagem. */}
-      <div className="shrink-0">
-        <div
-          className={cn(
-            'flex flex-col items-center gap-1.5 px-2 py-3 text-center',
-            !recolhida && 'lg:px-4 lg:pt-5 lg:pb-4 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-3',
-          )}
+      {/* Trilho dos ícones, um tom mais claro, de cima a baixo. */}
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-marinho-3/55" />
+
+      {/* Só a logomarca, sem texto, direto sobre o azul do menu. O arquivo oficial (fundo
+          transparente) não muda: um contorno branco fino, só por CSS, mantém o letreiro azul legível. */}
+      <div className={cn('relative shrink-0 px-1.5 pt-3 pb-3', !recolhida && 'lg:px-4 lg:pt-5 lg:pb-5')}>
+        <NavLink
+          to="/"
+          viewTransition
+          aria-label={`${NOME_MARCA} — Início`}
+          className="group/marca flex items-center justify-center rounded-xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-ceu"
         >
           <MarcaMissoes
             tamanho="pequena"
-            className={cn('h-10', !recolhida && 'lg:h-[4.5rem] lg:[@media(max-height:820px)]:h-14')}
+            decorativa
+            className={cn(
+              'h-12 transition-transform duration-300 ease-saida [filter:drop-shadow(0_0_0.6px_#fff)_drop-shadow(0_0_0.6px_#fff)_drop-shadow(0_0_0.6px_#fff)] group-hover/marca:scale-[1.04]',
+              !recolhida && 'lg:h-36 lg:[@media(max-height:820px)]:h-28',
+            )}
           />
-          <NomeMissoes className={cn('items-center text-sm', recolhida ? 'hidden' : 'hidden lg:flex')} />
-        </div>
-        <FaixaInstitucional />
+        </NavLink>
       </div>
+
       <nav
         aria-label="Menu principal"
-        className={cn(
-          // Cabe na altura da tela em notebooks e monitores; a rolagem só existe como último recurso
-          // (janelas muito baixas), e então fina e discreta, para nenhuma opção ficar inacessível.
-          'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2.5 pt-4 pb-3 [scrollbar-color:var(--borda-forte)_transparent] [scrollbar-width:thin] [@media(max-height:760px)]:gap-2.5 [@media(max-height:760px)]:pt-2.5',
-          !recolhida && 'lg:px-3',
-        )}
+        className="relative flex min-h-0 flex-1 flex-col gap-4 pt-1 pb-3 [@media(max-height:640px)]:overflow-y-auto [@media(max-height:640px)]:overscroll-contain [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin] [@media(max-height:760px)]:gap-2"
       >
         {GRUPOS.map((grupo) => {
           const doGrupo = itens.filter((item) => item.grupo === grupo)
@@ -367,14 +368,14 @@ function BarraLateral({
             <div key={grupo}>
               <p
                 className={cn(
-                  'mb-1.5 px-3 text-[0.6875rem] font-semibold tracking-wider text-aco uppercase',
+                  'mb-1.5 pl-[4.25rem] text-[0.6875rem] font-semibold tracking-wider text-white/50 uppercase',
                   soLarga,
                 )}
               >
                 {grupo}
               </p>
-              <div aria-hidden className={cn('mx-2 mb-1.5 h-px bg-borda', soEstreita)} />
-              <ul className="flex flex-col gap-0.5">
+              <div aria-hidden className={cn('mx-3 mb-1.5 h-px bg-white/15', soEstreita)} />
+              <ul className="flex flex-col gap-1">
                 {doGrupo.map(({ caminho, rotulo, icone: Icone }) => {
                   const contagem = contagens[caminho]
                   return (
@@ -384,68 +385,78 @@ function BarraLateral({
                         end={caminho === '/'}
                         viewTransition
                         title={recolhida ? rotulo : undefined}
-                        className={({ isActive }) =>
-                          cn(
-                            // Item ativo: azul da IEADPE com um fio vermelho (a chama do emblema);
-                            // os demais em texto escuro, com realce azul-claro ao passar o mouse.
-                            'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.875rem] transition-[background-color,color,transform] duration-150 active:scale-[0.98] [@media(max-height:760px)]:h-9',
-                            'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full',
-                            recolhida ? 'justify-center' : 'max-lg:justify-center',
-                            isActive
-                              ? 'bg-tinta font-semibold text-white shadow-cartao before:bg-brasa'
-                              : 'font-medium text-texto hover:bg-acao-suave hover:text-tinta',
-                          )
-                        }
+                        className="group relative flex h-11 items-stretch outline-none [@media(max-height:760px)]:h-10"
                       >
                         {({ isActive }) => (
                           <>
-                            <span className="relative">
-                              <Icone
+                            {/* Ícone no trilho; o fio vermelho marca o item atual. */}
+                            <span
+                              className={cn(
+                                'relative grid w-14 shrink-0 place-items-center transition-colors duration-200',
+                                'before:absolute before:top-1/2 before:left-0 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-brasa before:transition-transform before:duration-300',
+                                isActive ? 'before:scale-y-100' : 'before:scale-y-0',
+                              )}
+                            >
+                              <span
                                 className={cn(
-                                  'size-[1.125rem] transition-colors',
-                                  isActive ? 'text-white' : 'text-acao group-hover:text-tinta',
+                                  'relative grid size-9 place-items-center rounded-lg transition-[background-color,color,transform] duration-200 group-hover:scale-110 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-ceu',
+                                  isActive
+                                    ? cn('text-white', recolhida ? 'bg-superficie text-tinta' : 'max-lg:bg-superficie max-lg:text-tinta')
+                                    : 'text-white/70 group-hover:bg-white/10 group-hover:text-white',
                                 )}
-                                aria-hidden
-                              />
+                              >
+                                <Icone className="size-[1.15rem]" aria-hidden />
+                                {contagem ? (
+                                  <span
+                                    aria-hidden
+                                    className={cn(
+                                      'absolute -top-1 -right-1 grid min-w-4 place-items-center rounded-sm bg-brasa px-1 text-mini leading-4 font-semibold text-white numeros',
+                                      soEstreita,
+                                    )}
+                                  >
+                                    {contagem > 99 ? '99+' : contagem}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </span>
+                            {/* O nome; no item atual, a aba clara que se liga ao conteúdo. */}
+                            <span
+                              className={cn(
+                                'relative ml-1.5 flex min-w-0 flex-1 items-center gap-2 pr-3 pl-3.5 text-[0.875rem] transition-[background-color,color,padding] duration-200',
+                                rotuloVisivel,
+                                isActive
+                                  ? [
+                                      'rounded-l-xl bg-chao font-semibold text-tinta',
+                                      // Cantos curvos acima e abaixo da aba, como no modelo.
+                                      "before:absolute before:right-0 before:-top-3 before:size-3 before:bg-[radial-gradient(circle_at_0_0,transparent_0.72rem,var(--chao)_0.75rem)] before:content-['']",
+                                      "after:absolute after:right-0 after:-bottom-3 after:size-3 after:bg-[radial-gradient(circle_at_0_100%,transparent_0.72rem,var(--chao)_0.75rem)] after:content-['']",
+                                    ]
+                                  : 'mr-3 rounded-xl font-medium text-white/80 group-hover:bg-white/10 group-hover:pl-5 group-hover:text-white',
+                              )}
+                            >
+                              <span className="min-w-0 flex-1 truncate">
+                                {rotulo}
+                                {contagem ? (
+                                  <span className="sr-only"> ({contagem} pedindo atenção)</span>
+                                ) : null}
+                              </span>
                               {contagem ? (
                                 <span
                                   aria-hidden
                                   className={cn(
-                                    'absolute -top-1.5 -right-2 grid min-w-4 place-items-center rounded-sm bg-tinta px-1 text-mini leading-4 font-semibold text-white numeros',
-                                    soEstreita,
+                                    'rounded-sm px-1.5 py-px text-xs font-semibold numeros',
+                                    isActive ? 'bg-acao-suave text-tinta' : 'bg-white/15 text-white',
                                   )}
                                 >
-                                  {contagem > 99 ? '99+' : contagem}
+                                  {contagem > 999 ? '999+' : contagem}
                                 </span>
                               ) : null}
                             </span>
-                            <span
-                              className={cn(
-                                'min-w-0 flex-1 truncate',
-                                recolhida ? 'sr-only' : 'max-lg:sr-only',
-                              )}
-                            >
-                              {rotulo}
-                              {contagem ? (
-                                <span className="sr-only"> ({contagem} pedindo atenção)</span>
-                              ) : null}
-                            </span>
-                            {contagem ? (
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  'rounded-sm bg-gelo px-1.5 py-px text-xs font-semibold text-tinta numeros',
-                                  soLarga,
-                                )}
-                              >
-                                {contagem > 999 ? '999+' : contagem}
-                              </span>
-                            ) : null}
                             {/* Dica com o nome quando só o ícone aparece. */}
                             <span
                               aria-hidden
                               className={cn(
-                                'pointer-events-none absolute top-1/2 left-full z-30 ml-3 -translate-y-1/2 rounded-md bg-ardosia px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-menu transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100',
+                                'pointer-events-none absolute top-1/2 left-full z-30 ml-2 -translate-x-1 -translate-y-1/2 rounded-md bg-ardosia px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-menu transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100',
                                 soEstreita || 'hidden',
                               )}
                             >
@@ -462,22 +473,25 @@ function BarraLateral({
           )
         })}
       </nav>
-      {/* Rodapé numa linha só: quem está usando e o botão de recolher (economiza altura). */}
+
+      {/* Rodapé: quem está usando e o botão de recolher. */}
       <div
         className={cn(
-          'flex shrink-0 items-center gap-2 border-t border-borda p-2.5',
-          recolhida ? 'flex-col' : 'max-lg:flex-col lg:px-3',
+          'relative flex shrink-0 items-center gap-2 border-t border-white/12 py-2.5',
+          recolhida ? 'flex-col' : 'max-lg:flex-col lg:pr-3',
         )}
       >
         {usuario && (
           <div
-            className="flex min-w-0 flex-1 items-center gap-2.5 px-1"
+            className="flex min-w-0 flex-1 items-center"
             title={recolhida ? `${usuario.nome} · ${ROTULO_PERFIL[usuario.perfil]}` : undefined}
           >
-            <Iniciais nome={usuario.nome} className="size-8 text-[0.6875rem]" />
-            <span className={cn('min-w-0 leading-tight', recolhida ? 'sr-only' : 'max-lg:sr-only')}>
-              <span className="block truncate text-rotulo font-semibold text-texto-forte">{usuario.nome}</span>
-              <span className="block text-xs text-suave">{ROTULO_PERFIL[usuario.perfil]}</span>
+            <span className="grid w-14 shrink-0 place-items-center">
+              <Iniciais nome={usuario.nome} className="size-8 bg-superficie text-[0.6875rem] text-tinta" />
+            </span>
+            <span className={cn('ml-1.5 min-w-0 pl-3.5 leading-tight', rotuloVisivel)}>
+              <span className="block truncate text-rotulo font-semibold text-white">{usuario.nome}</span>
+              <span className="block text-xs text-white/65">{ROTULO_PERFIL[usuario.perfil]}</span>
             </span>
           </div>
         )}
@@ -486,7 +500,7 @@ function BarraLateral({
           onClick={aoAlternar}
           aria-label={recolhida ? 'Abrir a barra lateral' : 'Recolher a barra lateral'}
           title={recolhida ? 'Abrir menu' : 'Recolher menu'}
-          className="hidden size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-suave transition-colors hover:bg-acao-suave hover:text-tinta lg:grid"
+          className="hidden size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-white/70 transition-[background-color,color,transform] duration-200 hover:bg-white/10 hover:text-white active:scale-95 lg:grid"
         >
           {recolhida ? (
             <PanelLeftOpen className="size-[1.125rem]" aria-hidden />
