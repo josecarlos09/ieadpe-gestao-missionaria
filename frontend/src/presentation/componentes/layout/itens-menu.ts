@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  FileChartColumn,
   HandCoins,
   House,
   LayoutDashboard,
@@ -94,6 +95,15 @@ export const ITENS_MENU: readonly ItemMenu[] = [
     icone: HandCoins,
     grupo: 'Departamento',
     acao: 'prestacoes:gerenciar',
+  },
+  {
+    rotulo: 'Relatórios',
+    rotuloCurto: 'Relatórios',
+    descricao: 'Arrecadação por período, agente, área e congregação',
+    caminho: '/relatorios',
+    icone: FileChartColumn,
+    grupo: 'Departamento',
+    acao: 'relatorios:gerar',
   },
   {
     rotulo: 'Usuários',

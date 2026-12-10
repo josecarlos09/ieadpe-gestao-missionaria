@@ -29,3 +29,11 @@ function baixar(endereco: string, nomeArquivo: string): void {
   link.click()
   link.remove()
 }
+
+/** Baixa o arquivo gerado pela API (ex.: planilha), com o nome que veio dela. */
+export async function baixarArquivo(gerar: () => Promise<Arquivo>): Promise<void> {
+  const arquivo = await gerar()
+  const endereco = URL.createObjectURL(arquivo.conteudo)
+  baixar(endereco, arquivo.nomeArquivo)
+  setTimeout(() => URL.revokeObjectURL(endereco), 60_000)
+}

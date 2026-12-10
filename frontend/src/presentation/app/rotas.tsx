@@ -197,6 +197,11 @@ export const rotas: RouteObject[] = [
               ),
             { voltar: '/contribuicoes', tarefa: true },
           ),
+          rota('relatorios', 'Relatórios', 'relatorios:gerar', () =>
+            import('@/presentation/funcionalidades/relatorios/pagina-relatorios').then(
+              (m) => m.PaginaRelatorios,
+            ),
+          ),
           rota('configuracoes', 'Configurações', 'cadastros:gerenciar', () =>
             import('@/presentation/funcionalidades/configuracoes/pagina-configuracoes').then(
               (m) => m.PaginaConfiguracoes,
