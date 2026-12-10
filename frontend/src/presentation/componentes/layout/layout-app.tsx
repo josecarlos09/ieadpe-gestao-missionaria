@@ -337,9 +337,9 @@ function BarraLateral({
       {/* Trilho dos ícones, um tom mais claro, de cima a baixo. */}
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-marinho-3/55" />
 
-      {/* Só a logomarca, sem texto, direto sobre o azul do menu. O arquivo oficial (fundo
-          transparente) não muda: um contorno branco fino, só por CSS, mantém o letreiro azul legível. */}
-      <div className={cn('relative shrink-0 px-1.5 pt-3 pb-3', !recolhida && 'lg:px-4 lg:pt-5 lg:pb-5')}>
+      {/* Só a logomarca, sem texto, em fundo transparente direto sobre o azul do menu, centralizada
+          na largura toda (o trilho dos ícones começa abaixo dela). */}
+      <div className={cn('relative z-10 shrink-0 bg-tinta px-1.5 pt-3 pb-3', !recolhida && 'lg:px-5 lg:pt-5 lg:pb-5')}>
         <NavLink
           to="/"
           viewTransition
@@ -350,7 +350,7 @@ function BarraLateral({
             tamanho="pequena"
             decorativa
             className={cn(
-              'h-12 transition-transform duration-300 ease-saida [filter:drop-shadow(0_0_0.6px_#fff)_drop-shadow(0_0_0.6px_#fff)_drop-shadow(0_0_0.6px_#fff)] group-hover/marca:scale-[1.04]',
+              'mx-auto h-12 transition-transform duration-300 ease-saida group-hover/marca:scale-[1.04]',
               !recolhida && 'lg:h-36 lg:[@media(max-height:820px)]:h-28',
             )}
           />
