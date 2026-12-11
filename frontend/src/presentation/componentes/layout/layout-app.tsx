@@ -337,9 +337,14 @@ function BarraLateral({
       {/* Trilho dos ícones, um tom mais claro, de cima a baixo. */}
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-marinho-3/55" />
 
-      {/* Só a logomarca, sem texto, em fundo transparente direto sobre o azul do menu, centralizada
-          na largura toda (o trilho dos ícones começa abaixo dela). */}
-      <div className={cn('relative z-10 shrink-0 bg-tinta px-1.5 pt-3 pb-3', !recolhida && 'lg:px-5 lg:pt-5 lg:pb-5')}>
+      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu. Com a barra larga, fica
+          centrada sobre o painel dos nomes (o trilho dos ícones segue até o topo); estreita, sobre o trilho. */}
+      <div
+        className={cn(
+          'relative shrink-0 px-1.5 pt-3 pb-3',
+          !recolhida && 'lg:pt-5 lg:pr-3 lg:pb-4 lg:pl-[4.25rem] lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-2',
+        )}
+      >
         <NavLink
           to="/"
           viewTransition
@@ -353,7 +358,7 @@ function BarraLateral({
             className={cn(
               // Pela largura, nunca pela altura: a logo cabe sempre dentro do menu, na proporção original.
               'mx-auto h-auto w-full max-w-[3.25rem] object-contain transition-[filter] duration-300 group-hover/marca:brightness-110',
-              !recolhida && 'lg:max-w-[10.5rem] lg:[@media(max-height:820px)]:max-w-[8.5rem]',
+              !recolhida && 'lg:max-w-[11.5rem] lg:[@media(max-height:820px)]:max-w-[8.5rem] lg:[@media(max-height:700px)]:max-w-[6.5rem]',
             )}
           />
         </NavLink>

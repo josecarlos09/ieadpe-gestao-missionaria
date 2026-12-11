@@ -1,4 +1,3 @@
-import { FUNDO_MAPA } from '@/presentation/componentes/layout/fundo-mapa'
 import { Navigate } from 'react-router'
 
 import { podeExecutar } from '@/domain/permissoes'
@@ -33,31 +32,22 @@ export function PaginaInicio() {
   const hoje = new Date()
 
   return (
-    // O Início inteiro sobre o fundo institucional (o mesmo do login), de ponta a ponta da área de
-    // conteúdo e fixo ao rolar; os cartões brancos ficam por cima.
-    <div
-      className="moldura -mx-4 -mt-5 -mb-[calc(var(--folga-inferior)+2.25rem)] flex min-h-[calc(100dvh-3.5rem)] flex-col gap-6 px-4 pt-5 pb-[calc(var(--folga-inferior)+2.25rem)] md:-mx-6 md:-mt-6 md:-mb-10 md:px-6 md:pt-6 md:pb-10 lg:-mx-8 lg:gap-7 lg:px-8"
-      style={{ ...FUNDO_MAPA, backgroundAttachment: 'fixed, fixed' }}
-    >
-      <header
-        className="pt-2 pb-2 text-white lg:pt-4"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-titulo text-[1.625rem] leading-tight font-semibold tracking-titulo text-white lg:text-[1.875rem]">
-              {saudacaoDoHorario()}, {primeiroNome}
-            </h1>
-            <p className="mt-1.5 text-[0.9375rem] text-white/80">
-              {ROTULO_PERFIL[perfil]} · {NOME_MARCA} · {INSTITUICAO}
-            </p>
-          </div>
-          <p className="text-[0.9375rem] text-white/85 first-letter:uppercase">
-            <time dateTime={hoje.toISOString().slice(0, 10)}>{DATA_EXTENSO.format(hoje)}</time>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-3 border-b border-borda pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h1 className="font-titulo text-titulo font-semibold tracking-titulo text-texto-forte">
+            {saudacaoDoHorario()}, {primeiroNome}
+          </h1>
+          <p className="text-sm text-suave">
+            {ROTULO_PERFIL[perfil]} · {NOME_MARCA} · {INSTITUICAO}
           </p>
         </div>
+        <p className="text-sm font-medium text-texto first-letter:uppercase">
+          <time dateTime={hoje.toISOString().slice(0, 10)}>{DATA_EXTENSO.format(hoje)}</time>
+        </p>
       </header>
 
-      <PainelIndicadores sobreFundoEscuro />
+      <PainelIndicadores />
     </div>
   )
 }
