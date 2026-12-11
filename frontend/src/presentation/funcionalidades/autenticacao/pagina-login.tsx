@@ -99,7 +99,18 @@ export function PaginaLogin() {
     // Composição do modelo login01.jpg (pasta "desing"): fundo azul, um cartão central com o painel
     // de boas-vindas à esquerda (borda curva e esferas em azul) e o formulário à direita; a logomarca
     // da IEADPE fica no lado branco, onde se lê com as cores originais.
-    <div className="flex min-h-dvh flex-col bg-[linear-gradient(180deg,var(--marinho-3)_0%,var(--marinho-2)_55%,var(--tinta)_100%)]">
+    // Fundo: o mapa-múndi (Natural Earth, domínio público) em branco translúcido sobre o mesmo azul.
+    <div
+      className="flex min-h-dvh flex-col"
+      style={{
+        backgroundColor: 'var(--marinho-2)',
+        backgroundImage:
+          "url('/marca/mapa-mundi.svg'), linear-gradient(180deg, var(--marinho-3) 0%, var(--marinho-2) 55%, var(--tinta) 100%)",
+        backgroundRepeat: 'no-repeat, no-repeat',
+        backgroundPosition: 'center 45%, center',
+        backgroundSize: 'max(100%, 64rem) auto, cover',
+      }}
+    >
       <AvisoConexao className="fixed inset-x-0 top-0 z-50" />
 
       <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 lg:px-10 lg:py-12">
