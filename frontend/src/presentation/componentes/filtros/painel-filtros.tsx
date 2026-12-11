@@ -1,5 +1,5 @@
-import { Info, Search, SlidersHorizontal } from 'lucide-react'
-import { type FormEvent, type ReactNode, useId, useState } from 'react'
+import { Info, Search, SlidersHorizontal, X } from 'lucide-react'
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
 
 import { FiltrosAtivos, type FiltroAtivo } from '@/presentation/componentes/tabela/filtros-ativos'
 import { Botao } from '@/presentation/componentes/ui/botao'
@@ -60,6 +60,7 @@ export function PainelFiltros({
   const [aberto, setAberto] = useState(ativosAvancados > 0)
   // O campo principal responde na hora; a URL (e a lista) segue depois de uma pausa curta.
   const { busca, digitar, esvaziar } = useBuscaNaUrl(principal?.chave ?? '')
+  const campoBusca = useRef<HTMLInputElement>(null)
   // Remonta só os campos digitados quando a URL muda (pílula removida, "Limpar"): eles mostram o
   // que vale, sem tirar o foco de quem digita na busca ou escolhe numa lista.
   const assinaturaDigitados = digitados
@@ -140,12 +141,15 @@ export function PainelFiltros({
                 <Rotulo htmlFor={`${id}-${principal.chave}`} className="max-lg:sr-only">
                   {principal.rotulo}
                 </Rotulo>
-                <div className="relative">
+                {/* Campo de pesquisa: ícone que acende no foco, texto confortável e um botão próprio para
+                    limpar (o mesmo que apagar o texto: a lista volta a mostrar tudo). */}
+                <div className="group/busca relative">
                   <Search
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-aco"
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-aco transition-colors group-focus-within/busca:text-acao"
                     aria-hidden
                   />
                   <CampoTexto
+                    ref={campoBusca}
                     id={`${id}-${principal.chave}`}
                     name={principal.chave}
                     type="search"
@@ -153,8 +157,21 @@ export function PainelFiltros({
                     value={busca}
                     onChange={(evento) => digitar(evento.target.value)}
                     autoComplete="off"
-                    className="pl-10.5 lg:pl-10"
+                    className="pr-10 pl-11 shadow-[0_1px_2px_rgb(var(--sombra-cor)/0.06)] placeholder:text-aco/90 focus:shadow-none lg:pl-10 [&::-webkit-search-cancel-button]:appearance-none"
                   />
+                  {busca && (
+                    <button
+                      type="button"
+                      aria-label="Limpar pesquisa"
+                      onClick={() => {
+                        digitar('')
+                        campoBusca.current?.focus()
+                      }}
+                      className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-aco transition-colors hover:bg-gelo hover:text-tinta focus-visible:ring-2 focus-visible:ring-acao/40 focus-visible:outline-none lg:right-1 lg:size-7"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  )}
                 </div>
               </div>
             )}

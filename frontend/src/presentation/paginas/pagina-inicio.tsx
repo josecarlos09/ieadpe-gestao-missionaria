@@ -5,7 +5,6 @@ import { INSTITUICAO, NOME_MARCA } from '@/presentation/componentes/layout/marca
 import { ROTULO_PERFIL } from '@/presentation/componentes/rotulos-status'
 import { useSessao } from '@/presentation/contexto/sessao'
 import { PainelIndicadores } from '@/presentation/funcionalidades/painel/painel-indicadores'
-import { saudacaoDoHorario } from '@/presentation/lib/saudacao'
 
 const DATA_EXTENSO = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'long',
@@ -36,7 +35,7 @@ export function PaginaInicio() {
       <header className="flex flex-col gap-3 border-b border-borda pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-titulo text-titulo font-semibold tracking-titulo text-texto-forte">
-            {saudacaoDoHorario()}, {primeiroNome}
+            Paz do Senhor, {primeiroNome}!
           </h1>
           <p className="text-sm text-suave">
             {ROTULO_PERFIL[perfil]} · {NOME_MARCA} · {INSTITUICAO}

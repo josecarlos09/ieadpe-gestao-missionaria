@@ -116,11 +116,11 @@ export function PainelIndicadores() {
         <div className="h-36 rounded-xl esqueleto" aria-busy />
       ) : (
         <div className={cn('flex flex-col gap-5 transition-opacity', consulta.isFetching && 'opacity-60')}>
-          {/* Um painel só, dividido por linhas finas: panorama com o mapa, faixa de indicadores e, embaixo,
-              as últimas prestações ao lado da tendência e da situação dos talões. */}
+          {/* Primeiro os cinco indicadores principais, em cartões leves; depois um painel com o panorama
+              (arrecadação e mapa) e, embaixo, as últimas prestações ao lado da tendência e dos talões. */}
+          <CartoesIndicadores painel={painel} />
           <div className={cn(PAINEL, 'overflow-hidden')}>
             <Panorama painel={painel} />
-            <FaixaIndicadores painel={painel} />
             <div className="grid border-t border-borda xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:divide-x xl:divide-borda max-xl:divide-y max-xl:divide-borda">
               <UltimasPrestacoes painel={painel} />
               <div className="flex min-w-0 flex-col">
@@ -201,7 +201,7 @@ function MapaMissoes() {
         backgroundSize: '28px 28px',
       }}
     >
-      <div className="relative mx-auto aspect-[360/179] w-full max-w-[52rem] px-3 py-4 lg:px-6 lg:py-6">
+      <div className="relative mx-auto aspect-[360/179] w-full max-w-[40rem] px-3 py-4 lg:px-6 lg:py-5">
         <div className="relative size-full">
           <img src="/marca/mapa-mundi-claro.svg" alt="" aria-hidden className="size-full select-none" draggable={false} />
           {/* Sede da Secretaria: ponto vermelho (a chama do emblema) com um halo azul que pulsa devagar. */}
@@ -212,12 +212,6 @@ function MapaMissoes() {
             <span aria-hidden className="absolute inset-0 -m-2.5 rounded-full bg-acao/20 motion-safe:animate-ping" />
             <span aria-hidden className="relative block size-3 rounded-full border-2 border-white bg-brasa shadow-cartao" />
           </span>
-          <span
-            className="absolute ml-3 -translate-y-1/2 rounded-md bg-superficie/95 px-2 py-1 text-xs font-medium whitespace-nowrap text-texto-forte shadow-cartao"
-            style={{ left: `${SEDE.x}%`, top: `${SEDE.y}%` }}
-          >
-            Caruaru · sede
-          </span>
         </div>
       </div>
       <figcaption className="sr-only">Mapa missionário com a sede da Secretaria de Missões em Caruaru, Pernambuco.</figcaption>
@@ -225,11 +219,14 @@ function MapaMissoes() {
   )
 }
 
-/** Talões e agentes numa faixa só, separados por linhas finas (sem um cartão para cada número). */
-function FaixaIndicadores({ painel }: { painel: Painel }) {
+/**
+ * Os cinco indicadores principais, logo no topo: cartões leves e separados, com o título, o número em
+ * destaque e uma linha de contexto.
+ */
+function CartoesIndicadores({ painel }: { painel: Painel }) {
   const i = painel.indicadores
   return (
-    <dl className="grid grid-cols-2 border-t border-borda sm:grid-cols-3 xl:grid-cols-5 [&>div]:border-borda max-sm:[&>div:nth-child(even)]:border-l max-sm:[&>div:nth-child(n+3)]:border-t sm:max-xl:[&>div:not(:nth-child(3n+1))]:border-l sm:max-xl:[&>div:nth-child(n+4)]:border-t xl:[&>div+div]:border-l">
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-4 xl:grid-cols-5">
       <Indicador rotulo="Talões distribuídos" valor={i.taloesDistribuidos}>
         {formatarQuantidade(i.taloesComAgente)} com agentes agora
       </Indicador>
@@ -240,8 +237,8 @@ function FaixaIndicadores({ painel }: { painel: Painel }) {
       <Indicador rotulo="Talões com prestação" valor={i.taloesEntregues}>
         {formatarQuantidade(i.taloesFinalizados)} finalizados
       </Indicador>
-      <Indicador rotulo="No estoque" valor={i.taloesDisponiveis}>
-        talões disponíveis
+      <Indicador rotulo="Talões disponíveis" valor={i.taloesDisponiveis}>
+        no estoque
       </Indicador>
     </dl>
   )
@@ -249,11 +246,11 @@ function FaixaIndicadores({ painel }: { painel: Painel }) {
 
 function Indicador({ rotulo, valor, children }: { rotulo: string; valor: number; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 px-5 py-4 lg:px-6">
-      <dt className="text-rotulo font-medium text-suave">{rotulo}</dt>
-      <dd className="flex flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-borda bg-superficie px-4 pt-4 pb-3.5 shadow-cartao transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-elevado lg:px-5 lg:pt-5 lg:pb-4">
+      <dt className="text-sm font-semibold text-suave">{rotulo}</dt>
+      <dd className="flex flex-col gap-1">
         <Numero valor={valor} />
-        {children && <span className="text-rotulo text-suave numeros">{children}</span>}
+        {children && <span className="text-sm text-suave numeros">{children}</span>}
       </dd>
     </div>
   )
@@ -285,7 +282,7 @@ function Tendencia({ painel }: { painel: Painel }) {
 
 function Numero({ valor }: { valor: number }) {
   return (
-    <span className="text-[1.625rem] leading-tight font-semibold tracking-[-0.01em] text-texto-forte numeros">
+    <span className="text-[2rem] leading-none font-bold tracking-[-0.01em] text-tinta numeros">
       {formatarQuantidade(valor)}
     </span>
   )

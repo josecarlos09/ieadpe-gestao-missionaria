@@ -54,7 +54,7 @@ describe('Início', () => {
     vi.mocked(casos.financeiro.painel.carregar).mockResolvedValue(painel)
     vi.mocked(casos.gestao.apoio.todos).mockResolvedValue([])
     renderizarEm('/', casos)
-    expect(await screen.findByRole('heading', { level: 1, name: /José/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paz do Senhor, José!' })).toBeInTheDocument()
     expect(screen.getAllByText('Pastor').length).toBeGreaterThan(0)
     // O Início é só de indicadores (pedido de 10/12/2026): a navegação fica no menu.
     expect(screen.queryByRole('region', { name: 'Acesso rápido' })).toBeNull()
@@ -69,6 +69,9 @@ describe('Início', () => {
       /R\$\s*1\.250,00/,
     )
     expect(within(indicadores).getByText('Folhas vendidas').nextSibling).toHaveTextContent('85')
+    expect(within(indicadores).getByText('Talões disponíveis').nextSibling).toHaveTextContent('30')
+    expect(within(indicadores).queryByText('No estoque')).toBeNull()
+    expect(within(indicadores).queryByText(/Caruaru · sede/)).toBeNull()
     const ranking = within(indicadores).getByRole('table', { name: 'Agentes que mais arrecadaram' })
     expect(within(ranking).getByText('Maria das Dores')).toBeInTheDocument()
   })

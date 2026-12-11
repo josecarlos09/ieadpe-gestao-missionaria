@@ -115,10 +115,10 @@
   --color-perigo-fundo: var(--perigo-fundo);
   --color-perigo-forte: var(--perigo-forte);
 
-  --font-sans: 'Inter Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  /* Títulos, a marca e os números em destaque. O texto corrido e as tabelas ficam em Inter. */
-  /* Títulos e marca em Sora (a tipografia da identidade original); o resto em Inter. */
-  --font-titulo: 'Inter Variable', 'Helvetica Neue', Arial, sans-serif;
+  /* Source Sans 3 (humanista, sóbria e muito legível) em toda a interface, no lugar da Inter, mais
+     geométrica: títulos com peso, texto corrido confortável e números tabulares nos indicadores. */
+  --font-sans: 'Source Sans 3 Variable', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-titulo: 'Source Sans 3 Variable', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
 
   /* Ponta das barras de gráfico. */
   /* Refinamento visual (10/12/2026): cantos suaves e consistentes, entre 8 e 14px conforme o
@@ -179,7 +179,9 @@
   }
   body {
     @apply bg-chao font-sans text-texto antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+    /* A Source Sans 3 tem o olho (altura do x) menor que a Inter: o ajuste mantém o tamanho de leitura
+       de antes sem mexer nos espaçamentos da escala (rem). */
+    font-size-adjust: 0.53;
   }
   h1,
   h2,

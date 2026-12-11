@@ -61,6 +61,20 @@ async function preencherBasico() {
 }
 
 describe('Agentes missionários', () => {
+  it('o botão de limpar a pesquisa apaga o texto e a lista volta a mostrar todos', async () => {
+    const casos = preparar()
+    renderizarEm('/agentes?nome=maria', casos)
+    const busca = await screen.findByRole('searchbox', { name: /Nome/ })
+    expect(busca).toHaveValue('maria')
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar pesquisa' }))
+    expect(busca).toHaveValue('')
+    expect(busca).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Limpar pesquisa' })).toBeNull()
+    await waitFor(() =>
+      expect(casos.gestao.agentes.listar).toHaveBeenLastCalledWith({}, expect.objectContaining({ pagina: 0 })),
+    )
+  })
+
   it('lê os filtros da URL e envia para a API', async () => {
     const casos = preparar()
     renderizarEm('/agentes?nome=maria&situacao=ATIVO&comTalao=sim&areaId=ar1', casos)

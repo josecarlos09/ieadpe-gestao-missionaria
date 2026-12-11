@@ -1,4 +1,4 @@
-import '@fontsource-variable/inter'
+import '@/presentation/estilos/fontes/source-sans-3.css'
 import '@/presentation/estilos/global.css'
 
 import { StrictMode } from 'react'
