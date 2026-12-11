@@ -39,7 +39,8 @@ const ATALHOS = [
 const moedaCurta = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 
 /** Indicadores do departamento: filtros na URL (período, área, congregação), números, gráficos e últimas prestações. */
-export function PainelIndicadores() {
+/** sobreFundoEscuro: no Início, o painel fica sobre o fundo azul do mapa (títulos em branco). */
+export function PainelIndicadores({ sobreFundoEscuro = false }: { sobreFundoEscuro?: boolean }) {
   const filtrosUrl = useFiltrosNaUrl(DEFINICOES)
   const v = filtrosUrl.valores
   const filtros = useMemo<FiltrosPainel>(() => {
@@ -61,11 +62,14 @@ export function PainelIndicadores() {
     <section aria-labelledby="titulo-indicadores" className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 id="titulo-indicadores" className="font-titulo text-base font-semibold text-texto-forte">
+          <h2
+            id="titulo-indicadores"
+            className={cn('font-titulo text-base font-semibold', sobreFundoEscuro ? 'text-white' : 'text-texto-forte')}
+          >
             Indicadores do departamento
           </h2>
           {painel && (
-            <p className="text-sm text-suave numeros">
+            <p className={cn('text-sm numeros', sobreFundoEscuro ? 'text-white/75' : 'text-suave')}>
               {formatarData(painel.desde)}
               {painel.ate.getTime() !== painel.desde.getTime() && <> a {formatarData(painel.ate)}</>}
               {' · '}estornos não entram

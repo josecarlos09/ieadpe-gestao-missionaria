@@ -33,12 +33,14 @@ export function PaginaInicio() {
   const hoje = new Date()
 
   return (
-    <div className="flex flex-col gap-6 lg:gap-7">
-      {/* Faixa de abertura com o fundo institucional (o mesmo do login), de ponta a ponta da área de
-          conteúdo, encostada na barra do topo: saudação, perfil e data, sem enfeites. */}
+    // O Início inteiro sobre o fundo institucional (o mesmo do login), de ponta a ponta da área de
+    // conteúdo e fixo ao rolar; os cartões brancos ficam por cima.
+    <div
+      className="moldura -mx-4 -mt-5 -mb-[calc(var(--folga-inferior)+2.25rem)] flex min-h-[calc(100dvh-3.5rem)] flex-col gap-6 px-4 pt-5 pb-[calc(var(--folga-inferior)+2.25rem)] md:-mx-6 md:-mt-6 md:-mb-10 md:px-6 md:pt-6 md:pb-10 lg:-mx-8 lg:gap-7 lg:px-8"
+      style={{ ...FUNDO_MAPA, backgroundAttachment: 'fixed, fixed' }}
+    >
       <header
-        className="moldura -mx-4 -mt-5 border-b border-tinta/40 px-4 pt-7 pb-8 text-white md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:px-8 lg:pt-9 lg:pb-10"
-        style={{ ...FUNDO_MAPA, backgroundPosition: 'center 28%, center', backgroundSize: 'max(100%, 60rem) auto, cover' }}
+        className="pt-2 pb-2 text-white lg:pt-4"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -55,7 +57,7 @@ export function PaginaInicio() {
         </div>
       </header>
 
-      <PainelIndicadores />
+      <PainelIndicadores sobreFundoEscuro />
     </div>
   )
 }
