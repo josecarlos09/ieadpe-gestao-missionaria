@@ -335,12 +335,12 @@ function BarraLateral({
       style={{ viewTransitionName: 'barra-lateral' }}
     >
 
-      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu. Com a barra larga, centrada
-          sobre o painel dos nomes (como no modelo); estreita, sobre a coluna dos ícones. */}
+      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu, centrada na largura toda
+          do menu (coluna dos ícones incluída). */}
       <div
         className={cn(
           'relative shrink-0 px-1.5 pt-3 pb-3',
-          !recolhida && 'lg:pt-5 lg:pr-2 lg:pb-4 lg:pl-16 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-2',
+          !recolhida && 'lg:px-4 lg:pt-5 lg:pb-5 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-3',
         )}
       >
         <NavLink
