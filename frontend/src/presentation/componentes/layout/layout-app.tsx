@@ -329,17 +329,18 @@ function BarraLateral({
     <aside
       className={cn(
         'moldura sticky top-0 hidden h-dvh shrink-0 flex-col bg-tinta text-white md:flex',
-        recolhida ? 'w-[4.5rem]' : 'w-[4.5rem] lg:w-[16.5rem]',
+        recolhida ? 'w-[4.75rem]' : 'w-[4.75rem] lg:w-[17rem]',
         'transition-[width] duration-300 ease-saida',
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
 
-      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu, centrada na largura toda. */}
+      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu. Com a barra larga, centrada
+          sobre o painel dos nomes (como no modelo); estreita, sobre a coluna dos ícones. */}
       <div
         className={cn(
           'relative shrink-0 px-1.5 pt-3 pb-3',
-          !recolhida && 'lg:px-4 lg:pt-5 lg:pb-4 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-2',
+          !recolhida && 'lg:pt-5 lg:pr-2 lg:pb-4 lg:pl-16 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-2',
         )}
       >
         <NavLink
@@ -366,7 +367,7 @@ function BarraLateral({
         className="relative flex min-h-0 flex-1 flex-col gap-4 pt-1 pb-3 [@media(max-height:640px)]:overflow-y-auto [@media(max-height:640px)]:overscroll-contain [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin] [@media(max-height:760px)]:gap-2"
       >
         {/* Coluna dos ícones: um tom mais claro, com cantos arredondados, só na altura da navegação. */}
-        <span aria-hidden className="pointer-events-none absolute top-0 bottom-2 left-1.5 w-11 rounded-2xl bg-marinho-3/45" />
+        <span aria-hidden className="pointer-events-none absolute top-0 bottom-2 left-2 w-12 rounded-2xl bg-marinho-3/45" />
         {GRUPOS.map((grupo) => {
           const doGrupo = itens.filter((item) => item.grupo === grupo)
           if (doGrupo.length === 0) return null
@@ -374,7 +375,7 @@ function BarraLateral({
             <div key={grupo}>
               <p
                 className={cn(
-                  'mb-1.5 pl-[4.25rem] text-[0.6875rem] font-semibold tracking-wider text-white/50 uppercase',
+                  'mb-1.5 pl-[4.75rem] text-[0.6875rem] font-semibold tracking-wider text-white/50 uppercase',
                   soLarga,
                 )}
               >
@@ -398,20 +399,20 @@ function BarraLateral({
                             {/* Ícone no trilho; o fio vermelho marca o item atual. */}
                             <span
                               className={cn(
-                                'relative grid w-14 shrink-0 place-items-center transition-colors duration-200',
-                                'before:absolute before:top-1/2 before:left-1.5 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-brasa before:transition-transform before:duration-300',
+                                'relative grid w-16 shrink-0 place-items-center transition-colors duration-200',
+                                'before:absolute before:top-1/2 before:left-2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-brasa before:transition-transform before:duration-300',
                                 isActive ? 'before:scale-y-100' : 'before:scale-y-0',
                               )}
                             >
                               <span
                                 className={cn(
-                                  'relative grid size-9 place-items-center rounded-lg transition-[background-color,color,transform] duration-200 group-hover:scale-110 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-ceu',
+                                  'relative grid size-10 place-items-center rounded-lg transition-[background-color,color,transform] duration-200 group-hover:scale-110 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-ceu',
                                   isActive
                                     ? cn('text-white', recolhida ? 'bg-superficie text-tinta' : 'max-lg:bg-superficie max-lg:text-tinta')
                                     : 'text-white/70 group-hover:bg-white/10 group-hover:text-white',
                                 )}
                               >
-                                <Icone className="size-[1.15rem]" aria-hidden />
+                                <Icone className="size-5" aria-hidden />
                                 {contagem ? (
                                   <span
                                     aria-hidden
@@ -492,7 +493,7 @@ function BarraLateral({
             className="flex min-w-0 flex-1 items-center"
             title={recolhida ? `${usuario.nome} · ${ROTULO_PERFIL[usuario.perfil]}` : undefined}
           >
-            <span className="grid w-14 shrink-0 place-items-center">
+            <span className="grid w-16 shrink-0 place-items-center">
               <Iniciais nome={usuario.nome} className="size-8 bg-superficie text-[0.6875rem] text-tinta" />
             </span>
             <span className={cn('ml-1.5 min-w-0 pl-3.5 leading-tight', rotuloVisivel)}>
