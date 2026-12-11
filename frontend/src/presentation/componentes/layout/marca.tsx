@@ -1,10 +1,9 @@
 import { cn } from '@/presentation/lib/cn'
 
 /**
- * Identidade institucional. O emblema é a logomarca da Assembleia de Deus · Caruaru fornecida pela
- * coordenação (10/12/2026), recortada do fundo original sem nenhuma alteração do desenho. Arquivo em
- * public/marca/ieadpe-caruaru.png: para trocar por uma versão em melhor resolução, basta substituir o
- * arquivo (mesma proporção, fundo transparente).
+ * Identidade institucional. O emblema é a logomarca oficial da Assembleia de Deus em Pernambuco
+ * fornecida pelo usuário (desing/ieadpe_logo2.png, 10/12/2026: PNG transparente em alta resolução),
+ * sem alteração do desenho. Arquivo em public/marca/ieadpe-caruaru.png.
  */
 export const NOME_MARCA = 'Secretaria de Missões'
 export const INSTITUICAO = 'IEADPE · Filial Caruaru'
@@ -14,10 +13,10 @@ export const LEMA =
 export const ARQUIVO_MARCA = '/marca/ieadpe-caruaru.png'
 /**
  * Versão para fundo escuro (menu azul): o mesmo emblema, com os letreiros "Assembleia de Deus" e
- * "Caruaru" em branco (o azul original sumia sobre o azul); globo, chama, pessoas e livro intactos.
+ * "Pernambuco" em branco (o azul original sumia sobre o azul); globo, chama, pessoas e livro intactos.
  */
 export const ARQUIVO_MARCA_NEGATIVA = '/marca/ieadpe-caruaru-negativa.png'
-const NOME_EMBLEMA = 'Assembleia de Deus · Caruaru'
+const NOME_EMBLEMA = 'Assembleia de Deus em Pernambuco'
 /**
  * Fotografia institucional do login (trabalho missionário da igreja). Só entra material autorizado
  * pela coordenação: coloque o arquivo em public/marca/ e informe o caminho aqui (ex.: '/marca/foto-login.jpg').
@@ -58,8 +57,8 @@ export function MarcaMissoes({
       src={fundo === 'escuro' ? ARQUIVO_MARCA_NEGATIVA : ARQUIVO_MARCA}
       alt={decorativa ? '' : NOME_EMBLEMA}
       aria-hidden={decorativa || undefined}
-      width={743}
-      height={617}
+      width={1000}
+      height={799}
       decoding="async"
       draggable={false}
       className={cn('w-auto shrink-0 select-none', TAMANHOS[tamanho], className)}

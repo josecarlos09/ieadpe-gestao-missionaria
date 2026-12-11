@@ -41,9 +41,9 @@ describe('PaginaLogin', () => {
     const institucional = screen.getByRole('region', { name: 'Secretaria de Missões' })
     expect(institucional).toHaveTextContent('Assembleia de Deus em Pernambuco')
     expect(institucional).toHaveTextContent('Filial Caruaru')
-    // A marca oficial (emblema da Assembleia de Deus · Caruaru), nunca um ícone genérico.
+    // A marca oficial (emblema da Assembleia de Deus em Pernambuco), nunca um ícone genérico.
     expect(
-      within(institucional).getByRole('img', { name: 'Assembleia de Deus · Caruaru' }),
+      within(institucional).getByRole('img', { name: 'Assembleia de Deus em Pernambuco' }),
     ).toHaveAttribute('src', '/marca/ieadpe-caruaru.png')
     // Redesenho institucional (10/12/2026): o globo decorativo saiu; fica só a identificação.
     expect(institucional.querySelector('[data-motivo="meridianos"]')).toBeNull()
