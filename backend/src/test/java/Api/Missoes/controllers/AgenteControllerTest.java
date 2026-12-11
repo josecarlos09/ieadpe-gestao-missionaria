@@ -160,6 +160,21 @@ class AgenteControllerTest extends IntegracaoBase {
     }
 
     @Test
+    void buscaIgnoraMaiusculasEspacosEAcentoDigitado() throws Exception {
+        criar(corpo("Joao Batista " + sufixo, null, null));
+        mvc.perform(get("/agentes").param("nome", "  JOÃO   batista  " + sufixo + " ").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].nome").value("Joao Batista " + sufixo));
+    }
+
+    @Test
+    void buscaSemResultadoDevolvePaginaVazia() throws Exception {
+        mvc.perform(get("/agentes").param("nome", "ninguem-com-esse-nome " + sufixo).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0));
+    }
+
+    @Test
     void filtrosCombinadosAreaCongregacaoSituacao() throws Exception {
         criar(corpo(nomeUnico("Gabriel"), null, null));
         String inativo = criar(corpo(nomeUnico("Helena"), null, null));
