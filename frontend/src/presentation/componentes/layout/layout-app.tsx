@@ -334,15 +334,12 @@ function BarraLateral({
       )}
       style={{ viewTransitionName: 'barra-lateral' }}
     >
-      {/* Trilho dos ícones, um tom mais claro, de cima a baixo. */}
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-marinho-3/55" />
 
-      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu. Com a barra larga, fica
-          centrada sobre o painel dos nomes (o trilho dos ícones segue até o topo); estreita, sobre o trilho. */}
+      {/* Só a logomarca, sem texto, em fundo transparente sobre o azul do menu, centrada na largura toda. */}
       <div
         className={cn(
           'relative shrink-0 px-1.5 pt-3 pb-3',
-          !recolhida && 'lg:pt-5 lg:pr-3 lg:pb-4 lg:pl-[4.25rem] lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-2',
+          !recolhida && 'lg:px-4 lg:pt-5 lg:pb-4 lg:[@media(max-height:820px)]:pt-3 lg:[@media(max-height:820px)]:pb-2',
         )}
       >
         <NavLink
@@ -368,6 +365,8 @@ function BarraLateral({
         aria-label="Menu principal"
         className="relative flex min-h-0 flex-1 flex-col gap-4 pt-1 pb-3 [@media(max-height:640px)]:overflow-y-auto [@media(max-height:640px)]:overscroll-contain [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin] [@media(max-height:760px)]:gap-2"
       >
+        {/* Coluna dos ícones: um tom mais claro, com cantos arredondados, só na altura da navegação. */}
+        <span aria-hidden className="pointer-events-none absolute top-0 bottom-2 left-1.5 w-11 rounded-2xl bg-marinho-3/45" />
         {GRUPOS.map((grupo) => {
           const doGrupo = itens.filter((item) => item.grupo === grupo)
           if (doGrupo.length === 0) return null
@@ -400,7 +399,7 @@ function BarraLateral({
                             <span
                               className={cn(
                                 'relative grid w-14 shrink-0 place-items-center transition-colors duration-200',
-                                'before:absolute before:top-1/2 before:left-0 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-brasa before:transition-transform before:duration-300',
+                                'before:absolute before:top-1/2 before:left-1.5 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-brasa before:transition-transform before:duration-300',
                                 isActive ? 'before:scale-y-100' : 'before:scale-y-0',
                               )}
                             >
