@@ -1,3 +1,4 @@
+import { FUNDO_MAPA } from '@/presentation/componentes/layout/fundo-mapa'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowBigUp, Loader2, Lock, type LucideIcon, User } from 'lucide-react'
@@ -102,14 +103,7 @@ export function PaginaLogin() {
     // Fundo: o mapa-múndi (Natural Earth, domínio público) em branco translúcido sobre o mesmo azul.
     <div
       className="flex min-h-dvh flex-col"
-      style={{
-        backgroundColor: 'var(--marinho-2)',
-        backgroundImage:
-          "url('/marca/mapa-mundi.svg'), linear-gradient(180deg, var(--marinho-3) 0%, var(--marinho-2) 55%, var(--tinta) 100%)",
-        backgroundRepeat: 'no-repeat, no-repeat',
-        backgroundPosition: 'center 45%, center',
-        backgroundSize: 'max(100%, 64rem) auto, cover',
-      }}
+      style={FUNDO_MAPA}
     >
       <AvisoConexao className="fixed inset-x-0 top-0 z-50" />
 

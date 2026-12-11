@@ -299,7 +299,7 @@ function Ranking({
 }) {
   return (
     <div className="min-w-0 px-5 pt-4 pb-5">
-      <h4 className="mb-4 text-rotulo font-semibold tracking-wide text-suave uppercase">{titulo}</h4>
+      <h4 className="mb-4 text-sm font-semibold text-texto-forte">{titulo}</h4>
       {itens.length === 0 ? (
         <p className="text-sm text-suave">{vazio}</p>
       ) : (
