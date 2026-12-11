@@ -349,9 +349,11 @@ function BarraLateral({
           <MarcaMissoes
             tamanho="pequena"
             decorativa
+            fundo="escuro"
             className={cn(
-              'mx-auto h-12 transition-transform duration-300 ease-saida group-hover/marca:scale-[1.04]',
-              !recolhida && 'lg:h-36 lg:[@media(max-height:820px)]:h-28',
+              // Pela largura, nunca pela altura: a logo cabe sempre dentro do menu, na proporção original.
+              'mx-auto h-auto w-full max-w-[3.25rem] object-contain transition-[filter] duration-300 group-hover/marca:brightness-110',
+              !recolhida && 'lg:max-w-[10.5rem] lg:[@media(max-height:820px)]:max-w-[8.5rem]',
             )}
           />
         </NavLink>

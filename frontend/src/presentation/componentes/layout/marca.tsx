@@ -12,6 +12,11 @@ export const INSTITUICAO_COMPLETA = 'Assembleia de Deus em Pernambuco · Filial 
 export const LEMA =
   'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.'
 export const ARQUIVO_MARCA = '/marca/ieadpe-caruaru.png'
+/**
+ * Versão para fundo escuro (menu azul): o mesmo emblema, com os letreiros "Assembleia de Deus" e
+ * "Caruaru" em branco (o azul original sumia sobre o azul); globo, chama, pessoas e livro intactos.
+ */
+export const ARQUIVO_MARCA_NEGATIVA = '/marca/ieadpe-caruaru-negativa.png'
 const NOME_EMBLEMA = 'Assembleia de Deus · Caruaru'
 /**
  * Fotografia institucional do login (trabalho missionário da igreja). Só entra material autorizado
@@ -32,14 +37,17 @@ const TAMANHOS = {
 } as const
 
 /**
- * O emblema oficial, sempre sobre fundo claro: o letreiro azul da marca some sobre o azul da
- * interface. Proporção original (≈ 1,19 : 1), sem esticar nem recortar.
+ * O emblema oficial. Sobre fundo claro, a versão original; sobre o azul (fundo="escuro"), a versão
+ * negativa. Proporção original (≈ 1,2 : 1), sem esticar nem recortar.
  */
 export function MarcaMissoes({
   tamanho = 'media',
   decorativa = false,
+  fundo = 'claro',
   className,
 }: {
+  /** Cor do fundo onde a marca fica: decide entre a versão original e a negativa. */
+  fundo?: 'claro' | 'escuro'
   tamanho?: keyof typeof TAMANHOS
   /** Ao lado do nome por extenso: o leitor de tela não precisa ouvir a marca duas vezes. */
   decorativa?: boolean
@@ -47,11 +55,11 @@ export function MarcaMissoes({
 }) {
   return (
     <img
-      src={ARQUIVO_MARCA}
+      src={fundo === 'escuro' ? ARQUIVO_MARCA_NEGATIVA : ARQUIVO_MARCA}
       alt={decorativa ? '' : NOME_EMBLEMA}
       aria-hidden={decorativa || undefined}
-      width={393}
-      height={330}
+      width={743}
+      height={617}
       decoding="async"
       draggable={false}
       className={cn('w-auto shrink-0 select-none', TAMANHOS[tamanho], className)}
