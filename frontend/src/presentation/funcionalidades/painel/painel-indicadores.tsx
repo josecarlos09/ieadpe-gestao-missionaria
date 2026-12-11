@@ -11,7 +11,6 @@ import { AtalhosLista } from '@/presentation/componentes/lista/atalhos-lista'
 import { ROTULO_SITUACAO_TALAO } from '@/presentation/componentes/rotulos-status'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Selecao } from '@/presentation/componentes/ui/campos'
-import { Cartao } from '@/presentation/componentes/ui/cartao'
 import { Dinheiro } from '@/presentation/componentes/ui/dinheiro'
 import { cn } from '@/presentation/lib/cn'
 import { dataDoFiltro, type DefinicaoFiltro, textoDoFiltro, useFiltrosNaUrl } from '@/presentation/lib/filtros-url'
@@ -58,8 +57,8 @@ export function PainelIndicadores() {
   const painel = consulta.data
 
   return (
-    <section aria-labelledby="titulo-indicadores" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <section aria-labelledby="titulo-indicadores" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-end 2xl:justify-between">
         <div>
           <h2 id="titulo-indicadores" className="font-titulo text-base font-semibold text-texto-forte">
             Indicadores do departamento
@@ -72,57 +71,69 @@ export function PainelIndicadores() {
             </p>
           )}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Selecao
-            aria-label="Área"
-            value={v.areaId ?? ''}
-            onChange={(e) => filtrosUrl.aplicar({ ...v, areaId: e.target.value })}
-            className="sm:w-48"
-          >
-            <option value="">Todas as áreas</option>
-            {(areas.data ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nome}
-              </option>
-            ))}
-          </Selecao>
-          <Selecao
-            aria-label="Congregação"
-            value={v.congregacaoId ?? ''}
-            onChange={(e) => filtrosUrl.aplicar({ ...v, congregacaoId: e.target.value })}
-            className="sm:w-52"
-          >
-            <option value="">Todas as congregações</option>
-            {(congregacoes.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </Selecao>
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
+          <AtalhosLista
+            rotulo="Período do painel"
+            atalhos={ATALHOS}
+            valor={atalho === '' ? 'mes' : (atalho ?? 'avulso')}
+            aoEscolher={(valor) => filtrosUrl.aplicar({ ...v, ...periodoDoAtalho(valor as AtalhoPeriodo) })}
+            className="mb-0"
+          />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Selecao
+              aria-label="Área"
+              value={v.areaId ?? ''}
+              onChange={(e) => filtrosUrl.aplicar({ ...v, areaId: e.target.value })}
+              className="sm:w-44"
+            >
+              <option value="">Todas as áreas</option>
+              {(areas.data ?? []).map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nome}
+                </option>
+              ))}
+            </Selecao>
+            <Selecao
+              aria-label="Congregação"
+              value={v.congregacaoId ?? ''}
+              onChange={(e) => filtrosUrl.aplicar({ ...v, congregacaoId: e.target.value })}
+              className="sm:w-52"
+            >
+              <option value="">Todas as congregações</option>
+              {(congregacoes.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </Selecao>
+          </div>
         </div>
       </div>
-      <AtalhosLista
-        rotulo="Período do painel"
-        atalhos={ATALHOS}
-        valor={atalho === '' ? 'mes' : (atalho ?? 'avulso')}
-        aoEscolher={(valor) => filtrosUrl.aplicar({ ...v, ...periodoDoAtalho(valor as AtalhoPeriodo) })}
-        className="mb-0"
-      />
 
       {consulta.isError ? (
         <AvisoErro erro={consulta.error} aoTentarDeNovo={() => void consulta.refetch()} tentando={consulta.isFetching} />
       ) : !painel ? (
         <div className="h-36 rounded-xl esqueleto" aria-busy />
       ) : (
-        <div className={cn('flex flex-col gap-4 transition-opacity', consulta.isFetching && 'opacity-60')}>
-          {/* Linha 1: a arrecadação com a tendência de 12 meses; ao lado, a operação (talões e agentes). */}
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-            <Arrecadacao painel={painel} />
-            <Operacao painel={painel} />
+        <div className={cn('flex flex-col gap-5 transition-opacity', consulta.isFetching && 'opacity-60')}>
+          {/* Um painel só, dividido por linhas finas: panorama com o mapa, faixa de indicadores e, embaixo,
+              as últimas prestações ao lado da tendência e da situação dos talões. */}
+          <div className={cn(PAINEL, 'overflow-hidden')}>
+            <Panorama painel={painel} />
+            <FaixaIndicadores painel={painel} />
+            <div className="grid border-t border-borda xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:divide-x xl:divide-borda max-xl:divide-y max-xl:divide-borda">
+              <UltimasPrestacoes painel={painel} />
+              <div className="flex min-w-0 flex-col">
+                <Tendencia painel={painel} />
+                <div className="mt-auto border-t border-borda px-5 pt-4 pb-5 lg:px-6">
+                  <SituacaoTaloes painel={painel} />
+                </div>
+              </div>
+            </div>
           </div>
-          {/* Linha 2: onde a arrecadação aconteceu, num painel só, dividido em três colunas. */}
-          <div className="overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao">
-            <div className="border-b border-borda px-5 py-3.5">
+          {/* Onde a arrecadação aconteceu, num painel só, dividido em três colunas. */}
+          <div className={cn(PAINEL, 'overflow-hidden')}>
+            <div className="border-b border-borda px-5 py-3.5 lg:px-6">
               <h3 className="text-sm font-semibold text-texto-forte">Onde a arrecadação aconteceu</h3>
               <p className="text-rotulo text-suave">Áreas, congregações e agentes no período escolhido.</p>
             </div>
@@ -140,7 +151,6 @@ export function PainelIndicadores() {
               />
             </div>
           </div>
-          <UltimasPrestacoes painel={painel} />
         </div>
       )}
     </section>
@@ -149,96 +159,126 @@ export function PainelIndicadores() {
 
 const PAINEL = 'rounded-xl border border-borda bg-superficie shadow-cartao'
 
-/** O número que mais importa, com o contexto do dia e do mês e a tendência dos últimos 12 meses. */
-function Arrecadacao({ painel }: { painel: Painel }) {
+/**
+ * Panorama: o número que mais importa (arrecadação do período, com o dia e o mês) e, ao lado, o mapa
+ * missionário no mesmo tom do fundo da aplicação, sobre uma grade discreta. O único marcador é a sede
+ * (Caruaru): o sistema não guarda a localização dos campos, então nenhum ponto é inventado.
+ */
+function Panorama({ painel }: { painel: Painel }) {
   const i = painel.indicadores
   return (
-    <div className={cn(PAINEL, 'flex min-w-0 flex-col')}>
-      <div className="flex flex-col gap-4 px-5 pt-5 pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <dl>
-            <div className="flex flex-col gap-2">
-              <dt className="text-sm font-medium text-suave">Arrecadado no período</dt>
-              <dd>
-                <Dinheiro valor={i.arrecadado} tamanho="destaque" className="text-tinta" />
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-2 text-rotulo text-suave numeros">
-            {formatarQuantidade(i.quantidadePrestacoes)} prestações de contas no período
-          </p>
-        </div>
-        <dl className="flex gap-6 sm:text-right">
+    <div className="grid lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,2fr)]">
+      <div className="flex flex-col justify-center gap-5 px-5 pt-6 pb-5 lg:px-7 lg:py-8">
+        <dl className="flex flex-col gap-1.5">
+          <dt className="text-sm font-medium text-suave">Arrecadado no período</dt>
+          <dd>
+            <Dinheiro valor={i.arrecadado} tamanho="destaque" className="text-tinta" />
+          </dd>
+        </dl>
+        <p className="-mt-3 text-rotulo text-suave numeros">
+          {formatarQuantidade(i.quantidadePrestacoes)} prestações de contas no período
+        </p>
+        <dl className="flex gap-8 border-t border-borda pt-4">
           <Miudo rotulo="Recebido hoje" texto={formatarMoeda(i.arrecadadoHoje)} />
           <Miudo rotulo="No mês" texto={formatarMoeda(i.arrecadadoMes)} />
         </dl>
       </div>
-      <div className="mt-auto border-t border-borda px-5 pt-4 pb-5">
-        <h3 className="mb-3 text-sm font-semibold text-texto-forte">Arrecadação nos últimos 12 meses</h3>
-        <GraficoColunas
-          titulo="Arrecadação nos últimos 12 meses"
-          formatar={formatarMoeda}
-          formatarEixo={(n) => moedaCurta.format(n)}
-          colunas={painel.evolucaoMensal.map((m) => {
-            const data = new Date(Number(m.mes.slice(0, 4)), Number(m.mes.slice(5, 7)) - 1, 1)
-            return {
-              chave: m.mes,
-              rotulo: format(data, 'MMM', { locale: ptBR }),
-              rotuloCompleto: format(data, "MMMM 'de' yyyy", { locale: ptBR }),
-              valor: m.valor,
-              detalhe: `${formatarQuantidade(m.folhas)} folhas`,
-            }
-          })}
-        />
-      </div>
+      <MapaMissoes />
     </div>
   )
 }
 
-/** Talões e agentes: números compactos em grade e, embaixo, a situação de todos os talões. */
-function Operacao({ painel }: { painel: Painel }) {
+/** Posição da sede (Caruaru, PE) no mapa (projeção de Miller, mesma do arquivo mapa-mundi-claro.svg). */
+const SEDE = { x: 40.0, y: 68.76 }
+
+function MapaMissoes() {
+  return (
+    <figure
+      className="relative m-0 min-h-52 overflow-hidden border-borda bg-chao max-lg:border-t lg:border-l"
+      style={{
+        backgroundImage:
+          'linear-gradient(var(--borda) 1px, transparent 1px), linear-gradient(90deg, var(--borda) 1px, transparent 1px)',
+        backgroundSize: '28px 28px',
+      }}
+    >
+      <div className="relative mx-auto aspect-[360/179] w-full max-w-[52rem] px-3 py-4 lg:px-6 lg:py-6">
+        <div className="relative size-full">
+          <img src="/marca/mapa-mundi-claro.svg" alt="" aria-hidden className="size-full select-none" draggable={false} />
+          {/* Sede da Secretaria: ponto vermelho (a chama do emblema) com um halo azul que pulsa devagar. */}
+          <span
+            className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${SEDE.x}%`, top: `${SEDE.y}%` }}
+          >
+            <span aria-hidden className="absolute inset-0 -m-2.5 rounded-full bg-acao/20 motion-safe:animate-ping" />
+            <span aria-hidden className="relative block size-3 rounded-full border-2 border-white bg-brasa shadow-cartao" />
+          </span>
+          <span
+            className="absolute ml-3 -translate-y-1/2 rounded-md bg-superficie/95 px-2 py-1 text-xs font-medium whitespace-nowrap text-texto-forte shadow-cartao"
+            style={{ left: `${SEDE.x}%`, top: `${SEDE.y}%` }}
+          >
+            Caruaru · sede
+          </span>
+        </div>
+      </div>
+      <figcaption className="sr-only">Mapa missionário com a sede da Secretaria de Missões em Caruaru, Pernambuco.</figcaption>
+    </figure>
+  )
+}
+
+/** Talões e agentes numa faixa só, separados por linhas finas (sem um cartão para cada número). */
+function FaixaIndicadores({ painel }: { painel: Painel }) {
   const i = painel.indicadores
   return (
-    <div className={cn(PAINEL, 'flex min-w-0 flex-col')}>
-      <h3 className="border-b border-borda px-5 py-3.5 text-sm font-semibold text-texto-forte">
-        Talões e agentes
-      </h3>
-      <dl className="grid grid-cols-2 [&>div]:border-borda [&>div:nth-child(even)]:border-l [&>div:nth-child(n+3)]:border-t">
-        <Bloco rotulo="Talões distribuídos">
-          <Numero valor={i.taloesDistribuidos} />
-          <span className="text-rotulo text-suave numeros">
-            {formatarQuantidade(i.taloesComAgente)} com agentes agora
-          </span>
-        </Bloco>
-        <Bloco rotulo="Agentes ativos">
-          <Numero valor={i.agentesAtivos} />
-          <span className="text-rotulo text-suave numeros">{formatarQuantidade(i.agentesInativos)} inativos</span>
-        </Bloco>
-        <Bloco rotulo="Folhas vendidas">
-          <Numero valor={i.folhasVendidas} />
-        </Bloco>
-        <Bloco rotulo="Talões com prestação">
-          <Numero valor={i.taloesEntregues} />
-          <span className="text-rotulo text-suave numeros">
-            {formatarQuantidade(i.taloesFinalizados)} finalizados
-          </span>
-        </Bloco>
-      </dl>
-      <div className="mt-auto border-t border-borda px-5 pt-4 pb-5">
-        <SituacaoTaloes painel={painel} />
-        <dl className="mt-4 grid grid-cols-2 gap-3">
-          <Miudo rotulo="No estoque" texto={formatarQuantidade(i.taloesDisponiveis)} />
-        </dl>
-      </div>
+    <dl className="grid grid-cols-2 border-t border-borda sm:grid-cols-3 xl:grid-cols-5 [&>div]:border-borda max-sm:[&>div:nth-child(even)]:border-l max-sm:[&>div:nth-child(n+3)]:border-t sm:max-xl:[&>div:not(:nth-child(3n+1))]:border-l sm:max-xl:[&>div:nth-child(n+4)]:border-t xl:[&>div+div]:border-l">
+      <Indicador rotulo="Talões distribuídos" valor={i.taloesDistribuidos}>
+        {formatarQuantidade(i.taloesComAgente)} com agentes agora
+      </Indicador>
+      <Indicador rotulo="Agentes ativos" valor={i.agentesAtivos}>
+        {formatarQuantidade(i.agentesInativos)} inativos
+      </Indicador>
+      <Indicador rotulo="Folhas vendidas" valor={i.folhasVendidas} />
+      <Indicador rotulo="Talões com prestação" valor={i.taloesEntregues}>
+        {formatarQuantidade(i.taloesFinalizados)} finalizados
+      </Indicador>
+      <Indicador rotulo="No estoque" valor={i.taloesDisponiveis}>
+        talões disponíveis
+      </Indicador>
+    </dl>
+  )
+}
+
+function Indicador({ rotulo, valor, children }: { rotulo: string; valor: number; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 px-5 py-4 lg:px-6">
+      <dt className="text-rotulo font-medium text-suave">{rotulo}</dt>
+      <dd className="flex flex-col gap-0.5">
+        <Numero valor={valor} />
+        {children && <span className="text-rotulo text-suave numeros">{children}</span>}
+      </dd>
     </div>
   )
 }
 
-function Bloco({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+/** Tendência: a arrecadação dos últimos 12 meses. */
+function Tendencia({ painel }: { painel: Painel }) {
   return (
-    <div className="flex flex-col gap-1 px-5 py-4">
-      <dt className="text-rotulo font-medium text-suave">{rotulo}</dt>
-      <dd className="flex flex-col gap-0.5">{children}</dd>
+    <div className="px-5 pt-5 pb-4 lg:px-6">
+      <h3 className="mb-3 text-sm font-semibold text-texto-forte">Arrecadação nos últimos 12 meses</h3>
+      <GraficoColunas
+        titulo="Arrecadação nos últimos 12 meses"
+        formatar={formatarMoeda}
+        formatarEixo={(n) => moedaCurta.format(n)}
+        colunas={painel.evolucaoMensal.map((m) => {
+          const data = new Date(Number(m.mes.slice(0, 4)), Number(m.mes.slice(5, 7)) - 1, 1)
+          return {
+            chave: m.mes,
+            rotulo: format(data, 'MMM', { locale: ptBR }),
+            rotuloCompleto: format(data, "MMMM 'de' yyyy", { locale: ptBR }),
+            valor: m.valor,
+            detalhe: `${formatarQuantidade(m.folhas)} folhas`,
+          }
+        })}
+      />
     </div>
   )
 }
@@ -321,19 +361,19 @@ function Ranking({
 
 function UltimasPrestacoes({ painel }: { painel: Painel }) {
   return (
-    <Cartao>
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <div className="min-w-0 px-5 pt-5 pb-3 lg:px-6">
+      <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-texto-forte">Últimas prestações de contas</h3>
         <Link to="/contribuicoes" className="inline-flex items-center gap-1 text-sm font-medium text-acao hover:underline">
           Ver todas <ChevronRight className="size-4" aria-hidden />
         </Link>
       </div>
       {painel.ultimasPrestacoes.length === 0 ? (
-        <p className="text-corpo text-suave">Nenhuma prestação de contas registrada ainda.</p>
+        <p className="py-6 text-corpo text-suave">Nenhuma prestação de contas registrada ainda.</p>
       ) : (
         <ul className="divide-y divide-borda">
           {painel.ultimasPrestacoes.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+            <li key={p.id} className="flex items-center justify-between gap-3 py-3">
               <span className="min-w-0">
                 <span className="block truncate font-medium text-texto-forte">{p.agente.nome}</span>
                 <span className="block text-sm text-suave numeros">
@@ -348,6 +388,6 @@ function UltimasPrestacoes({ painel }: { painel: Painel }) {
           ))}
         </ul>
       )}
-    </Cartao>
+    </div>
   )
 }
