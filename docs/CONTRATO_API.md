@@ -47,7 +47,7 @@ bloqueiam por 15 minutos (o bloqueio dobra a cada reincidência, até 24 horas).
 ## Usuários (perfis administrativos)
 
 `Usuario`: `{ id, login, nome, email, perfil, status, criadoEm, atualizadoEm, versao }`.
-Perfis: `ADMIN`, `PASTOR`, `COORDENACAO`, `FINANCEIRO`, `AGENTE`. Situação: `ATIVO`, `INATIVO`.
+Perfis: `ADMIN`, `PASTOR`, `COORDENACAO`, `AGENTE`. Situação: `ATIVO`, `INATIVO`.
 
 | Método e rota | Corpo / parâmetros | Resposta |
 |---|---|---|
@@ -66,7 +66,8 @@ ativo; mudar senha, perfil ou situação encerra as sessões do usuário alterad
 
 | Método e rota | Parâmetros | Resposta |
 |---|---|---|
-| `GET /auditoria` | `usuarioLogin`, `operacao`, `entidade`, `registroId`, `desde`, `ate` (AAAA-MM-DD, inclusivas, até 366 dias), paginação | 200 página de `{ id, dataHora, usuarioLogin, operacao, entidade, registroId, antes, depois, resultado, ip }` |
+| `GET /auditoria` | `usuarioLogin` (começo do login), `operacao`, `resultado`, `entidade`, `registroId`, `desde`, `ate` (AAAA-MM-DD, inclusivas, até 366 dias), paginação | 200 página de `{ id, dataHora, usuarioLogin, operacao, entidade, registroId, resultado, temDetalhes, alteracao }` (IP e requisição ficam só no banco) |
+| `GET /auditoria/{id}` | — | 200 `{ id, dataHora, usuarioLogin, operacao, entidade, registroId, resultado, antes, depois }` (antes/depois em JSON, credenciais mascaradas); 404 |
 
 Operações registradas na Fase 1: `LOGIN`, `LOGIN_FALHA`, `LOGOUT`, `USUARIO_CRIADO`, `USUARIO_ALTERADO`,
 `USUARIO_INATIVADO`, `USUARIO_REATIVADO`, `SENHA_ALTERADA`, `SENHA_REDEFINIDA`. `antes`/`depois` nunca contêm senhas.
@@ -78,7 +79,7 @@ Operações acrescentadas na Fase 2: `AREA_CRIADA`, `AREA_ALTERADA`, `CONGREGACA
 
 ## Áreas e congregações (perfis administrativos)
 
-`CadastroApoio`: `{ id, nome, ativo, versao }`. Mesmas rotas para `/areas` e `/congregacoes`.
+`CadastroApoio`: `{ id, nome, ativo, versao, area, totalCongregacoes }`. `area` (`{ id, nome, ativo }`) só na congregação (nula numa congregação antiga ainda sem área); `totalCongregacoes` só em `GET /areas`. Mesmas rotas para `/areas` e `/congregacoes`; o corpo da congregação leva `areaId` (obrigatório, área ativa).
 
 | Método e rota | Corpo / parâmetros | Resposta |
 |---|---|---|
@@ -87,6 +88,10 @@ Operações acrescentadas na Fase 2: `AREA_CRIADA`, `AREA_ALTERADA`, `CONGREGACA
 | `POST /areas` | `{ nome }` | 201; 409 `detalhesErro.nome` se o nome já existe (sem diferenciar maiúsculas) |
 | `PUT /areas/{id}` | `If-Match`; `{ nome }` | 200 |
 | `PATCH /areas/{id}/ativo` | `{ ativo }` | 200 |
+| `DELETE /areas/{id}` | — | 204; 409 se congregações, agentes ou prestações usam a área (a mensagem diz quantos e sugere inativar) |
+| `GET /congregacoes` | `nome`, `ativo`, `areaId`, paginação | 200 página de `CadastroApoio` com `area` |
+| `POST /congregacoes`, `PUT /congregacoes/{id}` | `{ nome, areaId }` (PUT com `If-Match`) | 201/200; 400 `detalhesErro.areaId` sem área; 404 área inexistente; 422 área inativa |
+| `DELETE /congregacoes/{id}` | — | 204; 409 se agentes ou prestações usam a congregação |
 
 ## Agentes missionários (perfis administrativos)
 
@@ -126,17 +131,16 @@ CPF é opcional (11 dígitos válidos, único). Congregação e área inativas s
 ## Prestações de contas (perfis administrativos)
 
 `Prestacao`: `{ id, talao: {id, numero, valorFace}, agente, congregacao, area, dataPrestacao, quantidadeFolhas,
-valorUnitario, valorTotal, finalizaTalao, origem, observacoes?, registradoPor?, registradoEm, estornada, estornadaEm?,
-estornadaPor?, motivoEstorno? }`. Folhas vendidas = valor recebido na data da prestação. Congregação e área são as do
-agente no dia do lançamento. Prestação não é editada nem apagada: corrigir é estornar e lançar de novo.
+valorUnitario, valorTotal, finalizaTalao, origem, observacoes?, registradoPor?, registradoEm }`. Folhas vendidas = valor recebido na data da prestação. Congregação e área são as do
+agente no dia do lançamento. Não existe estorno (regra de 11/12/2026): prestação lançada errada é excluída e lançada de novo; não há edição.
 
 | Método e rota | Corpo / parâmetros | Resposta |
 |---|---|---|
 | `POST /prestacoes` | `{ agenteId, dataPrestacao?, itens: [{ talaoId, quantidadeFolhas (1–1000), finalizaTalao, observacoes? }] }` | 201 `Prestacao[]`; tudo ou nada. 409 se algum talão não está com o agente; 422 data futura ou talão repetido; 400 quantidade < 1 |
-| `GET /prestacoes` | `agenteId`, `talaoId`, `areaId`, `congregacaoId`, `desde`, `ate`, `estornada`, paginação | 200 página (mais recente primeiro); 422 se `ate` < `desde` |
-| `GET /prestacoes/total` | mesmos filtros | 200 `{ quantidade, folhas, valor }`, sem estornadas |
+| `GET /prestacoes` | `agenteId`, `talaoId`, `areaId`, `congregacaoId`, `desde`, `ate`, paginação | 200 página (mais recente primeiro); 422 se `ate` < `desde` |
+| `GET /prestacoes/total` | mesmos filtros | 200 `{ quantidade, folhas, valor }` |
 | `GET /prestacoes/{id}` | — | 200 |
-| `POST /prestacoes/{id}/estorno` | `{ motivo }` (obrigatório, até 300) | 200; 409 se já estornada (inclusive em paralelo). Se a prestação finalizou o talão, ele volta a ficar com o agente |
+| `DELETE /prestacoes/{id}` | — | 204; 404 se não existe (inclusive a segunda de duas exclusões simultâneas); 409 se a prestação finalizou o talão e o agente está inativo. Se ela finalizou o talão, ele volta a ficar com o agente. Auditoria `PRESTACAO_EXCLUIDA` com o retrato do que foi apagado |
 
 ## Painel (perfis administrativos)
 
@@ -145,29 +149,25 @@ agente no dia do lançamento. Prestação não é editada nem apagada: corrigir 
 taloesComAgente, taloesDisponiveis, agentesAtivos, agentesInativos, arrecadadoHoje, arrecadadoMes }, evolucaoMensal:
 [{ mes: "AAAA-MM", valor, folhas }] (12 meses terminando no mês de `ate`), porArea, porCongregacao,
 desempenhoAgentes: [{ id, nome, valor, folhas }] (até 10), situacaoTaloes: [{ situacao, quantidade }],
-ultimasPrestacoes: Prestacao[] }`. Estornadas nunca entram.
+ultimasPrestacoes: Prestacao[] }`.
 
 ## Relatórios (perfis administrativos)
 
-Tipos: `arrecadacao-periodo`, `por-agente`, `por-area`, `por-congregacao`, `geral`. Filtros: `desde` e `ate`
-(obrigatórios, até 366 dias; senão 422), `areaId`, `congregacaoId`, `agenteId`.
+Tipos: `arrecadacao-periodo` (aba "Por período"), `por-agente`, `por-area`, `por-congregacao`, `por-talao`, `geral`.
+Filtros: `desde` e `ate` (obrigatórios, até `aplicacao.relatorios.periodo-maximo-dias` = 366 dias; senão 422),
+`areaId`, `congregacaoId`, `agenteId` (um id que não existe: 404) e `talao` (número impresso no talão, sem espaços
+nas pontas; um número que não existe: 404 "Talão nº X não encontrado."). A tela oferece só os recortes que fazem
+sentido para cada relatório (por período: área, congregação e agente; por agente: área e congregação; por
+congregação: área; por talão: número do talão, área, congregação e agente; por área e geral: só o período), e cada
+aba guarda os próprios filtros. Área, congregação e agente são os gravados na prestação no dia em que foi registrada.
 
 | Método e rota | Resposta |
 |---|---|
-| `GET /relatorios/{tipo}` | 200 `{ tipo, titulo, filtros, colunas: [{ chave, titulo, tipo: texto\|moeda\|inteiro\|data }], linhas, totais, geradoEm, historico? }`; 404 tipo desconhecido. `historico` (só `por-agente` e `por-congregacao`): `{ meses: ["jan/2026"…], linhas: [{ rotulo, valores, total }], totais }`, também no PDF e numa aba do Excel |
-| `GET /relatorios/{tipo}/arquivo?formato=pdf\|xlsx` | 200 arquivo para download, com os mesmos totais da tela; grava `RELATORIO_GERADO` na auditoria |
+| `GET /relatorios/{tipo}` | 200 `{ tipo, titulo, filtros, periodo, filtrosAplicados: [{ rotulo, valor }], resumo, colunas: [{ chave, titulo, tipo: texto\|moeda\|inteiro\|data }], linhas, totais, geradoEm, historico? }`; 404 tipo desconhecido. `resumo`: `{ valor, prestacoes, taloes, folhas, agentes, congregacoes, areas }` do recorte inteiro (talões, agentes, congregações e áreas sem repetição). Em `totais`, prestações, folhas e valor são somas das linhas; talões, agentes e congregações vêm do `resumo` (um talão em duas linhas conta uma vez). Não há subtotais: cada valor aparece uma vez na sua linha e outra no total geral. `por-congregacao` traz a coluna `area`; a soma das congregações de uma área é a linha dela em `por-area`. `por-talao`: uma linha por talão (e por agente, se o talão mudou de mãos) com `talao, agente, congregacao, valorFolha, ultima, prestacoes, folhas, valor`, na ordem do número. `historico` (só `por-agente` e `por-congregacao`): `{ meses: ["jan/2026"…], linhas: [{ rotulo, valores, total }], totais }`. `arrecadacao-periodo` acima de `aplicacao.relatorios.max-linhas` (10.000) prestações: 400 pedindo um período menor |
+| `GET /relatorios/{tipo}/arquivo?formato=pdf\|xlsx` | 200 arquivo, montado do mesmo objeto da tela (mesmas linhas, totais e histórico); grava `RELATORIO_GERADO` na auditoria (`tipo, formato, filtros, linhas, valor`). PDF: moldura institucional em todas as páginas (logomarca, igreja, Secretaria de Missões, título, período; rodapé com emissão e "Página X de Y"), ficha (período, filtros, gerado em, emitido por), indicadores, tabela com cabeçalho repetido a cada página e total geral; paisagem quando as colunas não cabem. Excel: identificação, ficha e resumo em pares rótulo/valor, tabela com números e datas como células numéricas, larguras medidas pelo conteúdo, filtro automático, linha "Total"; impressão em A4 ajustada à largura com o cabeçalho repetido |
 
-## Relatórios por e-mail (perfis administrativos)
-
-Exige SMTP configurado (`MAIL_HOST`); sem ele, `POST` responde 409. Envio com até 3 tentativas e disjuntor; a falha
-fica registrada (`situacao: FALHOU`, `erro`) para reenvio.
-
-| Método e rota | Resposta |
-|---|---|
-| `GET /emails/configuracao` | 200 `{ habilitado }` |
-| `POST /emails` | corpo `{ tipo, formato: pdf\|xlsx, desde, ate, areaId?, congregacaoId?, agenteId?, destinatario, assunto? (≤200), mensagem? (≤2000) }` → 201 `EnvioEmail`; 400 validação; 409 sem SMTP |
-| `POST /emails/{id}/reenvio` | 201 `EnvioEmail` novo (`reenvioDeId` aponta o original), mesmos filtros e destinatário |
-| `GET /emails?situacao=ENVIADO\|FALHOU` | paginação → 200 página de `{ id, relatorio, titulo, formato, filtros, destinatario, assunto, mensagem, situacao, erro, tentativas, enviadoPor, criadoEm, enviadoEm, reenvioDeId }` |
+O envio de relatórios por e-mail foi retirado em 11/12/2026 (as rotas `/emails` não existem mais). Os registros
+antigos de `EMAIL_ENVIADO`/`EMAIL_FALHOU` continuam no histórico de operações, que é somente leitura.
 
 ## Recuperação de senha (pública)
 
@@ -206,5 +206,5 @@ importação de agentes é cadastrada (avisado na prévia). Prestação importad
 | `GET /me/taloes/{id}/associacoes` | 200, somente os períodos do próprio agente |
 | `GET /me/taloes/{id}/extrato.pdf` | 200 `application/pdf`, somente os próprios períodos |
 | `GET /me/prestacoes` | `desde?`, `ate?`, paginação → 200 página das próprias prestações (sem quem lançou) |
-| `GET /me/resumo` | 200 `{ taloesComigo, folhasMes, valorMes, folhasAno, valorAno, valorTotal }` (sem estornadas) |
+| `GET /me/resumo` | 200 `{ taloesComigo, folhasMes, valorMes, folhasAno, valorAno, valorTotal }` |
 | `GET /me/entregas` | 200 `[{ id, talao, inicio, fim?, motivoFim? }]`, todas as vezes que recebeu um talão |

@@ -1,6 +1,6 @@
 # Matriz de permissões
 
-Perfis: **ADMIN**, **PASTOR**, **COORDENACAO**, **FINANCEIRO** (administrativos, com acesso idêntico por decisão da
+Perfis: **ADMIN**, **PASTOR**, **COORDENACAO** (administrativos, com acesso idêntico por decisão da
 coordenação em 09/12/2026) e **AGENTE** (agente missionário, somente os próprios dados).
 
 Toda regra é aplicada no backend (`WebSecurityConfigurations` e serviços). O frontend apenas esconde o que o backend
@@ -9,7 +9,7 @@ já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 
 ## Fase 1 (implementada)
 
-| Rota | ADMIN / PASTOR / COORDENACAO / FINANCEIRO | AGENTE | Sem token |
+| Rota | ADMIN / PASTOR / COORDENACAO | AGENTE | Sem token |
 |---|---|---|---|
 | `POST /autenticacao/login` | público | público | público |
 | `POST /autenticacao/logout` | sim | sim | 401 |
@@ -40,8 +40,8 @@ já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 
 | Rota | Administrativos | AGENTE | Sem token |
 |---|---|---|---|
-| `GET/POST /areas`, `GET/PUT /areas/{id}`, `PATCH /areas/{id}/ativo` | sim | 403 | 401 |
-| `GET/POST /congregacoes`, `GET/PUT /congregacoes/{id}`, `PATCH /congregacoes/{id}/ativo` | sim | 403 | 401 |
+| `GET/POST /areas`, `GET/PUT /areas/{id}`, `PATCH /areas/{id}/ativo`, `DELETE /areas/{id}` | sim | 403 | 401 |
+| `GET/POST /congregacoes`, `GET/PUT /congregacoes/{id}`, `PATCH /congregacoes/{id}/ativo`, `DELETE /congregacoes/{id}` | sim | 403 | 401 |
 | `GET/POST /agentes`, `GET/PUT/DELETE /agentes/{id}`, `PATCH /agentes/{id}/situacao`, `POST /agentes/{id}/acesso` | sim | 403 | 401 |
 | `GET/POST /taloes`, `GET/PUT/DELETE /taloes/{id}`, `PATCH /taloes/{id}/ativo` | sim | 403 | 401 |
 | `POST /taloes/{id}/associacao`, `POST /taloes/{id}/associacao/encerrar`, `GET /taloes/{id}/associacoes`, `GET /taloes/{id}/extrato.pdf` | sim | 403 | 401 |
@@ -51,7 +51,7 @@ já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 
 | Rota | Administrativos | AGENTE | Sem token |
 |---|---|---|---|
-| `GET/POST /prestacoes`, `GET /prestacoes/total`, `GET /prestacoes/{id}`, `POST /prestacoes/{id}/estorno` | sim | 403 | 401 |
+| `GET/POST /prestacoes`, `GET /prestacoes/total`, `GET /prestacoes/{id}`, `DELETE /prestacoes/{id}` | sim | 403 | 401 |
 | `GET /painel` | sim | 403 | 401 |
 | `GET /relatorios/{tipo}`, `GET /relatorios/{tipo}/arquivo` | sim | 403 | 401 |
 | `GET /me/prestacoes`, `GET /me/resumo`, `GET /me/entregas` | 403 | sim (somente os próprios) | 401 |
@@ -60,7 +60,6 @@ já nega. As tabelas das Fases 1 e 2 são verificadas rota a rota pelo teste
 
 | Rota | Administrativos | AGENTE | Sem token |
 |---|---|---|---|
-| `GET/POST /emails`, `GET /emails/configuracao`, `POST /emails/{id}/reenvio` | sim | 403 | 401 |
 | `GET/POST /importacoes`, `GET /importacoes/{id}`, `GET /importacoes/{id}/linhas`, `POST /importacoes/{id}/previa\|confirmacao\|descarte`, `GET /importacoes/modelo/{tipo}` | sim | 403 | 401 |
 | `GET /autenticacao/recuperacao/disponivel`, `POST /autenticacao/recuperacao`, `POST /autenticacao/recuperacao/redefinir` | público | público | público |
 
@@ -69,8 +68,8 @@ Conferido por `MatrizPermissoesIntegracaoTest` (420 combinações de rota × per
 ### Regras de serviço da Fase 3
 
 - Prestação só para talão que está com o agente informado (bloqueio pessimista no talão); senão 409 e nada é gravado.
-- Prestação não é editada nem excluída: o estorno marca a linha (motivo, quem, quando) e a tira de todas as somas.
-  Estorno duplo, inclusive simultâneo, recebe 409. Estornar a prestação que finalizou o talão o devolve ao agente.
+- Não existe estorno. Prestação não é editada: lançada errada, é excluída (auditoria `PRESTACAO_EXCLUIDA`) e lançada
+  de novo. Excluir a prestação que finalizou o talão o devolve ao agente (409 se o agente estiver inativo).
 - Relatórios em tela, PDF e Excel saem do mesmo objeto (totais iguais); gerar arquivo fica na auditoria.
 
 ### Regras de serviço da Fase 2
@@ -91,9 +90,9 @@ Conferido por `MatrizPermissoesIntegracaoTest` (420 combinações de rota × per
 | Gerenciar usuários e perfis | sim | não |
 | Cadastrar, editar e inativar agentes | sim | não |
 | Talões e associações | sim | não |
-| Lançar e estornar prestação de contas | sim | não |
+| Lançar e excluir prestação de contas | sim | não |
 | Painel consolidado | sim | não (somente os próprios totais) |
-| Relatórios, exportação e e-mail | sim | não |
+| Relatórios e exportação (PDF e Excel) | sim | não |
 | Importar planilhas | sim | não |
 | Auditoria | sim | não |
 | Ver os próprios dados, talões e prestações | sim | sim |

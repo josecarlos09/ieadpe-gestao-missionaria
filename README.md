@@ -3,12 +3,12 @@
 Plataforma para a coordenação do Departamento de Missões da Assembleia de Deus em Pernambuco, Filial Caruaru, gerenciar
 agentes missionários, talões de contribuição, prestações de contas, relatórios e auditoria, substituindo as planilhas.
 
-> **Situação (10/12/2026): Fases 1, 2 e 3 concluídas.** Fase 3: prestações de contas com estorno (Contribuições),
+> **Situação (10/12/2026): Fases 1, 2 e 3 concluídas.** Fase 3: prestações de contas (Contribuições; sem estorno — lançamento errado é excluído e lançado de novo),
 > painel com indicadores e gráficos, cinco relatórios em tela, PDF e Excel, e na área do agente Minhas contribuições e
 > Meu histórico.
 >
 > **Fases 1 e 2:** Fase 1: estrutura, segurança, perfis, login, layout
-> institucional, gestão de usuários, trilha de auditoria e Docker. Fase 2: áreas e congregações (Configurações),
+> institucional, gestão de usuários, trilha de auditoria e Docker. Fase 2: áreas e congregações (tela Áreas e Congregações; toda congregação pertence a uma área),
 > agentes missionários (com acesso opcional), talões (cadastro em lote, entrega, transferência, devolução, finalização,
 > linha do tempo e extrato em PDF) e a área do agente (Meu painel, Meus talões, Meu cadastro). Próxima fase:
 > importação de planilhas e e-mail (4). Design e plano: [`docs/superpowers`](docs/superpowers).
@@ -54,10 +54,10 @@ Abra `http://localhost:<APP_PORT>` e entre com `ADMIN_LOGIN`/`ADMIN_SENHA`.
 
 ### E-mail (opcional)
 
-Relatórios por e-mail e "Esqueceu a senha?" usam SMTP. Preencha no `.env` `MAIL_HOST`, `MAIL_PORT` (587),
+O "Esqueceu a senha?" usa SMTP. Preencha no `.env` `MAIL_HOST`, `MAIL_PORT` (587),
 `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` e confira `APP_PUBLIC_URL` (vai no
-link de redefinição). Sem `MAIL_HOST` o sistema funciona normalmente: o botão de envio aparece desativado e o login
-continua orientando a falar com a coordenação.
+link de redefinição). Sem `MAIL_HOST` o sistema funciona normalmente: o login continua orientando a falar com a
+coordenação. (Os relatórios não são mais enviados por e-mail: saem em PDF, para imprimir, e em Excel.)
 
 ## Desenvolvimento
 

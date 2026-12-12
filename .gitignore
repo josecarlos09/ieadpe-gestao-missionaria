@@ -27,3 +27,6 @@ coverage/
 .classpath
 .project
 .settings/
+
+# Credenciais locais de demonstração
+*.local.md
