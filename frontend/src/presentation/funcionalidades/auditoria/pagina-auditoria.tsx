@@ -1,20 +1,26 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronDown, ScrollText } from 'lucide-react'
+import { ChevronRight, ScrollText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import type { FiltrosAuditoria } from '@/application/portas/repositorio-auditoria'
-import type { RegistroAuditoria } from '@/domain/entidades/auditoria'
-import { OPERACOES_AUDITORIA } from '@/domain/entidades/enumeracoes'
+import type { ResumoAuditoria } from '@/domain/entidades/auditoria'
+import { OPERACOES_AUDITORIA, RESULTADOS_AUDITORIA } from '@/domain/entidades/enumeracoes'
 import { type Paginacao, TAMANHO_PAGINA_MAXIMO } from '@/domain/paginacao'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import { PainelFiltros } from '@/presentation/componentes/filtros/painel-filtros'
-import { ROTULO_OPERACAO_AUDITORIA } from '@/presentation/componentes/rotulos-status'
+import {
+  CabecalhoLista,
+  SecaoConsulta,
+  SecaoListagem,
+} from '@/presentation/componentes/lista/secoes-lista'
+import {
+  ROTULO_OPERACAO_AUDITORIA,
+  ROTULO_RESULTADO_AUDITORIA,
+} from '@/presentation/componentes/rotulos-status'
 import { SeloResultado } from '@/presentation/componentes/selos-status'
 import { Paginador } from '@/presentation/componentes/tabela/paginador'
 import { usePaginacao } from '@/presentation/componentes/tabela/use-paginacao'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
-import { EsqueletoCartoes } from '@/presentation/componentes/ui/esqueleto'
-import { EstadoVazio } from '@/presentation/componentes/ui/estado-vazio'
+import { EstadoVazio, type EstadoVazioProps } from '@/presentation/componentes/ui/estado-vazio'
 import { useCasosDeUso } from '@/presentation/contexto/casos-de-uso'
 import { cn } from '@/presentation/lib/cn'
 import {
@@ -24,8 +30,12 @@ import {
   useFiltrosNaUrl,
   type ValoresFiltro,
 } from '@/presentation/lib/filtros-url'
-import { formatarDataHora, ouTraco } from '@/presentation/lib/formatadores'
+import { formatarDataHora, formatarQuantidade, ouTraco } from '@/presentation/lib/formatadores'
 
+import { FolhaDetalheAuditoria } from './folha-detalhe-auditoria'
+import { rotuloEntidade } from './rotulos-auditoria'
+
+const SEM_REGISTROS: ResumoAuditoria[] = []
 const PAGINACAO_INICIAL: Paginacao<'dataHora'> = {
   pagina: 0,
   tamanho: TAMANHO_PAGINA_MAXIMO,
@@ -33,13 +43,17 @@ const PAGINACAO_INICIAL: Paginacao<'dataHora'> = {
   direcao: 'desc',
 }
 
+/**
+ * Usuário, operação e resultado ficam à vista; o período (datas) abre em "Mais filtros" e vale ao tocar em
+ * "Aplicar filtros". Tudo mora na URL: voltar do navegador e trocar de página mantêm a consulta.
+ */
 const FILTROS: DefinicaoFiltro[] = [
   {
     chave: 'usuarioLogin',
     rotulo: 'Usuário',
     tipo: 'texto',
     principal: true,
-    placeholder: 'Quem fez (login)',
+    placeholder: 'Login de quem fez (começo do login)',
   },
   {
     chave: 'operacao',
@@ -50,6 +64,15 @@ const FILTROS: DefinicaoFiltro[] = [
       rotulo: ROTULO_OPERACAO_AUDITORIA[valor],
     })),
   },
+  {
+    chave: 'resultado',
+    rotulo: 'Resultado',
+    tipo: 'opcoes',
+    opcoes: RESULTADOS_AUDITORIA.map((valor) => ({
+      valor,
+      rotulo: ROTULO_RESULTADO_AUDITORIA[valor],
+    })),
+  },
   { chave: 'desde', rotulo: 'De', tipo: 'data' },
   { chave: 'ate', rotulo: 'Até', tipo: 'data' },
 ]
@@ -58,6 +81,7 @@ function paraFiltros(valores: ValoresFiltro): FiltrosAuditoria {
   const filtros: FiltrosAuditoria = {
     usuarioLogin: textoDoFiltro(valores.usuarioLogin),
     operacao: opcaoDoFiltro(valores.operacao, OPERACOES_AUDITORIA),
+    resultado: opcaoDoFiltro(valores.resultado, RESULTADOS_AUDITORIA),
     desde: textoDoFiltro(valores.desde),
     ate: textoDoFiltro(valores.ate),
   }
@@ -66,7 +90,11 @@ function paraFiltros(valores: ValoresFiltro): FiltrosAuditoria {
   ) as FiltrosAuditoria
 }
 
-/** Trilha de auditoria: quem fez o quê, quando e com qual resultado. Somente leitura. */
+/**
+ * Histórico de operações: quem fez o quê, quando e com qual resultado. Somente leitura. A lista traz só o
+ * resumo (uma linha por operação, mais recentes primeiro, paginada no banco); o que mudou é buscado só ao abrir
+ * o detalhe de uma linha.
+ */
 export function PaginaAuditoria() {
   const { listar } = useCasosDeUso().auditoria
   const filtrosUrl = useFiltrosNaUrl(FILTROS)
@@ -77,159 +105,204 @@ export function PaginaAuditoria() {
     queryFn: () => listar.executar(filtros, paginacao),
     placeholderData: keepPreviousData,
   })
-  const registros = consulta.data?.itens ?? []
+  const [aberto, setAberto] = useState<ResumoAuditoria>()
+  const registros = consulta.data?.itens ?? SEM_REGISTROS
   const filtrando = Object.keys(filtros).length > 0
+
+  const vazio: EstadoVazioProps = filtrando
+    ? {
+        motivo: 'filtro',
+        titulo: 'Nenhuma operação com esses filtros.',
+        descricao: 'Confira o login ou o período, ou tire algum filtro.',
+        acao: { rotulo: 'Limpar filtros', aoClicar: filtrosUrl.limpar },
+      }
+    : {
+        icone: ScrollText,
+        titulo: 'Nenhuma operação registrada ainda.',
+      }
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Histórico de operações"
-        descricao="Tudo o que foi feito no sistema, por quem e quando. Os registros não podem ser alterados."
-      />
-      <PainelFiltros rotulo="Filtrar o histórico" definicoes={FILTROS} filtros={filtrosUrl} />
+      <CabecalhoLista titulo="Histórico de operações" />
 
-      {consulta.isError ? (
-        <AvisoErro
-          erro={consulta.error}
-          aoTentarDeNovo={() => void consulta.refetch()}
-          tentando={consulta.isFetching}
+      <SecaoConsulta titulo="Consultar histórico">
+        <PainelFiltros
+          buscando={consulta.isFetching}
+          rotulo="Filtrar o histórico"
+          definicoes={FILTROS}
+          filtros={filtrosUrl}
         />
-      ) : registros.length === 0 ? (
-        consulta.isFetching ? (
-          <EsqueletoCartoes />
-        ) : (
-          <EstadoVazio
-            icone={ScrollText}
-            motivo={filtrando ? 'filtro' : undefined}
-            titulo={
-              filtrando
-                ? 'Nenhuma operação com esses filtros.'
-                : 'Nenhuma operação registrada ainda.'
-            }
-            acao={
-              filtrando ? { rotulo: 'Limpar os filtros', aoClicar: filtrosUrl.limpar } : undefined
-            }
-          />
-        )
-      ) : (
-        <>
-          <ol
-            className={cn(
-              // Um registro por linha, num painel só: é um livro de registros, não uma pilha de cartões.
-              'divide-y divide-borda overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao transition-opacity',
-              consulta.isFetching && 'opacity-55',
-            )}
-            aria-busy={consulta.isFetching}
-          >
-            {registros.map((registro) => (
-              <ItemAuditoria key={registro.id} registro={registro} />
-            ))}
-          </ol>
-          {consulta.data && (
+      </SecaoConsulta>
+
+      <SecaoListagem
+        titulo={filtrando ? 'Resultado da consulta' : 'Operações'}
+        total={consulta.data?.totalItens}
+        totalLimitado={consulta.data?.totalLimitado}
+        acessorio={
+          consulta.data?.totalLimitado && (
+            <p className="text-sm text-suave">
+              Mostrando as {formatarQuantidade(consulta.data.totalItens)} mais recentes. Filtre para
+              ver as anteriores.
+            </p>
+          )
+        }
+        rodape={
+          !consulta.isError &&
+          consulta.data &&
+          consulta.data.totalItens > 0 && (
             <Paginador
               pagina={consulta.data}
               aoMudarPagina={irParaPagina}
               aoMudarTamanho={mudarTamanho}
             />
-          )}
-        </>
-      )}
+          )
+        }
+      >
+        {consulta.isError ? (
+          <div className="px-4 pb-4 lg:px-5 lg:pb-5">
+            <AvisoErro
+              erro={consulta.error}
+              aoTentarDeNovo={() => void consulta.refetch()}
+              tentando={consulta.isFetching}
+            />
+          </div>
+        ) : (
+          <ListaOperacoes
+            registros={registros}
+            carregando={consulta.isFetching}
+            vazio={vazio}
+            aoAbrir={setAberto}
+          />
+        )}
+      </SecaoListagem>
+
+      {aberto && <FolhaDetalheAuditoria resumo={aberto} aoFechar={() => setAberto(undefined)} />}
     </>
   )
 }
 
-function ItemAuditoria({ registro }: { registro: RegistroAuditoria }) {
-  const [aberto, setAberto] = useState(false)
-  const temEstado = Boolean(registro.antes ?? registro.depois)
-  const idDetalhe = `auditoria-${registro.id}`
+const GRADE_LISTA =
+  'lg:grid lg:grid-cols-[10.5rem_minmax(0,1.6fr)_minmax(0,1fr)_7rem_9.5rem] lg:items-center lg:gap-5'
+
+/**
+ * Uma linha por operação, sem divisórias nem caixas: o espaço e o realce ao passar o mouse separam os registros.
+ * No computador, colunas alinhadas (quando, operação e registro afetado, quem, resultado, detalhes); no celular, a
+ * operação e o resultado em cima, quando e quem embaixo.
+ */
+function ListaOperacoes({
+  registros,
+  carregando,
+  vazio,
+  aoAbrir,
+}: {
+  registros: ResumoAuditoria[]
+  carregando: boolean
+  vazio: EstadoVazioProps
+  aoAbrir: (registro: ResumoAuditoria) => void
+}) {
+  if (registros.length === 0) {
+    if (carregando) return <EsqueletoLinhas />
+    return <EstadoVazio {...vazio} embutido className="py-12" />
+  }
   return (
-    <li className="px-5 py-3.5 transition-colors hover:bg-gelo/50">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-semibold text-texto-forte">
-            {ROTULO_OPERACAO_AUDITORIA[registro.operacao]}
-          </p>
-          <p className="mt-0.5 text-sm text-suave">
-            <time dateTime={registro.dataHora.toISOString()} className="numeros">
-              {formatarDataHora(registro.dataHora)}
-            </time>
-            {' · '}
-            <span>{ouTraco(registro.usuarioLogin)}</span>
-            {registro.ip && <span className="max-sm:hidden"> · IP {registro.ip}</span>}
-          </p>
-        </div>
-        <SeloResultado resultado={registro.resultado} />
+    <div>
+      <div
+        aria-hidden
+        className={cn(
+          'hidden bg-chao px-5 py-2.5 text-xs font-medium tracking-wide text-suave',
+          GRADE_LISTA,
+        )}
+      >
+        <span>Data e hora</span>
+        <span>Operação</span>
+        <span>Usuário</span>
+        <span>Resultado</span>
+        <span />
       </div>
-      {temEstado && (
-        <>
-          <button
-            type="button"
-            aria-expanded={aberto}
-            aria-controls={idDetalhe}
-            onClick={() => setAberto((a) => !a)}
-            className="mt-2.5 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-tinta hover:underline"
+      <ol
+        aria-label="Operações"
+        aria-busy={carregando}
+        className={cn('transition-opacity', carregando && 'opacity-55')}
+      >
+        {registros.map((registro) => (
+          <li
+            key={registro.id}
+            // A linha toda abre o detalhe (o botão continua sendo o alvo do teclado e do leitor de tela).
+            onClick={() => aoAbrir(registro)}
+            className={cn(
+              'group grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-b border-borda/50 px-4 py-2.5 transition-colors duration-150 last:border-b-0 hover:bg-gelo/80 lg:px-5',
+              GRADE_LISTA,
+            )}
           >
-            <ChevronDown
-              className={cn('size-4 transition-transform', aberto && 'rotate-180')}
-              aria-hidden
-            />
-            Ver o que mudou
-          </button>
-          {aberto && (
-            <TabelaMudancas id={idDetalhe} antes={registro.antes} depois={registro.depois} />
-          )}
-        </>
-      )}
-    </li>
+            <time
+              dateTime={registro.dataHora.toISOString()}
+              className="text-sm text-suave numeros max-lg:col-start-1 max-lg:row-start-2"
+            >
+              {formatarDataHora(registro.dataHora)}
+              <span className="lg:hidden"> · {ouTraco(registro.usuarioLogin)}</span>
+            </time>
+            <p className="min-w-0 max-lg:col-start-1 max-lg:row-start-1">
+              <span className="text-sm font-semibold break-words text-texto-forte">
+                {ROTULO_OPERACAO_AUDITORIA[registro.operacao]}
+              </span>
+              <span className="block truncate text-xs text-suave max-lg:hidden">
+                {rotuloEntidade(registro.entidade)}
+              </span>
+            </p>
+            <span className="min-w-0 truncate text-sm text-texto max-lg:hidden">
+              {ouTraco(registro.usuarioLogin)}
+            </span>
+            <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">
+              <SeloResultado resultado={registro.resultado} />
+            </span>
+            <span className="max-lg:col-start-2 max-lg:row-start-2 max-lg:justify-self-end lg:justify-self-end">
+              <button
+                type="button"
+                onClick={(evento) => {
+                  evento.stopPropagation()
+                  aoAbrir(registro)
+                }}
+                aria-label={`${registro.alteracao ? 'Ver o que mudou' : 'Ver detalhes'}: ${ROTULO_OPERACAO_AUDITORIA[registro.operacao]}, ${formatarDataHora(registro.dataHora)}`}
+                className={cn(
+                  'inline-flex min-h-9 cursor-pointer items-center gap-0.5 rounded-md pr-1 pl-2 text-sm focus-visible:ring-2 focus-visible:ring-acao/40 focus-visible:outline-none',
+                  registro.alteracao
+                    ? 'font-semibold text-tinta'
+                    : 'font-medium text-suave group-hover:text-tinta',
+                )}
+              >
+                {registro.alteracao ? 'Ver o que mudou' : 'Detalhes'}
+                <ChevronRight
+                  className="size-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </button>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
-function valorLegivel(valor: unknown): string {
-  if (valor === null || valor === undefined || valor === '') return '—'
-  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor)
-}
-
-function TabelaMudancas({
-  id,
-  antes = {},
-  depois = {},
-}: {
-  id: string
-  antes?: Record<string, unknown>
-  depois?: Record<string, unknown>
-}) {
-  const campos = [...new Set([...Object.keys(antes), ...Object.keys(depois)])]
+/** Enquanto a primeira página chega: linhas na altura e nas colunas da lista, não cartões. */
+function EsqueletoLinhas() {
   return (
-    <div id={id} className="mt-2 overflow-x-auto rounded-lg border border-borda">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-gelo text-suave">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Campo
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Antes
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Depois
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {campos.map((campo) => {
-            const mudou = valorLegivel(antes[campo]) !== valorLegivel(depois[campo])
-            return (
-              <tr key={campo} className={cn('border-t border-borda', mudou && 'bg-acao-suave/60')}>
-                <th scope="row" className="px-3 py-2 font-medium text-texto-forte">
-                  {campo}
-                </th>
-                <td className="px-3 py-2 break-all">{valorLegivel(antes[campo])}</td>
-                <td className="px-3 py-2 break-all">{valorLegivel(depois[campo])}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+    <div role="status" aria-label="Carregando operações">
+      {Array.from({ length: 8 }, (_, i) => (
+        <div
+          key={i}
+          className={cn(
+            'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-borda/50 px-4 py-3 last:border-b-0 lg:px-5',
+            GRADE_LISTA,
+          )}
+        >
+          <span className="h-3.5 w-28 animate-pulse rounded bg-gelo max-lg:row-start-2" />
+          <span className="h-3.5 w-40 animate-pulse rounded bg-gelo max-lg:row-start-1" />
+          <span className="h-3.5 w-20 animate-pulse rounded bg-gelo max-lg:hidden" />
+          <span className="h-5 w-16 animate-pulse rounded-full bg-gelo max-lg:row-start-1" />
+          <span className="h-3.5 w-16 animate-pulse justify-self-end rounded bg-gelo max-lg:hidden" />
+        </div>
+      ))}
     </div>
   )
 }

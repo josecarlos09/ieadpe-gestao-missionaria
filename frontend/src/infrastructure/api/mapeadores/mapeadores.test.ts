@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { ErroValidacao } from '@/application/erros'
 
-import type { AuditoriaDto, UsuarioDto } from '../dtos'
-import { lerAuditoria } from './auditoria'
+import type { AuditoriaDetalheDto, UsuarioDto } from '../dtos'
+import { lerDetalheAuditoria, lerResumoAuditoria } from './auditoria'
 import { escreverData, escreverDataHora, lerData, lerDataHora } from './datas'
 import { escreverPaginacao } from './paginacao'
 import { escreverUsuario, lerUsuario } from './usuario'
@@ -73,8 +73,23 @@ describe('usuario', () => {
 })
 
 describe('auditoria', () => {
+  it('lê o resumo da lista, sem estado', () => {
+    const resumo = lerResumoAuditoria({
+      id: 'a0',
+      dataHora: '2026-12-09T13:05:00-03:00',
+      usuarioLogin: null,
+      operacao: 'LOGIN',
+      entidade: 'USUARIO',
+      resultado: 'SUCESSO',
+      temDetalhes: false,
+      alteracao: false,
+    })
+    expect(resumo.usuarioLogin).toBeUndefined()
+    expect(resumo.temDetalhes).toBe(false)
+  })
+
   it('lê data com fuso e o estado em JSON', () => {
-    const dto: AuditoriaDto = {
+    const dto: AuditoriaDetalheDto = {
       id: 'a1',
       dataHora: '2026-12-09T13:05:00-03:00',
       usuarioLogin: 'admin',
@@ -84,16 +99,15 @@ describe('auditoria', () => {
       antes: '{"status":"ATIVO"}',
       depois: '{"status":"INATIVO"}',
       resultado: 'SUCESSO',
-      ip: '10.0.0.1',
     }
-    const registro = lerAuditoria(dto)
+    const registro = lerDetalheAuditoria(dto)
     expect(registro.dataHora.toISOString()).toBe('2026-12-09T16:05:00.000Z')
     expect(registro.antes).toEqual({ status: 'ATIVO' })
     expect(registro.depois).toEqual({ status: 'INATIVO' })
   })
 
   it('tolera estado ausente ou malformado', () => {
-    const registro = lerAuditoria({
+    const registro = lerDetalheAuditoria({
       id: 'a2',
       dataHora: '2026-12-09T13:05:00-03:00',
       operacao: 'LOGIN_FALHA',

@@ -49,15 +49,24 @@ export interface LoginRespostaDto {
   usuario: UsuarioDto
 }
 
-export interface AuditoriaDto {
+export interface AuditoriaResumoDto {
   id: string
   dataHora: DataHoraComFusoApi
-  usuarioLogin?: string
+  usuarioLogin?: string | null
   operacao: OperacaoAuditoria
   entidade: string
-  registroId?: string
-  antes?: string
-  depois?: string
+  registroId?: string | null
   resultado: ResultadoAuditoria
-  ip?: string
+  temDetalhes: boolean
+  alteracao: boolean
+}
+
+export interface AuditoriaDetalheDto extends Omit<AuditoriaResumoDto, 'temDetalhes' | 'alteracao'> {
+  /** JSON do estado do registro (campos de credencial já mascarados pela API). */
+  antes?: string | null
+  depois?: string | null
+}
+
+export interface PaginaAuditoriaDto extends PaginaDto<AuditoriaResumoDto> {
+  totalLimitado: boolean
 }

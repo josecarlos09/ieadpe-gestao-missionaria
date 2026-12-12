@@ -1,10 +1,12 @@
-import type { RegistroAuditoria } from '@/domain/entidades/auditoria'
-import type { OperacaoAuditoria } from '@/domain/entidades/enumeracoes'
-import type { Pagina, Paginacao } from '@/domain/paginacao'
+import type { DetalheAuditoria, PaginaAuditoria } from '@/domain/entidades/auditoria'
+import type { OperacaoAuditoria, ResultadoAuditoria } from '@/domain/entidades/enumeracoes'
+import type { Paginacao } from '@/domain/paginacao'
 
 export interface FiltrosAuditoria {
+  /** Logins que começam com o texto (sem diferença de maiúsculas). */
   usuarioLogin?: string
   operacao?: OperacaoAuditoria
+  resultado?: ResultadoAuditoria
   entidade?: string
   registroId?: string
   /** Datas inclusivas, no fuso da aplicação (AAAA-MM-DD). */
@@ -13,8 +15,6 @@ export interface FiltrosAuditoria {
 }
 
 export interface RepositorioAuditoria {
-  listar(
-    filtros: FiltrosAuditoria,
-    paginacao: Paginacao<'dataHora'>,
-  ): Promise<Pagina<RegistroAuditoria>>
+  listar(filtros: FiltrosAuditoria, paginacao: Paginacao<'dataHora'>): Promise<PaginaAuditoria>
+  detalhar(id: string): Promise<DetalheAuditoria>
 }

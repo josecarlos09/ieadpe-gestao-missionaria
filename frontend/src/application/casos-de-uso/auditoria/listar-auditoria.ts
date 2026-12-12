@@ -3,8 +3,8 @@ import type {
   FiltrosAuditoria,
   RepositorioAuditoria,
 } from '@/application/portas/repositorio-auditoria'
-import type { RegistroAuditoria } from '@/domain/entidades/auditoria'
-import type { Pagina, Paginacao } from '@/domain/paginacao'
+import type { DetalheAuditoria, PaginaAuditoria } from '@/domain/entidades/auditoria'
+import type { Paginacao } from '@/domain/paginacao'
 
 import { dentroDosLimites, semCamposVazios } from '../comum'
 
@@ -24,10 +24,7 @@ export class ListarAuditoria {
     this.repositorio = repositorio
   }
 
-  executar(
-    filtros: FiltrosAuditoria,
-    paginacao: Paginacao<'dataHora'>,
-  ): Promise<Pagina<RegistroAuditoria>> {
+  executar(filtros: FiltrosAuditoria, paginacao: Paginacao<'dataHora'>): Promise<PaginaAuditoria> {
     const limpos = semCamposVazios(filtros)
     if (limpos.desde && limpos.ate) {
       const dias = diasEntre(limpos.desde, limpos.ate)
@@ -47,5 +44,18 @@ export class ListarAuditoria {
       }
     }
     return this.repositorio.listar(limpos, dentroDosLimites(paginacao))
+  }
+}
+
+/** O que mudou numa operação: buscado só quando a pessoa abre o detalhe. */
+export class DetalharAuditoria {
+  private readonly repositorio: RepositorioAuditoria
+
+  constructor(repositorio: RepositorioAuditoria) {
+    this.repositorio = repositorio
+  }
+
+  executar(id: string): Promise<DetalheAuditoria> {
+    return this.repositorio.detalhar(id)
   }
 }
