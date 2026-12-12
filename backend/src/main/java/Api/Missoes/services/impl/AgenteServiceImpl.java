@@ -11,6 +11,7 @@ import Api.Missoes.enums.StatusUsuario;
 import Api.Missoes.exceptions.ConflitoEstadoException;
 import Api.Missoes.exceptions.DuplicidadeException;
 import Api.Missoes.exceptions.NotFoundException;
+import Api.Missoes.exceptions.RegraNegocioException;
 import Api.Missoes.exceptions.VersaoDesatualizadaException;
 import Api.Missoes.models.AgenteModel;
 import Api.Missoes.repositorys.AgenteRepository;
@@ -172,6 +173,12 @@ public class AgenteServiceImpl implements AgenteService {
         agente.setObservacoes(vazioParaNulo(dto.observacoes()));
         if (agente.getCongregacao() == null || !agente.getCongregacao().getId().equals(dto.congregacaoId())) {
             agente.setCongregacao(congregacoes.buscarAtivo(dto.congregacaoId()));
+        }
+        // A área do agente é a da congregação; só congregações antigas ainda sem área aceitam qualquer área.
+        var areaDaCongregacao = agente.getCongregacao().getArea();
+        if (areaDaCongregacao != null && !areaDaCongregacao.getId().equals(dto.areaId())) {
+            throw new RegraNegocioException("A congregação \"" + agente.getCongregacao().getNome()
+                    + "\" pertence à área \"" + areaDaCongregacao.getNome() + "\".");
         }
         if (agente.getArea() == null || !agente.getArea().getId().equals(dto.areaId())) {
             agente.setArea(areas.buscarAtivo(dto.areaId()));

@@ -33,9 +33,24 @@ class CadastroApoioControllerTest extends IntegracaoBase {
         return base + " " + UUID.randomUUID().toString().substring(0, 6);
     }
 
+    /** Área nova (ativa), para as congregações dos testes. */
+    private String novaArea(String token) throws Exception {
+        String corpo = mvc.perform(post("/areas").header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"" + unico("Área") + "\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(corpo, "$.id");
+    }
+
+    /** O corpo do cadastro: congregação leva sempre uma área. */
+    private String corpo(String rota, String token, String nome) throws Exception {
+        return rota.equals("/congregacoes")
+                ? "{\"nome\":\"" + nome + "\",\"areaId\":\"" + novaArea(token) + "\"}"
+                : "{\"nome\":\"" + nome + "\"}";
+    }
+
     private String criar(String rota, String token, String nome) throws Exception {
         String corpo = mvc.perform(post(rota).header("Authorization", bearer(token))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"" + nome + "\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo(rota, token, nome)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("ETag", "\"0\""))
                 .andExpect(jsonPath("$.ativo").value(true))
@@ -63,7 +78,7 @@ class CadastroApoioControllerTest extends IntegracaoBase {
         String nome = unico("Centro");
         criar(rota, token, nome);
         mvc.perform(post(rota).header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"  " + nome.toUpperCase() + " \"}"))
+                        .content(corpo(rota, token, "  " + nome.toUpperCase() + " ")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detalhesErro.nome").exists());
     }
@@ -71,8 +86,9 @@ class CadastroApoioControllerTest extends IntegracaoBase {
     @ParameterizedTest
     @ValueSource(strings = {"/areas", "/congregacoes"})
     void nomeVazio400(String rota) throws Exception {
-        mvc.perform(post(rota).header("Authorization", bearer(admin())).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"   \"}"))
+        String token = admin();
+        mvc.perform(post(rota).header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content(corpo(rota, token, "   ")))
                 .andExpect(status().isBadRequest());
     }
 
@@ -82,15 +98,16 @@ class CadastroApoioControllerTest extends IntegracaoBase {
         String token = admin();
         String id = criar(rota, token, unico("Norte"));
         String novo = unico("Norte Alterado");
+        String corpoNovo = corpo(rota, token, novo);
         mvc.perform(put(rota + "/" + id).header("Authorization", bearer(token))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"" + novo + "\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoNovo))
                 .andExpect(status().isPreconditionRequired());
         mvc.perform(put(rota + "/" + id).header("Authorization", bearer(token)).header("If-Match", "\"0\"")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"" + novo + "\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoNovo))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.nome").value(novo))
                 .andExpect(header().string("ETag", "\"1\""));
         mvc.perform(put(rota + "/" + id).header("Authorization", bearer(token)).header("If-Match", "\"0\"")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"" + novo + "\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(corpoNovo))
                 .andExpect(status().isPreconditionFailed());
     }
 

@@ -14,7 +14,6 @@ import Api.Missoes.importacao.CamposImportacao;
 import Api.Missoes.importacao.LeitorPlanilha;
 import Api.Missoes.models.AgenteModel;
 import Api.Missoes.models.AreaModel;
-import Api.Missoes.models.CongregacaoModel;
 import Api.Missoes.models.ImportacaoLinhaModel;
 import Api.Missoes.models.ImportacaoModel;
 import Api.Missoes.models.PrestacaoContasModel;
@@ -77,7 +76,7 @@ public class ImportacaoServiceImpl implements ImportacaoService {
     private final AgenteService agentes;
     private final TalaoService taloes;
     private final CadastroApoioService<AreaModel> areas;
-    private final CadastroApoioService<CongregacaoModel> congregacoes;
+    private final CongregacaoServiceImpl congregacoes;
     private final UsuarioService usuarios;
     private final AuditoriaService auditoria;
 
@@ -85,7 +84,7 @@ public class ImportacaoServiceImpl implements ImportacaoService {
                                  PrestacaoContasRepository prestacoes, JdbcTemplate jdbc, EntityManager em,
                                  Validator validador, AgenteService agentes, TalaoService taloes,
                                  CadastroApoioService<AreaModel> areas,
-                                 CadastroApoioService<CongregacaoModel> congregacoes, UsuarioService usuarios,
+                                 CongregacaoServiceImpl congregacoes, UsuarioService usuarios,
                                  AuditoriaService auditoria) {
         this.importacoes = importacoes;
         this.linhas = linhas;
@@ -308,8 +307,17 @@ public class ImportacaoServiceImpl implements ImportacaoService {
             erros.add(v.getMessage());
         }
         if (!erros.isEmpty()) return erro(erros);
+        // Toda congregação pertence a uma área: a da planilha precisa bater com a já cadastrada (ou com a de uma
+        // linha anterior que vai cadastrar a mesma congregação).
+        String areaDaCongregacao = ctx.areaDaCongregacao.get(CamposImportacao.normalizar(cong));
+        if (areaDaCongregacao != null
+                && !CamposImportacao.normalizar(areaDaCongregacao).equals(CamposImportacao.normalizar(area))) {
+            return erro(List.of("A congregação \"" + cong.strip() + "\" pertence à área \"" + areaDaCongregacao
+                    + "\"."));
+        }
         if (!ctx.congregacoes.containsKey(CamposImportacao.normalizar(cong))) {
-            avisos.add("A congregação \"" + cong + "\" será cadastrada.");
+            avisos.add("A congregação \"" + cong + "\" será cadastrada na área \"" + area.strip() + "\".");
+            ctx.areaDaCongregacao.putIfAbsent(CamposImportacao.normalizar(cong), area.strip());
         }
         if (!ctx.areas.containsKey(CamposImportacao.normalizar(area))) {
             avisos.add("A área \"" + area + "\" será cadastrada.");
@@ -322,10 +330,10 @@ public class ImportacaoServiceImpl implements ImportacaoService {
             return duplicada("Já existe o agente \"" + nome + "\" nesta congregação.");
         }
         return new Resultado("VALIDA", avisos, () -> {
-            UUID congId = ctx.congregacoes.computeIfAbsent(CamposImportacao.normalizar(cong),
-                    k -> congregacoes.criar(cong.strip()).getId());
             UUID areaId = ctx.areas.computeIfAbsent(CamposImportacao.normalizar(area),
                     k -> areas.criar(area.strip()).getId());
+            UUID congId = ctx.congregacoes.computeIfAbsent(CamposImportacao.normalizar(cong),
+                    k -> congregacoes.criar(cong.strip(), areaId).getId());
             agentes.criar(new AgenteRecordDto(nome.strip(), dto.cpf(), dto.telefone(), dto.email(), congId, areaId,
                     null, dto.observacoes(), null));
         });
@@ -439,6 +447,8 @@ public class ImportacaoServiceImpl implements ImportacaoService {
     private final class Contexto {
         final Map<String, UUID> areas = new HashMap<>();
         final Map<String, UUID> congregacoes = new HashMap<>();
+        /** Congregação (normalizada) → nome da área a que pertence. */
+        final Map<String, String> areaDaCongregacao = new HashMap<>();
         final Map<String, List<AgenteRef>> agentesPorNome = new HashMap<>();
         final Set<String> agentesPorNomeCongregacao = new HashSet<>();
         final Set<String> cpfs = new HashSet<>();
@@ -451,8 +461,12 @@ public class ImportacaoServiceImpl implements ImportacaoService {
             jdbc.query("SELECT area_id, nome FROM tb_area", rs -> {
                 areas.put(CamposImportacao.normalizar(rs.getString(2)), rs.getObject(1, UUID.class));
             });
-            jdbc.query("SELECT congregacao_id, nome FROM tb_congregacao", rs -> {
+            jdbc.query("SELECT c.congregacao_id, c.nome, a.nome FROM tb_congregacao c "
+                    + "LEFT JOIN tb_area a ON a.area_id = c.area_id", rs -> {
                 congregacoes.put(CamposImportacao.normalizar(rs.getString(2)), rs.getObject(1, UUID.class));
+                if (rs.getString(3) != null) {
+                    areaDaCongregacao.put(CamposImportacao.normalizar(rs.getString(2)), rs.getString(3));
+                }
             });
             jdbc.query("SELECT a.agente_id, a.nome, c.nome, a.cpf, a.situacao FROM tb_agente a "
                     + "JOIN tb_congregacao c ON c.congregacao_id = a.congregacao_id", rs -> {
@@ -466,8 +480,7 @@ public class ImportacaoServiceImpl implements ImportacaoService {
                 taloes.put(rs.getString(2) + "|" + rs.getBigDecimal(3).stripTrailingZeros().toPlainString(),
                         new TalaoRef(rs.getObject(1, UUID.class), rs.getString(4), rs.getObject(5, UUID.class)));
             });
-            jdbc.query("SELECT talao_id, data_prestacao, quantidade_folhas, agente_id FROM tb_prestacao_contas "
-                    + "WHERE NOT estornada", rs -> {
+            jdbc.query("SELECT talao_id, data_prestacao, quantidade_folhas, agente_id FROM tb_prestacao_contas", rs -> {
                 prestacoes.add(rs.getObject(1, UUID.class) + "|" + rs.getObject(2, LocalDate.class) + "|"
                         + rs.getInt(3) + "|" + rs.getObject(4, UUID.class));
             });

@@ -32,9 +32,11 @@ public class CadastrosTeste {
         a.setNome("Área " + sufixo);
         CongregacaoModel c = new CongregacaoModel();
         c.setNome("Congregação " + sufixo);
+        AreaModel area = areas.saveAndFlush(a);
+        c.setArea(area);
         AgenteModel agente = new AgenteModel();
         agente.setNome(nome + " " + sufixo);
-        agente.setArea(areas.saveAndFlush(a));
+        agente.setArea(area);
         agente.setCongregacao(congregacoes.saveAndFlush(c));
         agente.setUsuario(usuario);
         return agentes.saveAndFlush(agente);

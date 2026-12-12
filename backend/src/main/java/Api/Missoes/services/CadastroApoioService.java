@@ -7,7 +7,10 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.UUID;
 
-/** Áreas e congregações: nome único sem diferenciar maiúsculas; não são excluídas, só inativadas. */
+/**
+ * Áreas e congregações: nome único sem diferenciar maiúsculas. Só são excluídas quando nada as usa; em uso, são
+ * inativadas (somem das opções de cadastro, mas continuam no histórico).
+ */
 public interface CadastroApoioService<T extends CadastroApoioModel> {
 
     Page<T> listar(Specification<T> filtro, Pageable pageable);
@@ -22,4 +25,7 @@ public interface CadastroApoioService<T extends CadastroApoioModel> {
     T atualizar(UUID id, long versaoEsperada, String nome);
 
     T alterarAtivo(UUID id, boolean ativo);
+
+    /** Exclui de vez; 409 se algum agente, prestação ou congregação usa o registro. */
+    void excluir(UUID id);
 }

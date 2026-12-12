@@ -53,6 +53,7 @@ class AgenteControllerTest extends IntegracaoBase {
         area = areas.saveAndFlush(a).getId();
         CongregacaoModel c = new CongregacaoModel();
         c.setNome("Congregação " + sufixo);
+        c.setArea(areas.getReferenceById(area));
         congregacao = congregacoes.saveAndFlush(c).getId();
     }
 
@@ -198,6 +199,24 @@ class AgenteControllerTest extends IntegracaoBase {
         mvc.perform(put("/agentes/" + id).header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON).content(corpo(nomeUnico("Igor"), null, null)))
                 .andExpect(status().isPreconditionRequired());
+    }
+
+    /** Editar o cadastro não mexe nos talões: o agente continua com todos (1 → N) e o histórico fica. */
+    @Test
+    void editarPreservaTodosOsTaloesDoAgente() throws Exception {
+        String id = criar(corpo(nomeUnico("Levi"), null, null));
+        for (int i = 1; i <= 3; i++)
+            jdbc.update("INSERT INTO tb_talao (numero, valor_face, situacao, agente_atual_id, criado_em, atualizado_em) "
+                    + "VALUES (?, 10, 'COM_AGENTE', ?::uuid, now(), now())", "L" + i + sufixo, id);
+        mvc.perform(get("/agentes/" + id).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.quantidadeTaloesComAgente").value(3));
+        mvc.perform(put("/agentes/" + id).header("Authorization", bearer(token)).header("If-Match", "\"0\"")
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo(nomeUnico("Levi Andrade"), null, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeTaloesComAgente").value(3));
+        Integer comAgente = jdbc.queryForObject(
+                "SELECT count(*) FROM tb_talao WHERE agente_atual_id = ?::uuid", Integer.class, id);
+        org.assertj.core.api.Assertions.assertThat(comAgente).isEqualTo(3);
     }
 
     @Test
