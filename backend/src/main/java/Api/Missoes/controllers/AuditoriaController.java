@@ -1,69 +1,57 @@
 package Api.Missoes.controllers;
 
-import Api.Missoes.dtos.AuditoriaResponseDto;
-import Api.Missoes.models.AuditoriaModel;
-import Api.Missoes.services.AuditoriaService;
-import Api.Missoes.specifications.SpecificationsTemplate;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.data.web.PageableDefault;
+import Api.Missoes.dtos.AuditoriaDetalheDto;
+import Api.Missoes.dtos.PaginaAuditoriaDto;
+import Api.Missoes.enums.OperacaoAuditoria;
+import Api.Missoes.enums.ResultadoAuditoria;
+import Api.Missoes.services.AuditoriaConsultaService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
 /**
- * Consulta da trilha de auditoria (somente leitura, perfis administrativos). O período {@code desde}/{@code ate} é
- * inclusivo, em datas do fuso da aplicação, e limitado a {@code aplicacao.relatorios.periodo-maximo-dias}.
+ * Histórico de operações (somente leitura, perfis administrativos). A lista traz só o resumo de cada operação; o que
+ * mudou vem de {@code GET /auditoria/{id}}, sob demanda. O período {@code desde}/{@code ate} é inclusivo, em datas do
+ * fuso da aplicação, e limitado a {@code aplicacao.relatorios.periodo-maximo-dias}.
  */
 @RestController
 @RequestMapping("/auditoria")
 public class AuditoriaController {
 
-    private final AuditoriaService auditoriaService;
-    private final Clock clock;
-    private final int periodoMaximoDias;
+    private final AuditoriaConsultaService consulta;
 
-    public AuditoriaController(AuditoriaService auditoriaService, Clock clock,
-                               @Value("${aplicacao.relatorios.periodo-maximo-dias:366}") int periodoMaximoDias) {
-        this.auditoriaService = auditoriaService;
-        this.clock = clock;
-        this.periodoMaximoDias = periodoMaximoDias;
+    public AuditoriaController(AuditoriaConsultaService consulta) {
+        this.consulta = consulta;
     }
 
     @GetMapping
-    public ResponseEntity<Page<AuditoriaResponseDto>> listar(
-            SpecificationsTemplate.AuditoriaSpec spec,
+    public ResponseEntity<PaginaAuditoriaDto> listar(
+            @RequestParam(required = false) String usuarioLogin,
+            @RequestParam(required = false) OperacaoAuditoria operacao,
+            @RequestParam(required = false) ResultadoAuditoria resultado,
+            @RequestParam(required = false) String entidade,
+            @RequestParam(required = false) String registroId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
-            @PageableDefault(size = 20, sort = "dataHora", direction = Sort.Direction.DESC) Pageable pageable) {
-        if (desde != null && ate != null) {
-            if (ate.isBefore(desde)) {
-                throw new IllegalArgumentException("A data final (" + ate + ") não pode ser anterior à inicial (" + desde + ").");
-            }
-            if (ChronoUnit.DAYS.between(desde, ate) + 1 > periodoMaximoDias) {
-                throw new IllegalArgumentException("O período pode ter no máximo " + periodoMaximoDias + " dias.");
-            }
-        }
-        Specification<AuditoriaModel> filtro = spec == null ? Specification.unrestricted() : spec;
-        if (desde != null) {
-            OffsetDateTime inicio = desde.atStartOfDay(clock.getZone()).toOffsetDateTime();
-            filtro = filtro.and((raiz, consulta, cb) -> cb.greaterThanOrEqualTo(raiz.get("dataHora"), inicio));
-        }
-        if (ate != null) {
-            OffsetDateTime fim = ate.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
-            filtro = filtro.and((raiz, consulta, cb) -> cb.lessThan(raiz.get("dataHora"), fim));
-        }
-        return ResponseEntity.ok(auditoriaService.listar(filtro, pageable).map(AuditoriaResponseDto::de));
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "dataHora,desc") String sort) {
+        var filtro = new AuditoriaConsultaService.Filtro(usuarioLogin, operacao, resultado, entidade, registroId,
+                desde, ate);
+        // A única ordenação é a data e hora; "dataHora,asc" inverte (mais antigas primeiro).
+        boolean crescente = sort.toLowerCase(java.util.Locale.ROOT).endsWith(",asc");
+        return ResponseEntity.ok(consulta.listar(filtro, page, size, crescente));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AuditoriaDetalheDto> detalhar(@PathVariable UUID id) {
+        return ResponseEntity.ok(consulta.detalhar(id));
     }
 }

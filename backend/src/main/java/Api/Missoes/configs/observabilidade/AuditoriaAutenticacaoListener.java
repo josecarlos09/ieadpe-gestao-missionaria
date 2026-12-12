@@ -42,8 +42,9 @@ public class AuditoriaAutenticacaoListener {
         this.auditoria = auditoria;
     }
 
-    // Grava em transação própria. Uma falha aqui (banco fora do ar) não muda a resposta do login: o erro é
-    // registrado no log e o login segue o caminho normal (sem banco, ele próprio já falha com 503).
+    // Grava em transação própria. Uma falha aqui (banco fora do ar) não muda a resposta do login: o erro vai para o
+    // log e para a métrica missoes.auditoria.falhas.gravacao, e o login segue o caminho normal (sem banco, ele próprio
+    // já falha com 503).
     private void persistir(Api.Missoes.enums.OperacaoAuditoria acao, Object registroId, String usuario,
                            java.util.Map<String, ?> detalhes, Api.Missoes.enums.ResultadoAuditoria resultado) {
         if (auditoria == null) {
@@ -53,6 +54,11 @@ public class AuditoriaAutenticacaoListener {
             auditoria.registrarIsolado(acao, "USUARIO", registroId, detalhes, resultado, usuario);
         } catch (RuntimeException e) {
             logger.error("Falha ao gravar a auditoria de login ({}): {}", acao, e.getClass().getSimpleName());
+            // Além do log, uma métrica: a falha não pode passar despercebida no monitoramento.
+            Counter.builder("missoes.auditoria.falhas.gravacao")
+                    .description("Registros de auditoria que não puderam ser gravados")
+                    .tag("operacao", acao.name())
+                    .register(meterRegistry).increment();
         }
     }
 

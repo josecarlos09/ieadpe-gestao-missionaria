@@ -1,6 +1,5 @@
 package Api.Missoes.specifications;
 
-import Api.Missoes.models.AuditoriaModel;
 import Api.Missoes.models.UsuarioModel;
 import net.kaczmarzyk.spring.data.jpa.domain.Equal;
 import net.kaczmarzyk.spring.data.jpa.domain.LikeIgnoreCase;
@@ -31,15 +30,6 @@ public final class SpecificationsTemplate {
     public interface UsuarioSpec extends Specification<UsuarioModel> {
     }
 
-    /** {@code GET /auditoria?usuarioLogin=&operacao=&entidade=&registroId=} (período: parâmetros desde/ate). */
-    @And({
-            @Spec(path = "usuarioLogin", spec = LikeIgnoreCase.class),
-            @Spec(path = "operacao", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION),
-            @Spec(path = "entidade", spec = Equal.class),
-            @Spec(path = "registroId", spec = Equal.class)
-    })
-    public interface AuditoriaSpec extends Specification<AuditoriaModel> {
-    }
 
     /** {@code GET /areas?nome=&ativo=} */
     @And({
@@ -49,10 +39,11 @@ public final class SpecificationsTemplate {
     public interface AreaSpec extends Specification<Api.Missoes.models.AreaModel> {
     }
 
-    /** {@code GET /congregacoes?nome=&ativo=} */
+    /** {@code GET /congregacoes?nome=&ativo=&areaId=} */
     @And({
             @Spec(path = "nome", spec = LikeSemAcento.class),
-            @Spec(path = "ativo", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION)
+            @Spec(path = "ativo", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION),
+            @Spec(path = "area.id", params = "areaId", spec = Equal.class, onTypeMismatch = OnTypeMismatch.EXCEPTION)
     })
     public interface CongregacaoSpec extends Specification<Api.Missoes.models.CongregacaoModel> {
     }

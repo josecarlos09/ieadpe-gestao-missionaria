@@ -9,9 +9,6 @@ import Api.Missoes.repositorys.AuditoriaRepository;
 import Api.Missoes.utils.Relogio;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.MDC;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -26,7 +23,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * Grava a trilha de auditoria. O usuário responsável, o IP e o ID da requisição vêm do contexto, nunca do cliente.
+ * Grava a trilha de auditoria (a consulta fica em {@link AuditoriaConsultaService}). O usuário responsável, o IP e o ID da requisição vêm do contexto, nunca do cliente.
  *
  * <p>{@link #registrar} participa da transação da operação: se a operação for desfeita, o registro também é.
  * {@link #registrarIsolado} grava em transação própria, para tentativas que falham (login recusado) ficarem
@@ -59,11 +56,6 @@ public class AuditoriaService {
     public void registrarIsolado(OperacaoAuditoria operacao, String entidade, Object registroId, Object depois,
                                  ResultadoAuditoria resultado, String loginInformado) {
         gravar(operacao, entidade, registroId, null, depois, resultado, null, loginInformado);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<AuditoriaModel> listar(Specification<AuditoriaModel> filtro, Pageable pageable) {
-        return repositorio.findAll(filtro, pageable);
     }
 
     private void gravar(OperacaoAuditoria operacao, String entidade, Object registroId, Object antes, Object depois,
