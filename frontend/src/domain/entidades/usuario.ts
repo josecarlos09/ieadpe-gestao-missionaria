@@ -54,7 +54,6 @@ const ROTULOS_PERFIL: Readonly<Record<PerfilUsuario, string>> = {
   ADMIN: 'Administrador',
   PASTOR: 'Pastor',
   COORDENACAO: 'Coordenação',
-  FINANCEIRO: 'Financeiro',
   AGENTE: 'Agente missionário',
 }
 

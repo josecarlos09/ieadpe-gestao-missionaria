@@ -22,7 +22,10 @@ export function diasNoPeriodo(desde: Date, ate: Date): number {
 }
 
 /** Mensagem para o período, ou undefined se está bom. */
-export function problemaDoPeriodo(desde: Date | undefined, ate: Date | undefined): string | undefined {
+export function problemaDoPeriodo(
+  desde: Date | undefined,
+  ate: Date | undefined,
+): string | undefined {
   if (!desde || !ate) return 'Informe o período.'
   const dias = diasNoPeriodo(desde, ate)
   if (dias < 1) return 'A data final é anterior à inicial.'
@@ -42,7 +45,7 @@ export class GerenciarPrestacoes {
   }
 
   total(filtros: FiltrosPrestacoes) {
-    return this.repositorio.total(semCamposVazios({ ...filtros, estornada: undefined }))
+    return this.repositorio.total(semCamposVazios(filtros))
   }
 
   /** Só vão os talões com folhas (> 0); se nenhum tiver, nada é enviado. */
@@ -52,10 +55,9 @@ export class GerenciarPrestacoes {
     return this.repositorio.registrar({ ...nova, itens })
   }
 
-  estornar(id: string, motivo: string) {
-    const limpo = motivo.trim()
-    if (!limpo) throw new Error('Informe o motivo do estorno.')
-    return this.repositorio.estornar(id, limpo)
+  /** Para corrigir um lançamento errado: exclui e lança de novo (não existe estorno). */
+  excluir(id: string) {
+    return this.repositorio.excluir(id)
   }
 }
 

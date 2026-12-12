@@ -60,10 +60,7 @@ export function PaginaMinhasContribuicoes() {
             {consulta.data.itens.map((p) => (
               <li
                 key={p.id}
-                className={cn(
-                  'flex items-center justify-between gap-3 rounded-xl border border-borda/80 bg-superficie px-4 py-3 shadow-cartao',
-                  p.estornada && 'opacity-75',
-                )}
+                className="flex items-center justify-between gap-3 rounded-xl border border-borda/80 bg-superficie px-4 py-3 shadow-cartao"
               >
                 <span className="min-w-0">
                   <span className="block font-medium text-texto-forte numeros">
@@ -71,11 +68,10 @@ export function PaginaMinhasContribuicoes() {
                   </span>
                   <span className="block text-sm text-suave numeros">
                     {p.quantidadeFolhas} {p.quantidadeFolhas === 1 ? 'folha' : 'folhas'} × {formatarMoeda(p.valorUnitario)}
-                    {p.estornada && p.motivoEstorno && <> · estornada: {p.motivoEstorno}</>}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  <Dinheiro valor={p.valorTotal} className={cn(p.estornada && 'text-suave line-through')} />
+                  <Dinheiro valor={p.valorTotal} />
                   <SeloPrestacao prestacao={p} />
                 </span>
               </li>

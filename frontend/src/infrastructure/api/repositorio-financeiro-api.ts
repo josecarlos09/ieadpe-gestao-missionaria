@@ -46,10 +46,6 @@ export interface PrestacaoDto {
   observacoes?: string | null
   registradoPor?: string | null
   registradoEm: DataHoraApi
-  estornada: boolean
-  estornadaEm?: DataHoraApi | null
-  estornadaPor?: string | null
-  motivoEstorno?: string | null
 }
 
 export function lerPrestacao(dto: PrestacaoDto): Prestacao {
@@ -68,17 +64,16 @@ export function lerPrestacao(dto: PrestacaoDto): Prestacao {
     observacoes: dto.observacoes ?? undefined,
     registradoPor: dto.registradoPor ?? undefined,
     registradoEm: lerDataHora(dto.registradoEm),
-    estornada: dto.estornada,
-    estornadaEm: dto.estornadaEm ? lerDataHora(dto.estornadaEm) : undefined,
-    estornadaPor: dto.estornadaPor ?? undefined,
-    motivoEstorno: dto.motivoEstorno ?? undefined,
   }
 }
 
 /** Datas viram AAAA-MM-DD; o resto vai como está. */
 function parametros(filtros: object): ParametrosConsulta {
   return Object.fromEntries(
-    Object.entries(filtros).map(([chave, valor]) => [chave, valor instanceof Date ? escreverData(valor) : valor]),
+    Object.entries(filtros).map(([chave, valor]) => [
+      chave,
+      valor instanceof Date ? escreverData(valor) : valor,
+    ]),
   ) as ParametrosConsulta
 }
 
@@ -99,7 +94,9 @@ export class RepositorioPrestacoesApi implements RepositorioPrestacoes {
   }
 
   async total(filtros: FiltrosPrestacoes): Promise<TotalPrestacoes> {
-    const dto = await this.http.requisitar<TotalPrestacoes>('/prestacoes/total', { parametros: parametros(filtros) })
+    const dto = await this.http.requisitar<TotalPrestacoes>('/prestacoes/total', {
+      parametros: parametros(filtros),
+    })
     return { quantidade: dto.quantidade, folhas: dto.folhas, valor: Number(dto.valor) }
   }
 
@@ -115,13 +112,8 @@ export class RepositorioPrestacoesApi implements RepositorioPrestacoes {
     return dtos.map(lerPrestacao)
   }
 
-  async estornar(id: string, motivo: string) {
-    return lerPrestacao(
-      await this.http.requisitar<PrestacaoDto>(`/prestacoes/${encodeURIComponent(id)}/estorno`, {
-        metodo: 'POST',
-        corpo: { motivo },
-      }),
-    )
+  async excluir(id: string) {
+    await this.http.requisitar<void>(`/prestacoes/${encodeURIComponent(id)}`, { metodo: 'DELETE' })
   }
 }
 
@@ -142,7 +134,9 @@ export class RepositorioPainelApi implements RepositorioPainel {
   }
 
   async carregar(filtros: FiltrosPainel): Promise<Painel> {
-    const dto = await this.http.requisitar<PainelDto>('/painel', { parametros: parametros(filtros) })
+    const dto = await this.http.requisitar<PainelDto>('/painel', {
+      parametros: parametros(filtros),
+    })
     const indicadores = Object.fromEntries(
       Object.entries(dto.indicadores).map(([chave, valor]) => [chave, Number(valor)]),
     ) as Painel['indicadores']
@@ -151,11 +145,21 @@ export class RepositorioPainelApi implements RepositorioPainel {
       desde: lerData(dto.desde),
       ate: lerData(dto.ate),
       indicadores,
-      evolucaoMensal: dto.evolucaoMensal.map((m) => ({ ...m, valor: Number(m.valor), folhas: Number(m.folhas) })),
+      evolucaoMensal: dto.evolucaoMensal.map((m) => ({
+        ...m,
+        valor: Number(m.valor),
+        folhas: Number(m.folhas),
+      })),
       porArea: numerosDe(dto.porArea),
       porCongregacao: numerosDe(dto.porCongregacao),
       desempenhoAgentes: numerosDe(dto.desempenhoAgentes),
       ultimasPrestacoes: dto.ultimasPrestacoes.map(lerPrestacao),
+      // Versões antigas da API não mandam o campo: sem vendas por valor, os cartões mostram zero.
+      vendasPorValor: (dto.vendasPorValor ?? []).map((v) => ({
+        valorFace: Number(v.valorFace),
+        folhas: Number(v.folhas),
+        valor: Number(v.valor),
+      })),
     }
   }
 }
@@ -172,12 +176,21 @@ export class RepositorioRelatoriosApi implements RepositorioRelatorios {
   }
 
   async gerar(tipo: TipoRelatorio, filtros: FiltrosRelatorio): Promise<Relatorio> {
-    const dto = await this.http.requisitar<RelatorioDto>(`/relatorios/${tipo}`, { parametros: parametros(filtros) })
+    const dto = await this.http.requisitar<RelatorioDto>(`/relatorios/${tipo}`, {
+      parametros: parametros(filtros),
+    })
     return { ...dto, geradoEm: lerDataHora(dto.geradoEm) }
   }
 
-  arquivo(tipo: TipoRelatorio, filtros: FiltrosRelatorio, formato: 'pdf' | 'xlsx'): Promise<Arquivo> {
-    return this.http.baixarArquivo(`/relatorios/${tipo}/arquivo`, { ...parametros(filtros), formato })
+  arquivo(
+    tipo: TipoRelatorio,
+    filtros: FiltrosRelatorio,
+    formato: 'pdf' | 'xlsx',
+  ): Promise<Arquivo> {
+    return this.http.baixarArquivo(`/relatorios/${tipo}/arquivo`, {
+      ...parametros(filtros),
+      formato,
+    })
   }
 }
 
@@ -197,7 +210,9 @@ export class RepositorioMeFinanceiroApi implements RepositorioMeFinanceiro {
 
   async meuResumo(): Promise<MeuResumo> {
     const dto = await this.http.requisitar<MeuResumo>('/me/resumo')
-    return Object.fromEntries(Object.entries(dto).map(([k, v]) => [k, Number(v)])) as unknown as MeuResumo
+    return Object.fromEntries(
+      Object.entries(dto).map(([k, v]) => [k, Number(v)]),
+    ) as unknown as MeuResumo
   }
 
   async minhasEntregas(): Promise<MinhaEntrega[]> {

@@ -28,14 +28,22 @@ describe('GerenciarPrestacoes', () => {
         { talaoId: 't2', quantidadeFolhas: 0, finalizaTalao: false },
       ],
     })
-    expect(registrar.mock.calls[0]?.[0].itens).toEqual([{ talaoId: 't1', quantidadeFolhas: 3, finalizaTalao: false }])
+    expect(registrar.mock.calls[0]?.[0].itens).toEqual([
+      { talaoId: 't1', quantidadeFolhas: 3, finalizaTalao: false },
+    ])
     expect(() =>
-      casos.registrar({ agenteId: 'a', itens: [{ talaoId: 't1', quantidadeFolhas: 0, finalizaTalao: false }] }),
+      casos.registrar({
+        agenteId: 'a',
+        itens: [{ talaoId: 't1', quantidadeFolhas: 0, finalizaTalao: false }],
+      }),
     ).toThrow(/ao menos um talão/)
   })
 
-  it('estorno exige motivo', () => {
-    const casos = new GerenciarPrestacoes({ estornar: vi.fn() } as unknown as RepositorioPrestacoes)
-    expect(() => casos.estornar('p1', '   ')).toThrow(/motivo/)
+  it('corrige excluindo a prestação (não existe estorno)', async () => {
+    const excluir = vi.fn().mockResolvedValue(undefined)
+    const casos = new GerenciarPrestacoes({ excluir } as unknown as RepositorioPrestacoes)
+    await casos.excluir('p1')
+    expect(excluir).toHaveBeenCalledWith('p1')
+    expect('estornar' in casos).toBe(false)
   })
 })

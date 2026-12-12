@@ -53,10 +53,8 @@ function eventos(entregas: MinhaEntrega[], prestacoes: Prestacao[]): Evento[] {
       quando: p.registradoEm,
       icone: HandCoins,
       titulo: `Prestou contas de ${formatarMoeda(p.valorTotal)} · talão nº ${p.talao.numero}`,
-      detalhe: p.estornada
-        ? `Estornada${p.motivoEstorno ? `: ${p.motivoEstorno}` : ''}`
-        : `${p.quantidadeFolhas} folhas · referente a ${formatarData(p.dataPrestacao)}`,
-      tom: p.estornada ? 'perigo' : 'sucesso',
+      detalhe: `${p.quantidadeFolhas} folhas · referente a ${formatarData(p.dataPrestacao)}`,
+      tom: 'sucesso',
     })
   }
   return lista.sort((a, b) => b.quando.getTime() - a.quando.getTime())

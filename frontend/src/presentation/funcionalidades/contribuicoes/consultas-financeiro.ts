@@ -14,7 +14,10 @@ export const chavesFinanceiro = {
   meu: ['me', 'financeiro'] as const,
 }
 
-export function useListaPrestacoes(filtros: FiltrosPrestacoes, paginacao: Paginacao<'dataPrestacao'>) {
+export function useListaPrestacoes(
+  filtros: FiltrosPrestacoes,
+  paginacao: Paginacao<'dataPrestacao'>,
+) {
   const { prestacoes } = useCasosDeUso().financeiro
   return useQuery({
     queryKey: [...chavesFinanceiro.prestacoes, 'lista', filtros, paginacao],
@@ -32,7 +35,7 @@ export function useTotalPrestacoes(filtros: FiltrosPrestacoes) {
   })
 }
 
-/** Lançar ou estornar mexe em talões, agentes, painel e relatórios: tudo recarrega. */
+/** Lançar ou excluir mexe em talões, agentes, painel e relatórios: tudo recarrega. */
 function useRecarregarDepoisDePrestacao() {
   const cliente = useQueryClient()
   return () =>
@@ -57,11 +60,11 @@ export function useRegistrarPrestacao() {
   })
 }
 
-export function useEstornarPrestacao() {
+export function useExcluirPrestacao() {
   const { prestacoes } = useCasosDeUso().financeiro
   const recarregar = useRecarregarDepoisDePrestacao()
   return useMutation({
-    mutationFn: ({ id, motivo }: { id: string; motivo: string }) => prestacoes.estornar(id, motivo),
+    mutationFn: (id: string) => prestacoes.excluir(id),
     onSettled: recarregar,
   })
 }
@@ -85,7 +88,11 @@ export function useRelatorio(tipo: TipoRelatorio, filtros: FiltrosRelatorio | un
   })
 }
 
-export function useMinhasPrestacoes(paginacao: Paginacao<'dataPrestacao'>, desde?: Date, ate?: Date) {
+export function useMinhasPrestacoes(
+  paginacao: Paginacao<'dataPrestacao'>,
+  desde?: Date,
+  ate?: Date,
+) {
   const { meu } = useCasosDeUso().financeiro
   return useQuery({
     queryKey: [...chavesFinanceiro.meu, 'prestacoes', paginacao, desde, ate],
@@ -102,7 +109,12 @@ export function useTodasMinhasPrestacoes() {
     queryFn: async () => {
       const itens = []
       for (let pagina = 0; pagina < 25; pagina++) {
-        const r = await meu.minhasPrestacoes({ pagina, tamanho: 20, ordenarPor: 'dataPrestacao', direcao: 'desc' })
+        const r = await meu.minhasPrestacoes({
+          pagina,
+          tamanho: 20,
+          ordenarPor: 'dataPrestacao',
+          direcao: 'desc',
+        })
         itens.push(...r.itens)
         if (pagina + 1 >= r.totalPaginas) break
       }
@@ -113,7 +125,10 @@ export function useTodasMinhasPrestacoes() {
 
 export function useMinhasEntregas() {
   const { meu } = useCasosDeUso().financeiro
-  return useQuery({ queryKey: [...chavesFinanceiro.meu, 'entregas'], queryFn: () => meu.minhasEntregas() })
+  return useQuery({
+    queryKey: [...chavesFinanceiro.meu, 'entregas'],
+    queryFn: () => meu.minhasEntregas(),
+  })
 }
 
 export function useMeuResumo() {

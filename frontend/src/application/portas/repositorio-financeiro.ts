@@ -19,14 +19,17 @@ export interface FiltrosPrestacoes {
   congregacaoId?: string
   desde?: Date
   ate?: Date
-  estornada?: boolean
 }
 
 export interface RepositorioPrestacoes {
-  listar(filtros: FiltrosPrestacoes, paginacao: Paginacao<'dataPrestacao'>): Promise<Pagina<Prestacao>>
+  listar(
+    filtros: FiltrosPrestacoes,
+    paginacao: Paginacao<'dataPrestacao'>,
+  ): Promise<Pagina<Prestacao>>
   total(filtros: FiltrosPrestacoes): Promise<TotalPrestacoes>
   registrar(nova: NovaPrestacao): Promise<Prestacao[]>
-  estornar(id: string, motivo: string): Promise<Prestacao>
+  /** Não existe estorno: a prestação lançada errada é excluída e lançada de novo. */
+  excluir(id: string): Promise<void>
 }
 
 export interface FiltrosPainel {
@@ -46,7 +49,11 @@ export interface RepositorioRelatorios {
 }
 
 export interface RepositorioMeFinanceiro {
-  minhasPrestacoes(paginacao: Paginacao<'dataPrestacao'>, desde?: Date, ate?: Date): Promise<Pagina<Prestacao>>
+  minhasPrestacoes(
+    paginacao: Paginacao<'dataPrestacao'>,
+    desde?: Date,
+    ate?: Date,
+  ): Promise<Pagina<Prestacao>>
   meuResumo(): Promise<MeuResumo>
   minhasEntregas(): Promise<MinhaEntrega[]>
 }

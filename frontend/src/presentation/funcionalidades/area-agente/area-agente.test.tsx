@@ -38,7 +38,6 @@ const minhas: Prestacao[] = [
     finalizaTalao: false,
     origem: 'MANUAL',
     registradoEm: new Date(2026, 11, 5, 10, 0),
-    estornada: false,
   },
   {
     id: 'p2',
@@ -53,13 +52,15 @@ const minhas: Prestacao[] = [
     finalizaTalao: false,
     origem: 'MANUAL',
     registradoEm: new Date(2026, 11, 6, 10, 0),
-    estornada: true,
-    motivoEstorno: 'lançado em dobro',
   },
 ]
 
 const entregas: MinhaEntrega[] = [
-  { id: 's1', talao: { id: 't1', numero: '0457', valorFace: 10 }, inicio: new Date(2026, 10, 3, 9, 0) },
+  {
+    id: 's1',
+    talao: { id: 't1', numero: '0457', valorFace: 10 },
+    inicio: new Date(2026, 10, 3, 9, 0),
+  },
   {
     id: 's0',
     talao: { id: 't9', numero: '0100', valorFace: 2 },
@@ -99,7 +100,7 @@ describe('Área do agente', () => {
     if (!menu) throw new Error('menu ausente')
     for (const item of [/Meu painel/, /Meu cadastro/, /Meus talões/])
       expect(within(menu).getByRole('link', { name: item })).toBeInTheDocument()
-    for (const item of [/Agentes/, /^Talões/, /Usuários/, /Configurações/])
+    for (const item of [/Agentes/, /^Talões/, /Usuários/, /Áreas e Congregações/])
       expect(within(menu).queryByRole('link', { name: item })).not.toBeInTheDocument()
   })
 
@@ -170,15 +171,14 @@ describe('Área do agente: permissões', () => {
     }
   })
 
-  it('minhas contribuições mostra os totais e cada lançamento, inclusive o estornado', async () => {
+  it('minhas contribuições mostra os totais e cada lançamento', async () => {
     renderizarEm('/minhas-contribuicoes', preparar())
     const blocos = await screen.findByLabelText('Seus totais')
     expect(await within(blocos).findByText(/R\$\s*220,00/)).toBeInTheDocument()
     expect(within(blocos).getByText(/R\$\s*900,00/)).toBeInTheDocument()
     const lista = await screen.findByRole('list', { name: 'Minhas prestações de contas' })
     expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
-    expect(within(lista).getByText('Estornada')).toBeInTheDocument()
-    expect(lista).toHaveTextContent('lançado em dobro')
+    expect(lista).not.toHaveTextContent(/estorn/i)
   })
 
   it('meu histórico junta entregas e prestações em ordem do mais recente', async () => {
@@ -186,7 +186,7 @@ describe('Área do agente: permissões', () => {
     const dezembro = await screen.findByRole('region', { name: /dezembro de 2026/i })
     const itens = within(dezembro).getAllByRole('listitem')
     expect(itens[0]).toHaveTextContent(/Prestou contas de R\$\s*100,00/)
-    expect(itens[0]).toHaveTextContent('Estornada: lançado em dobro')
+    expect(itens[0]).toHaveTextContent('2 folhas')
     expect(itens[1]).toHaveTextContent(/Prestou contas de R\$\s*120,00/)
     const novembro = screen.getByRole('region', { name: /novembro de 2026/i })
     expect(novembro).toHaveTextContent('Recebeu o talão nº 0457')

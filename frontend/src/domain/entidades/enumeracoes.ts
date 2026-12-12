@@ -2,11 +2,11 @@
  * Enumerações do domínio, espelhando os enums da API (mesmos valores, mesma grafia).
  */
 
-/** Perfis de acesso. Os quatro primeiros são administrativos e têm o mesmo acesso. */
-export const PERFIS_USUARIO = ['ADMIN', 'PASTOR', 'COORDENACAO', 'FINANCEIRO', 'AGENTE'] as const
+/** Perfis de acesso. Os três primeiros são administrativos e têm o mesmo acesso. */
+export const PERFIS_USUARIO = ['ADMIN', 'PASTOR', 'COORDENACAO', 'AGENTE'] as const
 export type PerfilUsuario = (typeof PERFIS_USUARIO)[number]
 
-export const PERFIS_ADMINISTRATIVOS = ['ADMIN', 'PASTOR', 'COORDENACAO', 'FINANCEIRO'] as const
+export const PERFIS_ADMINISTRATIVOS = ['ADMIN', 'PASTOR', 'COORDENACAO'] as const
 
 export const STATUS_USUARIO = ['ATIVO', 'INATIVO'] as const
 export type StatusUsuario = (typeof STATUS_USUARIO)[number]
@@ -42,7 +42,9 @@ export const OPERACOES_AUDITORIA = [
   'TALAO_FINALIZADO',
   'TALAO_REABERTO',
   'PRESTACAO_REGISTRADA',
+  // Só em registros antigos da auditoria (somente leitura): o estorno deixou de existir em 11/12/2026.
   'PRESTACAO_ESTORNADA',
+  'PRESTACAO_EXCLUIDA',
   'RELATORIO_GERADO',
   'EMAIL_ENVIADO',
   'EMAIL_FALHOU',

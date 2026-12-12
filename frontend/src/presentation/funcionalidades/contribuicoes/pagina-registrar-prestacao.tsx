@@ -1,19 +1,17 @@
-import { BookOpen, UserRound } from 'lucide-react'
 import { type FormEvent, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import type { Agente, Talao } from '@/domain/entidades/gestao'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import {
   CartaoResumo,
   LayoutFormulario,
   LinhaResumo,
   LinhasResumo,
+  SecaoFormulario,
 } from '@/presentation/componentes/layout-formulario'
 import { Botao } from '@/presentation/componentes/ui/botao'
 import { CampoTexto, GrupoCampo } from '@/presentation/componentes/ui/campos'
-import { Cartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { Combobox } from '@/presentation/componentes/ui/combobox'
 import { Dinheiro } from '@/presentation/componentes/ui/dinheiro'
 import { useConfirmar } from '@/presentation/contexto/confirmacao'
@@ -78,7 +76,10 @@ export function PaginaRegistrarPrestacao() {
   }, [lista, linhas])
 
   function mudar(id: string, parte: Partial<Linha>) {
-    setLinhas((atual) => ({ ...atual, [id]: { folhas: '', acabou: false, ...atual[id], ...parte } }))
+    setLinhas((atual) => ({
+      ...atual,
+      [id]: { folhas: '', acabou: false, ...atual[id], ...parte },
+    }))
     setErro(undefined)
   }
 
@@ -136,23 +137,25 @@ export function PaginaRegistrarPrestacao() {
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Registrar prestação de contas"
-        descricao="O agente devolve as folhas vendidas e o dinheiro; cada talão em uma linha."
-      />
       <form onSubmit={(e) => void enviar(e)} noValidate>
         <LayoutFormulario
+          titulo="Registrar prestação de contas"
+          descricao="O agente devolve as folhas vendidas e o dinheiro; cada talão em uma linha."
           erro={erro ?? (registrar.isError ? registrar.error : undefined)}
           resumo={
-            <CartaoResumo titulo="Conferência">
-              <LinhasResumo>
-                <LinhaResumo rotulo="Agente">{agente?.nome ?? '—'}</LinhaResumo>
-                <LinhaResumo rotulo="Folhas vendidas">{formatarQuantidade(resumo.folhas)}</LinhaResumo>
-                <LinhaResumo rotulo="Total a receber">
-                  <Dinheiro valor={resumo.valor} className="text-inherit" />
-                </LinhaResumo>
-              </LinhasResumo>
-            </CartaoResumo>
+            <>
+              <CartaoResumo titulo="Conferência">
+                <LinhasResumo>
+                  <LinhaResumo rotulo="Agente">{agente?.nome ?? '—'}</LinhaResumo>
+                  <LinhaResumo rotulo="Folhas vendidas">
+                    {formatarQuantidade(resumo.folhas)}
+                  </LinhaResumo>
+                  <LinhaResumo rotulo="Total a receber">
+                    <Dinheiro valor={resumo.valor} className="text-inherit" />
+                  </LinhaResumo>
+                </LinhasResumo>
+              </CartaoResumo>
+            </>
           }
           acoes={
             <>
@@ -165,108 +168,126 @@ export function PaginaRegistrarPrestacao() {
             </>
           }
         >
-          <Cartao>
-            <TituloCartao icone={UserRound} descricao="Só aparecem agentes ativos." className="mb-4">
-              Agente e data
-            </TituloCartao>
-            <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
-              <Combobox<Agente>
-                rotulo="Agente"
-                obrigatorio
-                valor={escolhido || !agente ? busca : agente.nome}
-                aoDigitar={(texto) => {
-                  setBusca(texto)
-                  setEscolhido(undefined)
-                  setLinhas({})
-                }}
-                itens={agentes.data?.itens ?? []}
-                chaveDoItem={(a) => a.id}
-                mostrarItem={(a) => (
-                  <span className="flex flex-col">
-                    <span className="font-medium">{a.nome}</span>
-                    <span className="text-sm text-suave">
-                      {a.congregacao.nome} · {a.quantidadeTaloesComAgente}{' '}
-                      {a.quantidadeTaloesComAgente === 1 ? 'talão' : 'talões'} em mãos
-                    </span>
+          <SecaoFormulario
+            titulo="Agente e data"
+            descricao="Quem prestou contas e quando. Só aparecem agentes ativos."
+            className="sm:grid-cols-[minmax(0,1fr)_12rem]"
+          >
+            <Combobox<Agente>
+              rotulo="Agente"
+              obrigatorio
+              valor={escolhido || !agente ? busca : agente.nome}
+              aoDigitar={(texto) => {
+                setBusca(texto)
+                setEscolhido(undefined)
+                setLinhas({})
+              }}
+              itens={agentes.data?.itens ?? []}
+              chaveDoItem={(a) => a.id}
+              mostrarItem={(a) => (
+                <span className="flex flex-col">
+                  <span className="font-medium">{a.nome}</span>
+                  <span className="text-sm text-suave">
+                    {a.congregacao.nome} · {a.quantidadeTaloesComAgente}{' '}
+                    {a.quantidadeTaloesComAgente === 1 ? 'talão' : 'talões'} em mãos
                   </span>
-                )}
-                aoEscolher={(a) => {
-                  setEscolhido(a)
-                  setBusca(a.nome)
-                  setLinhas({})
-                }}
-                carregando={agentes.isFetching}
-                vazio="Nenhum agente ativo com esse nome."
-              />
-              <GrupoCampo rotulo="Data da prestação" obrigatorio>
-                {(a11y) => (
-                  <CampoTexto
-                    {...a11y}
-                    type="date"
-                    className="numeros"
-                    max={paraDataDigitada(new Date())}
-                    value={data}
-                    onChange={(e) => setData(e.target.value)}
-                  />
-                )}
-              </GrupoCampo>
-            </div>
-          </Cartao>
+                </span>
+              )}
+              aoEscolher={(a) => {
+                setEscolhido(a)
+                setBusca(a.nome)
+                setLinhas({})
+              }}
+              carregando={agentes.isFetching}
+              vazio="Nenhum agente ativo com esse nome."
+            />
+            <GrupoCampo rotulo="Data da prestação" obrigatorio>
+              {(a11y) => (
+                <CampoTexto
+                  {...a11y}
+                  type="date"
+                  className="numeros"
+                  max={paraDataDigitada(new Date())}
+                  value={data}
+                  onChange={(e) => setData(e.target.value)}
+                />
+              )}
+            </GrupoCampo>
+          </SecaoFormulario>
 
-          <Cartao>
-            <TituloCartao
-              icone={BookOpen}
-              descricao="Deixe em branco o talão de que nada voltou. Marque “acabou” quando o talão terminou: ele é finalizado."
-              className="mb-4"
-            >
-              Talões com o agente
-            </TituloCartao>
+          <SecaoFormulario
+            titulo="Talões com o agente"
+            descricao="Deixe em branco o talão de que nada voltou. Marque “acabou” quando o talão terminou: ele é finalizado."
+            className="gap-y-0"
+          >
             {!agente ? (
-              <p className="text-corpo text-suave">Escolha o agente para ver os talões que estão com ele.</p>
+              <p className="text-corpo text-suave">
+                Escolha o agente para ver os talões que estão com ele.
+              </p>
             ) : taloes.isPending ? (
               <p className="text-corpo text-suave">Carregando talões…</p>
             ) : lista.length === 0 ? (
               <p className="text-corpo text-suave">{agente.nome} não tem talão em mãos agora.</p>
             ) : (
-              <ul className="divide-y divide-borda" aria-label="Talões com o agente">
-                {lista.map((t) => {
-                  const n = folhasDe(linhas[t.id])
-                  return (
-                    <li key={t.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[1fr_7rem_auto_7rem]">
-                      <span>
-                        <NumeroTalao numero={t.numero} />
-                        <span className="block text-sm text-suave">{formatarMoeda(t.valorFace)} por folha</span>
-                      </span>
-                      <GrupoCampo rotulo={`Folhas vendidas do talão ${t.numero}`} rotuloOculto>
-                        {(a11y) => (
-                          <CampoTexto
-                            {...a11y}
-                            inputMode="numeric"
-                            placeholder="Folhas"
-                            className="numeros text-right"
-                            value={linhas[t.id]?.folhas ?? ''}
-                            onChange={(e) => mudar(t.id, { folhas: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+              <>
+                <div
+                  aria-hidden
+                  className="hidden grid-cols-[1fr_7rem_auto_7rem] gap-x-4 border-b border-borda pb-2 text-xs font-semibold tracking-wide text-suave sm:grid"
+                >
+                  <span>Talão</span>
+                  <span className="text-right">Folhas vendidas</span>
+                  <span>Terminou?</span>
+                  <span className="text-right">Valor</span>
+                </div>
+                <ul className="divide-y divide-borda" aria-label="Talões com o agente">
+                  {lista.map((t) => {
+                    const n = folhasDe(linhas[t.id])
+                    return (
+                      <li
+                        key={t.id}
+                        className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[1fr_7rem_auto_7rem]"
+                      >
+                        <span>
+                          <NumeroTalao numero={t.numero} />
+                          <span className="block text-sm text-suave">
+                            {formatarMoeda(t.valorFace)} por folha
+                          </span>
+                        </span>
+                        <GrupoCampo rotulo={`Folhas vendidas do talão ${t.numero}`} rotuloOculto>
+                          {(a11y) => (
+                            <CampoTexto
+                              {...a11y}
+                              inputMode="numeric"
+                              placeholder="Folhas"
+                              className="text-right numeros"
+                              value={linhas[t.id]?.folhas ?? ''}
+                              onChange={(e) =>
+                                mudar(t.id, {
+                                  folhas: e.target.value.replace(/\D/g, '').slice(0, 4),
+                                })
+                              }
+                            />
+                          )}
+                        </GrupoCampo>
+                        <label className="flex items-center gap-2 text-sm text-texto">
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-acao"
+                            checked={n > 0 && Boolean(linhas[t.id]?.acabou)}
+                            disabled={n === 0}
+                            onChange={(e) => mudar(t.id, { acabou: e.target.checked })}
+                            aria-label={`Talão ${t.numero} acabou`}
                           />
-                        )}
-                      </GrupoCampo>
-                      <label className="flex items-center gap-2 text-sm text-texto">
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-acao"
-                          checked={n > 0 && Boolean(linhas[t.id]?.acabou)}
-                          disabled={n === 0}
-                          onChange={(e) => mudar(t.id, { acabou: e.target.checked })}
-                          aria-label={`Talão ${t.numero} acabou`}
-                        />
-                        Acabou
-                      </label>
-                      <span className="text-right text-corpo font-semibold text-texto-forte numeros max-sm:col-span-2">
-                        {n > 0 ? formatarMoeda(n * t.valorFace) : '—'}
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
+                          Acabou
+                        </label>
+                        <span className="text-right text-corpo font-semibold text-texto-forte numeros max-sm:col-span-2">
+                          {n > 0 ? formatarMoeda(n * t.valorFace) : '—'}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
             {agente && lista.length > 0 && (
               <p
@@ -279,7 +300,7 @@ export function PaginaRegistrarPrestacao() {
                 <Dinheiro valor={resumo.valor} tamanho="grande" />
               </p>
             )}
-          </Cartao>
+          </SecaoFormulario>
         </LayoutFormulario>
       </form>
     </>

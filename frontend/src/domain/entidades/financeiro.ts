@@ -16,10 +16,6 @@ export interface Prestacao {
   observacoes?: string
   registradoPor?: string
   registradoEm: Date
-  estornada: boolean
-  estornadaEm?: Date
-  estornadaPor?: string
-  motivoEstorno?: string
 }
 
 /** Uma vez em que o agente recebeu um talão (e, se já acabou, como terminou). */
@@ -90,6 +86,8 @@ export interface Painel {
   desempenhoAgentes: ValorAgrupado[]
   situacaoTaloes: { situacao: string; quantidade: number }[]
   ultimasPrestacoes: Prestacao[]
+  /** Folhas vendidas no período por valor de face (2, 10, 20, 50, 100). */
+  vendasPorValor: { valorFace: number; folhas: number; valor: number }[]
 }
 
 export const TIPOS_RELATORIO = [
@@ -97,16 +95,34 @@ export const TIPOS_RELATORIO = [
   'por-agente',
   'por-area',
   'por-congregacao',
+  'por-talao',
   'geral',
 ] as const
 export type TipoRelatorio = (typeof TIPOS_RELATORIO)[number]
 
 export type TipoColuna = 'texto' | 'moeda' | 'inteiro' | 'data'
 
+/** Indicadores do recorte inteiro; talões, agentes, congregações e áreas contados sem repetição. */
+export interface ResumoRelatorio {
+  valor: number
+  prestacoes: number
+  taloes: number
+  folhas: number
+  agentes: number
+  congregacoes: number
+  areas: number
+}
+
 export interface Relatorio {
   tipo: TipoRelatorio
   titulo: string
+  /** Período e recortes em uma linha (ex.: "Período: 01/12/2026 a 11/12/2026 · Área: Agreste"). */
   filtros: string
+  /** "01/12/2026 a 11/12/2026" */
+  periodo: string
+  /** Recortes além do período, com o nome de cada um. */
+  filtrosAplicados: { rotulo: string; valor: string }[]
+  resumo: ResumoRelatorio
   colunas: { chave: string; titulo: string; tipo: TipoColuna }[]
   linhas: Record<string, string | number | null>[]
   totais: Record<string, number>
@@ -125,4 +141,6 @@ export interface FiltrosRelatorio {
   areaId?: string
   congregacaoId?: string
   agenteId?: string
+  /** Número do talão, como impresso na capa (só o relatório por talão oferece). */
+  talao?: string
 }

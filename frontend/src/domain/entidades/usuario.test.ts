@@ -34,7 +34,6 @@ describe('rotuloPerfil', () => {
     expect(rotuloPerfil('ADMIN')).toBe('Administrador')
     expect(rotuloPerfil('PASTOR')).toBe('Pastor')
     expect(rotuloPerfil('COORDENACAO')).toBe('Coordenação')
-    expect(rotuloPerfil('FINANCEIRO')).toBe('Financeiro')
     expect(rotuloPerfil('AGENTE')).toBe('Agente missionário')
   })
 })
