@@ -38,11 +38,6 @@ export const ENUMS = {
       rotulo: 'Coordenação',
       descricao: 'Gestão operacional: agentes, talões, prestações de contas e relatórios.',
     },
-    FINANCEIRO: {
-      rotulo: 'Financeiro',
-      descricao:
-        'Lançamento e conferência das prestações de contas, com acesso administrativo completo.',
-    },
     AGENTE: {
       rotulo: 'Agente missionário',
       descricao: 'Consulta somente os próprios dados, talões e prestações de contas.',
@@ -105,20 +100,54 @@ export const ENUMS = {
     },
     TALAO_DEVOLVIDO: { rotulo: 'Talão devolvido', descricao: 'O agente devolveu o talão.' },
     TALAO_FINALIZADO: { rotulo: 'Talão finalizado', descricao: 'O talão chegou ao fim.' },
-    TALAO_REABERTO: { rotulo: 'Talão reaberto', descricao: 'Um estorno devolveu o talão ao agente.' },
-    PRESTACAO_REGISTRADA: { rotulo: 'Prestação registrada', descricao: 'Prestação de contas recebida.' },
-    PRESTACAO_ESTORNADA: { rotulo: 'Prestação estornada', descricao: 'Prestação de contas anulada, com motivo.' },
-    RELATORIO_GERADO: { rotulo: 'Relatório gerado', descricao: 'Relatório baixado em PDF ou Excel.' },
-    EMAIL_ENVIADO: { rotulo: 'Relatório enviado por e-mail', descricao: 'O servidor de e-mail aceitou o envio.' },
-    EMAIL_FALHOU: { rotulo: 'Envio de e-mail falhou', descricao: 'O relatório não saiu; pode ser reenviado.' },
+    TALAO_REABERTO: {
+      rotulo: 'Talão reaberto',
+      descricao: 'A exclusão da prestação que o finalizou devolveu o talão ao agente.',
+    },
+    PRESTACAO_REGISTRADA: {
+      rotulo: 'Prestação registrada',
+      descricao: 'Prestação de contas recebida.',
+    },
+    PRESTACAO_EXCLUIDA: {
+      rotulo: 'Prestação excluída',
+      descricao: 'Prestação de contas lançada errada, excluída para ser lançada de novo.',
+    },
+    PRESTACAO_ESTORNADA: {
+      rotulo: 'Prestação estornada (registro antigo)',
+      descricao: 'Registro de antes de o estorno deixar de existir.',
+    },
+    RELATORIO_GERADO: {
+      rotulo: 'Relatório gerado',
+      descricao: 'Relatório baixado em PDF ou Excel.',
+    },
+    EMAIL_ENVIADO: {
+      rotulo: 'Relatório enviado por e-mail',
+      descricao: 'O servidor de e-mail aceitou o envio.',
+    },
+    EMAIL_FALHOU: {
+      rotulo: 'Envio de e-mail falhou',
+      descricao: 'O relatório não saiu; pode ser reenviado.',
+    },
     SENHA_RECUPERACAO_SOLICITADA: {
       rotulo: 'Recuperação de senha pedida',
       descricao: 'Link de nova senha enviado por e-mail.',
     },
-    SENHA_RECUPERADA: { rotulo: 'Senha recuperada', descricao: 'Nova senha criada pelo link do e-mail.' },
-    IMPORTACAO_ENVIADA: { rotulo: 'Planilha enviada', descricao: 'Planilha recebida para conferência.' },
-    IMPORTACAO_CONCLUIDA: { rotulo: 'Importação concluída', descricao: 'Linhas válidas da planilha gravadas.' },
-    IMPORTACAO_DESCARTADA: { rotulo: 'Importação descartada', descricao: 'Planilha descartada sem gravar nada.' },
+    SENHA_RECUPERADA: {
+      rotulo: 'Senha recuperada',
+      descricao: 'Nova senha criada pelo link do e-mail.',
+    },
+    IMPORTACAO_ENVIADA: {
+      rotulo: 'Planilha enviada',
+      descricao: 'Planilha recebida para conferência.',
+    },
+    IMPORTACAO_CONCLUIDA: {
+      rotulo: 'Importação concluída',
+      descricao: 'Linhas válidas da planilha gravadas.',
+    },
+    IMPORTACAO_DESCARTADA: {
+      rotulo: 'Importação descartada',
+      descricao: 'Planilha descartada sem gravar nada.',
+    },
   }),
   situacaoAgente: catalogo(SITUACOES_AGENTE, {
     ATIVO: { rotulo: 'Ativo', descricao: 'Pode receber talões.' },

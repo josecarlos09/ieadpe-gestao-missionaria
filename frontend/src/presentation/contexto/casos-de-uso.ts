@@ -12,12 +12,11 @@ import type {
   GerenciarPrestacoes,
   MeuFinanceiro,
 } from '@/application/casos-de-uso/gestao/financeiro'
+import type { RecuperarSenha } from '@/application/casos-de-uso/integracoes/integracoes'
 import type {
-  EnviarRelatoriosPorEmail,
-  ImportarPlanilhas,
-  RecuperarSenha,
-} from '@/application/casos-de-uso/integracoes/integracoes'
-import type { ListarAuditoria } from '@/application/casos-de-uso/auditoria/listar-auditoria'
+  DetalharAuditoria,
+  ListarAuditoria,
+} from '@/application/casos-de-uso/auditoria/listar-auditoria'
 import type { AcompanharSessao } from '@/application/casos-de-uso/autenticacao/acompanhar-sessao'
 import type { AlterarSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
 import type { Entrar } from '@/application/casos-de-uso/autenticacao/entrar'
@@ -47,9 +46,13 @@ export interface CasosDeUso {
   }
   auditoria: {
     listar: Pick<ListarAuditoria, 'executar'>
+    detalhar: Pick<DetalharAuditoria, 'executar'>
   }
   gestao: {
-    apoio: Pick<GerenciarCadastrosApoio, 'listar' | 'todos' | 'salvar' | 'alterarAtivo'>
+    apoio: Pick<
+      GerenciarCadastrosApoio,
+      'listar' | 'sugerir' | 'buscar' | 'todos' | 'salvar' | 'alterarAtivo' | 'excluir'
+    >
     agentes: Pick<
       GerenciarAgentes,
       'listar' | 'buscar' | 'salvar' | 'alterarSituacao' | 'criarAcesso' | 'excluir'
@@ -73,17 +76,12 @@ export interface CasosDeUso {
     >
   }
   financeiro: {
-    prestacoes: Pick<GerenciarPrestacoes, 'listar' | 'total' | 'registrar' | 'estornar'>
+    prestacoes: Pick<GerenciarPrestacoes, 'listar' | 'total' | 'registrar' | 'excluir'>
     painel: Pick<ConsultarPainel, 'carregar'>
     relatorios: Pick<GerarRelatorios, 'gerar' | 'arquivo'>
     meu: Pick<MeuFinanceiro, 'minhasPrestacoes' | 'meuResumo' | 'minhasEntregas'>
   }
   integracoes: {
-    emails: Pick<EnviarRelatoriosPorEmail, 'habilitado' | 'enviar' | 'reenviar' | 'listar'>
-    importacoes: Pick<
-      ImportarPlanilhas,
-      'enviar' | 'previa' | 'confirmar' | 'descartar' | 'buscar' | 'listar' | 'linhas' | 'modelo'
-    >
     recuperacao: Pick<RecuperarSenha, 'disponivel' | 'solicitar' | 'redefinir'>
   }
 }
