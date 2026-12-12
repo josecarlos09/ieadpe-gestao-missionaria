@@ -1,4 +1,4 @@
-import { CircleCheck, CircleSlash, Pencil, Plus, Users } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleSlash, Pencil, Plus, Users } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -10,9 +10,13 @@ import type {
 import { PERFIS_USUARIO, STATUS_USUARIO } from '@/domain/entidades/enumeracoes'
 import type { Usuario } from '@/domain/entidades/usuario'
 import { type Paginacao, TAMANHO_PAGINA_PADRAO } from '@/domain/paginacao'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import { PainelFiltros } from '@/presentation/componentes/filtros/painel-filtros'
 import { AlternarModoLista } from '@/presentation/componentes/lista/modo-lista'
+import {
+  CabecalhoLista,
+  SecaoConsulta,
+  SecaoListagem,
+} from '@/presentation/componentes/lista/secoes-lista'
 import { useModoLista } from '@/presentation/componentes/lista/use-modo-lista'
 import { ROTULO_PERFIL, ROTULO_STATUS_USUARIO } from '@/presentation/componentes/rotulos-status'
 import { SeloUsuario } from '@/presentation/componentes/selos-status'
@@ -34,8 +38,8 @@ import {
   useFiltrosNaUrl,
   type ValoresFiltro,
 } from '@/presentation/lib/filtros-url'
-import { avisarErro } from '@/presentation/lib/erros'
 import { useConfirmar } from '@/presentation/contexto/confirmacao'
+import { avisarErro } from '@/presentation/lib/erros'
 
 import { useAlterarStatusUsuario, useListaUsuarios } from './consultas-usuarios'
 
@@ -85,7 +89,10 @@ function paraFiltros(valores: ValoresFiltro): FiltrosUsuarios {
   ) as FiltrosUsuarios
 }
 
-/** Quem entra no sistema e com que perfil. Somente perfis administrativos veem esta tela. */
+/**
+ * Quem entra no sistema e com que perfil, no mesmo padrão de Agentes e Talões: título com "Novo usuário", a consulta
+ * numa seção própria e a listagem (Lista ou Tabela) em outra. Somente perfis administrativos veem esta tela.
+ */
 export function PaginaUsuarios() {
   const filtrosUrl = useFiltrosNaUrl(FILTROS)
   const filtros = useMemo(() => paraFiltros(filtrosUrl.valores), [filtrosUrl.valores])
@@ -99,21 +106,19 @@ export function PaginaUsuarios() {
   const acoes = useAcoesUsuario(meuId)
   const colunas = useColunasUsuarios(meuId, acoes)
   const usuarios = consulta.data?.itens ?? SEM_USUARIOS
-  const filtrando = Object.values(filtros).some((valor) => valor !== undefined)
+  const filtrando = Object.keys(filtros).length > 0
   const podeCadastrar = usePode('usuarios:gerenciar')
-
-  const limparFiltros = filtrosUrl.limpar
 
   const vazio: EstadoVazioProps = filtrando
     ? {
         motivo: 'filtro',
-        titulo: 'Ninguém com esses filtros.',
-        descricao: 'Confira o nome ou limpe a busca.',
-        acao: { rotulo: 'Limpar a busca', aoClicar: limparFiltros },
+        titulo: 'Nenhum usuário encontrado.',
+        descricao: 'Confira o nome ou o login, ou tire algum filtro.',
+        acao: { rotulo: 'Limpar filtros', aoClicar: filtrosUrl.limpar },
       }
     : {
         icone: Users,
-        titulo: 'Ninguém cadastrado ainda.',
+        titulo: 'Nenhum usuário cadastrado ainda.',
         acao: podeCadastrar
           ? { rotulo: 'Cadastrar um acesso', icone: Plus, para: '/usuarios/novo' }
           : undefined,
@@ -121,67 +126,88 @@ export function PaginaUsuarios() {
 
   return (
     <>
-      <CabecalhoPagina
+      <CabecalhoLista
         titulo="Usuários"
-        descricao="Quem entra no sistema e o que cada um pode fazer."
-        acoes={
-          <Botao comoFilho tamanho="grande" className="lg:h-10 lg:text-corpo">
-            <Link viewTransition to="/usuarios/novo">
-              <Plus aria-hidden /> Novo usuário
-            </Link>
-          </Botao>
+        acao={
+          podeCadastrar && (
+            <Botao comoFilho className="px-4 max-md:h-11 md:h-10">
+              <Link viewTransition to="/usuarios/novo">
+                <Plus aria-hidden /> Novo usuário
+              </Link>
+            </Botao>
+          )
         }
       />
 
-      <PainelFiltros
-        rotulo="Buscar usuários"
-        definicoes={FILTROS}
-        filtros={filtrosUrl}
-        acessorio={<AlternarModoLista modo={modo} aoEscolher={escolherModo} />}
-      />
-
-      {consulta.isError ? (
-        <AvisoErro
-          erro={consulta.error}
-          aoTentarDeNovo={() => void consulta.refetch()}
-          tentando={consulta.isFetching}
+      <SecaoConsulta titulo="Consultar usuários">
+        <PainelFiltros
+          buscando={consulta.isFetching}
+          rotulo="Buscar usuários"
+          definicoes={FILTROS}
+          filtros={filtrosUrl}
+          comBotoes
+          aoPesquisar={() => void consulta.refetch()}
+          // Nome mais largo, Login em seguida, Perfil e Situação mais estreitos e os botões no fim, numa linha só
+          // no computador; no notebook, 3 em cima e 2 embaixo.
+          grade="lg:grid-cols-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto]"
         />
-      ) : (
-        <>
-          <ListaUsuarios
-            usuarios={usuarios}
-            meuId={meuId}
-            carregando={consulta.isFetching}
-            vazio={vazio}
-            acoes={acoes}
-            soNoCelular={modo === 'tabela'}
-          />
-          {modo === 'tabela' && (
-            <TabelaDados
-              className="max-lg:hidden"
-              colunas={colunas}
-              dados={usuarios}
-              idDaLinha={(usuario) => usuario.id}
-              linkDaLinha={(usuario) => `/usuarios/${usuario.id}/editar`}
-              ordenacao={{
-                colunas: ORDENAVEIS,
-                campo: paginacao.ordenarPor,
-                direcao: paginacao.direcao,
-                aoOrdenar: (campo) => ordenar(campo),
-              }}
-              carregando={consulta.isFetching}
-              vazio={<EstadoVazio {...vazio} embutido />}
-            />
-          )}
-          {consulta.data && (
+      </SecaoConsulta>
+
+      <SecaoListagem
+        titulo={filtrando ? 'Resultado da consulta' : 'Usuários cadastrados'}
+        total={consulta.data?.totalItens}
+        acessorio={<AlternarModoLista modo={modo} aoEscolher={escolherModo} className="lg:mt-0" />}
+        rodape={
+          !consulta.isError &&
+          consulta.data &&
+          consulta.data.totalItens > 0 && (
             <Paginador
               pagina={consulta.data}
               aoMudarPagina={irParaPagina}
               aoMudarTamanho={mudarTamanho}
             />
-          )}
-        </>
-      )}
+          )
+        }
+      >
+        {consulta.isError ? (
+          <div className="px-4 pb-4 lg:px-5 lg:pb-5">
+            <AvisoErro
+              erro={consulta.error}
+              aoTentarDeNovo={() => void consulta.refetch()}
+              tentando={consulta.isFetching}
+            />
+          </div>
+        ) : (
+          <>
+            <ListaUsuarios
+              usuarios={usuarios}
+              meuId={meuId}
+              carregando={consulta.isFetching}
+              vazio={vazio}
+              acoes={acoes}
+              soNoCelular={modo === 'tabela'}
+            />
+            {modo === 'tabela' && (
+              <TabelaDados
+                leve
+                className="rounded-none border-0 shadow-none max-lg:hidden"
+                colunas={colunas}
+                dados={usuarios}
+                idDaLinha={(usuario) => usuario.id}
+                linkDaLinha={(usuario) => `/usuarios/${usuario.id}/editar`}
+                ordenacao={{
+                  colunas: ORDENAVEIS,
+                  campo: paginacao.ordenarPor,
+                  direcao: paginacao.direcao,
+                  aoOrdenar: (campo) => ordenar(campo),
+                }}
+                carregando={consulta.isFetching}
+                vazio={<EstadoVazio {...vazio} embutido />}
+              />
+            )}
+          </>
+        )}
+      </SecaoListagem>
     </>
   )
 }
@@ -239,7 +265,14 @@ function MarcaVoce() {
   )
 }
 
-/** Celular: um cartão por usuário, com Editar à vista; inativar ou reativar no "⋯". */
+const GRADE_LISTA =
+  'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_6.5rem] lg:items-center lg:gap-5'
+
+/**
+ * Modo Lista (e o celular, sempre): uma linha por usuário, sem divisórias — o espaço e o realce ao passar o mouse
+ * separam os registros. No computador, colunas alinhadas: nome, login, perfil, situação e as ações; no celular, o
+ * nome e a situação em cima, login e perfil embaixo. A linha inteira abre a edição; Editar e o "⋯" ficam por cima.
+ */
 function ListaUsuarios({
   usuarios,
   meuId,
@@ -253,56 +286,97 @@ function ListaUsuarios({
   carregando: boolean
   vazio: EstadoVazioProps
   acoes: (usuario: Usuario) => AcaoDaLinha[]
-  /** No computador a tabela está à vista: os cartões ficam só para o celular. */
+  /** No computador a tabela está à vista: a lista fica só para o celular. */
   soNoCelular: boolean
 }) {
   const visibilidade = soNoCelular ? 'lg:hidden' : undefined
   if (usuarios.length === 0) {
-    if (carregando) return <EsqueletoCartoes className={visibilidade} />
-    return <EstadoVazio {...vazio} className={visibilidade} />
+    if (carregando) return <EsqueletoCartoes className={cn('p-4', visibilidade)} />
+    return <EstadoVazio {...vazio} embutido className={cn('py-12', visibilidade)} />
   }
   return (
-    <ul
-      className={cn(
-        'animar-aparecer transition-opacity overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda',
-        carregando && 'opacity-55',
-        visibilidade,
-      )}
-      aria-busy={carregando}
-    >
-      {usuarios.map((usuario) => {
-        const euMesmo = usuario.id === meuId
-        const doCartao = acoes(usuario)
-        return (
-          <li
-            key={usuario.id}
-            className="px-4 py-3.5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-corpo leading-snug font-semibold break-words text-texto-forte">
-                  {usuario.nome}
+    <div className={visibilidade}>
+      <div
+        aria-hidden
+        className={cn(
+          'hidden bg-chao px-5 py-2.5 text-xs font-medium tracking-wide text-suave',
+          GRADE_LISTA,
+        )}
+      >
+        <span>Nome</span>
+        <span>Login</span>
+        <span>Perfil</span>
+        <span>Situação</span>
+        <span />
+      </div>
+      <ul
+        aria-label="Lista de usuários"
+        aria-busy={carregando}
+        className={cn('animar-aparecer transition-opacity', carregando && 'opacity-55')}
+      >
+        {usuarios.map((usuario) => {
+          const euMesmo = usuario.id === meuId
+          const doMenu = acoes(usuario)
+          const inativo = usuario.status !== 'ATIVO'
+          return (
+            <li
+              key={usuario.id}
+              className="group relative transition-colors duration-150 hover:bg-gelo/80"
+            >
+              <div
+                className={cn(
+                  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 lg:px-5',
+                  GRADE_LISTA,
+                )}
+              >
+                <p className="min-w-0 max-lg:col-start-1 max-lg:row-start-1">
+                  <Link
+                    viewTransition
+                    to={`/usuarios/${usuario.id}/editar`}
+                    className={cn(
+                      'leading-snug font-semibold break-words outline-none after:absolute after:inset-0 after:content-[""] focus-visible:after:ring-2 focus-visible:after:ring-acao/40 focus-visible:after:ring-inset',
+                      inativo ? 'text-suave' : 'text-texto-forte',
+                    )}
+                  >
+                    {usuario.nome}
+                  </Link>
                   {euMesmo && <MarcaVoce />}
                 </p>
-                <p className="mt-0.5 text-sm text-suave">
-                  {usuario.login} · {ROTULO_PERFIL[usuario.perfil]}
-                </p>
+                <span className="min-w-0 text-sm break-words text-suave max-lg:col-start-1 max-lg:row-start-2">
+                  <span className="sr-only">Login: </span>
+                  {usuario.login}
+                  <span className="lg:hidden"> · {ROTULO_PERFIL[usuario.perfil]}</span>
+                </span>
+                <span className="text-sm text-texto max-lg:hidden">
+                  {ROTULO_PERFIL[usuario.perfil]}
+                </span>
+                <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">
+                  <SeloUsuario status={usuario.status} />
+                </span>
+                <div className="relative z-10 flex items-center justify-end gap-1 max-lg:col-start-2 max-lg:row-start-2">
+                  <Botao comoFilho variante="fantasma" tamanho="pequeno">
+                    <Link viewTransition to={`/usuarios/${usuario.id}/editar`}>
+                      <Pencil aria-hidden /> Editar
+                      <span className="sr-only"> {usuario.nome}</span>
+                    </Link>
+                  </Botao>
+                  {doMenu.length > 0 ? (
+                    <MenuAcoes nome={usuario.nome} acoes={doMenu} />
+                  ) : (
+                    // A própria conta não tem "⋯": guarda o lugar para os botões alinharem.
+                    <span className="size-9" aria-hidden />
+                  )}
+                </div>
               </div>
-              <SeloUsuario status={usuario.status} />
-            </div>
-            <div className="mt-3.5 flex gap-2">
-              <Botao comoFilho variante="secundario" className="flex-1">
-                <Link viewTransition to={`/usuarios/${usuario.id}/editar`}>
-                  <Pencil aria-hidden /> Editar
-                  <span className="sr-only"> {usuario.nome}</span>
-                </Link>
-              </Botao>
-              {doCartao.length > 0 && <MenuAcoes nome={usuario.nome} acoes={doCartao} />}
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+              <ChevronRight
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 right-1 size-3.5 -translate-y-1/2 text-acao opacity-0 transition-opacity group-hover:opacity-100 max-lg:hidden"
+              />
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
@@ -319,7 +393,7 @@ function useColunasUsuarios(meuId: string | undefined, acoes: (usuario: Usuario)
               <Link
                 viewTransition
                 to={`/usuarios/${row.original.id}/editar`}
-                className="text-corpo font-semibold text-texto-forte hover:underline"
+                className="font-semibold text-texto-forte hover:underline"
               >
                 {getValue()}
               </Link>
@@ -327,13 +401,13 @@ function useColunasUsuarios(meuId: string | undefined, acoes: (usuario: Usuario)
             </>
           ),
         }),
-        colunasUsuario.accessor('perfil', {
-          header: 'Perfil',
-          cell: ({ getValue }) => ROTULO_PERFIL[getValue()],
-        }),
         colunasUsuario.accessor('login', {
           header: 'Login',
           cell: ({ getValue }) => <span className="text-suave">{getValue()}</span>,
+        }),
+        colunasUsuario.accessor('perfil', {
+          header: 'Perfil',
+          cell: ({ getValue }) => ROTULO_PERFIL[getValue()],
         }),
         colunasUsuario.accessor('status', {
           header: 'Situação',

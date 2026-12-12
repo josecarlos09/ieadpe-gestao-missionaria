@@ -6,6 +6,10 @@ export interface PedidoConfirmacao {
   titulo: string
   /** O que vai acontecer: "As cestas voltam ao estoque." */
   mensagem?: string
+  /** O registro em jogo, em linhas "rótulo: valor" (ex.: Talão, Agente, Data, Valor). */
+  detalhes?: { rotulo: string; valor: string }[]
+  /** O que acontece depois, uma frase por item. */
+  consequencias?: string[]
   /** O botão que faz: "Cancelar venda", "Excluir cesta". Nunca "OK". */
   acao: string
   /** O botão que desiste. Padrão: "Voltar". */

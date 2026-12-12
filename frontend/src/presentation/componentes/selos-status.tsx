@@ -39,6 +39,23 @@ export function SeloUsuario({ status }: { status: StatusUsuario }) {
   )
 }
 
+/** Área ou congregação: ativa (aparece nas opções de cadastro) ou inativa (só no histórico). */
+export function SeloAtivo({ ativo }: { ativo: boolean }) {
+  return (
+    <Selo
+      tom={ativo ? 'sucesso' : 'neutro'}
+      icone={ativo ? CircleCheck : CircleSlash}
+      title={
+        ativo
+          ? 'Aparece nas opções de cadastro.'
+          : 'Fora das opções de cadastro; continua no histórico.'
+      }
+    >
+      {ativo ? 'Ativa' : 'Inativa'}
+    </Selo>
+  )
+}
+
 const RESULTADO = {
   SUCESSO: { tom: 'sucesso', icone: CircleCheck },
   FALHA: { tom: 'perigo', icone: CircleX },

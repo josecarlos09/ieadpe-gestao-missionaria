@@ -1,88 +1,191 @@
-import { type ReactNode, useId } from 'react'
+import { type ComponentProps, type ReactNode, useId } from 'react'
 
+import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
-import { Cartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
+import { MarcaObrigatorio } from '@/presentation/componentes/ui/campos'
+import { cn } from '@/presentation/lib/cn'
 
 /**
- * Esqueleto dos formulários: as seções de um lado e, do outro, o resumo e as ações.
+ * Esqueleto dos cadastros, no mesmo visual das outras telas (revisto em 11/12/2026, a pedido: o
+ * painel marinho com a marca não combinava com o resto do sistema).
  *
- * - Abaixo de lg (celular e tablet): seções empilhadas e a barra Cancelar/Salvar grudada
- *   embaixo, acima da barra inferior (`--folga-inferior`). No celular os botões ocupam a
- *   largura toda, o de enviar com o dobro; no tablet (md) ficam com a largura natural, à
- *   direita. O resumo some: perto dos campos a tela já mostra o que importa.
- * - A partir de lg: grade de 12 colunas, até 1200px. Seções em 8 colunas e, nas outras 4, um
- *   painel que fica parado perto do topo enquanto a página rola, com o resumo e, embaixo, o
- *   botão principal largo e o Cancelar. Salvar fica sempre à vista, sem rolar até o fim.
+ * - O cabeçalho de sempre (`CabecalhoPagina`): título e frase, com a linha embaixo.
+ * - O formulário: um cartão branco, como os das listas e dos detalhes, com as seções separadas por
+ *   um fio. No pé, a barra de ações grudada no fim da tela enquanto o formulário rola
+ *   ("Campos obrigatórios" à esquerda, o botão principal e o Cancelar à direita).
+ * - Ao lado (computador, a partir de lg): uma coluna estreita com a `ilustracao` e os cartões do
+ *   `resumo` ("Como está agora", "Conferência", "Como usar"), parada perto do topo. No celular some.
+ * - `semPainel`: o formulário sem a coluna do lado; `abaixo` entra sob ele (ex.: a arte IDE em Áreas).
  *
- * Os botões existem uma vez só: o painel da direita vira a barra de baixo no celular. Passe
- * em `acoes` o botão `type="submit"` e depois o Cancelar, nessa ordem: é a ordem do Tab e a do
- * painel do computador (o principal em cima). No celular a barra põe o principal à direita,
- * maior e perto do polegar, só pelo visual (`order`); o Tab continua principal → Cancelar,
- * que é o passo seguinte de quem acabou de preencher o último campo.
+ * Os botões existem uma vez só. Passe em `acoes` o botão `type="submit"` e depois o Cancelar,
+ * nessa ordem: é a ordem do Tab; a barra os mostra invertidos, com o principal na ponta.
  *
- * O erro de gravação (`erro`) aparece uma vez só, junto das ações: no computador, no painel,
- * acima dos botões; no celular, dentro da barra grudada, acima deles. Assim quem tocou em
- * Salvar vê o aviso onde está olhando, sem rolar até o topo.
+ * O erro de gravação (`erro`) aparece uma vez só, na própria barra, acima dos botões.
  */
 export function LayoutFormulario({
+  titulo,
+  descricao,
   children,
   resumo,
+  ilustracao,
+  semPainel = false,
+  abaixo,
   acoes,
   erro,
 }: {
-  /** As seções do formulário (cartões), na ordem em que se preenche. */
+  /** O título da tela (ex.: "Novo agente missionário"). */
+  titulo: string
+  /** Uma frase sobre a tela, ou o nome do registro na edição. */
+  descricao?: string
+  /** As seções do formulário (`SecaoFormulario`), na ordem em que se preenche. */
   children: ReactNode
-  /** Cartão curto de contexto no painel do computador (ex.: `CartaoResumo`). */
+  /** Cartões de contexto na coluna do lado (ex.: `CartaoResumo`). */
   resumo?: ReactNode
+  /** Imagem na coluna do lado, acima do resumo. */
+  ilustracao?: ReactNode
+  /** Sem a coluna do lado: o formulário ocupa a largura toda. */
+  semPainel?: boolean
+  /** O que vem embaixo do formulário (só com `semPainel`). */
+  abaixo?: ReactNode
   /** O botão de enviar e o Cancelar, nessa ordem. */
   acoes: ReactNode
   /** O erro ao gravar (ex.: `salvar.error`, ou um texto); vira o aviso junto das ações, com os detalhes da API. */
   erro?: unknown
 }) {
+  const temLado = !semPainel && (resumo != null || ilustracao != null)
   return (
-    <div className="flex max-w-3xl flex-col gap-4 lg:grid lg:max-w-[75rem] lg:grid-cols-12 lg:items-start lg:gap-6">
-      {/*
-       * Uma superfície só para o formulário inteiro (28/11/2026): as seções deixam de ser cartões
-       * soltos e passam a ser blocos separados por uma linha discreta, cada um com o seu título.
-       * Menos contornos e caixas; a hierarquia vem dos títulos e do espaçamento.
-       */}
-      <div className="min-w-0 divide-y divide-borda overflow-hidden rounded-xl border border-borda/80 bg-superficie shadow-cartao lg:col-span-8 [&_section]:rounded-none [&_section]:border-0 [&_section]:bg-transparent [&_section]:shadow-none [&_section]:lg:p-7 [&_section+section]:border-t [&_section+section]:border-borda [&>*:not(section)]:rounded-none [&>*:not(section)]:border-0">
-        {children}
-      </div>
-
-      {/* No celular este bloco não vira caixa (display: contents), para a barra grudar em
-          relação ao formulário inteiro, e não só ao próprio bloco. */}
-      <div className="contents lg:sticky lg:top-24 lg:col-span-4 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-        {resumo && <div className="max-lg:hidden">{resumo}</div>}
-        <div className="sticky bottom-(--folga-inferior) z-10 -mx-4 flex flex-col gap-3 border-t border-borda bg-chao/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-          {typeof erro === 'string' ? (
-            <AvisoErro>{erro}</AvisoErro>
-          ) : (
-            erro != null && <AvisoErro erro={erro} />
-          )}
-          <div className="flex gap-2 max-md:*:flex-1 md:justify-end md:max-lg:*:min-w-40 lg:flex-col lg:*:w-full max-lg:[&>[type=submit]]:order-last max-md:[&>[type=submit]]:flex-[2]">
-            {acoes}
+    <>
+      <CabecalhoPagina titulo={titulo} descricao={descricao} />
+      <div
+        className={cn(
+          'flex max-w-[75rem] flex-col gap-4 lg:gap-6',
+          temLado &&
+            'lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_21rem]',
+          !temLado && !semPainel && 'max-w-4xl',
+        )}
+      >
+        {/* overflow-clip (e não hidden): arredonda os cantos sem impedir a barra de grudar. */}
+        <div className="min-w-0 overflow-clip rounded-xl border border-borda bg-superficie shadow-cartao">
+          {/* Avisos soltos (rascunho, por exemplo) viram uma faixa do cartão, sem caixa própria. */}
+          <div className="divide-y divide-borda [&>:not(section)]:rounded-none [&>:not(section)]:border-0 [&>:not(section)]:px-4 lg:[&>:not(section)]:px-6">
+            {children}
+          </div>
+          <div className="sticky bottom-(--folga-inferior) z-10 flex flex-col gap-3 border-t border-borda bg-gelo/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:px-6">
+            {typeof erro === 'string' ? (
+              <AvisoErro>{erro}</AvisoErro>
+            ) : (
+              erro != null && <AvisoErro erro={erro} />
+            )}
+            <div className="flex items-center gap-4">
+              <p className="text-rotulo text-suave max-md:hidden">
+                <MarcaObrigatorio /> Campos obrigatórios
+              </p>
+              <div className="flex flex-1 flex-row-reverse gap-2 max-md:*:flex-1 md:justify-start md:*:min-w-32 max-md:[&>[type=submit]]:flex-[2]">
+                {acoes}
+              </div>
+            </div>
           </div>
         </div>
+
+        {temLado && (
+          <aside className="flex flex-col gap-4 max-lg:hidden lg:sticky lg:top-24">
+            {ilustracao}
+            {resumo}
+          </aside>
+        )}
+        {semPainel && abaixo}
       </div>
+    </>
+  )
+}
+
+/**
+ * Uma seção do cadastro: o título forte e uma linha curta explicando o que se preenche ali, e os
+ * campos embaixo, como os cartões das outras telas. `colunas={2}` põe os campos em duas colunas a
+ * partir de sm; use `className="sm:col-span-2"` num campo para ocupar a linha toda.
+ */
+export function SecaoFormulario({
+  titulo,
+  descricao,
+  colunas = 1,
+  idTitulo: idPedido,
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<'section'>, 'title'> & {
+  titulo: ReactNode
+  descricao?: ReactNode
+  colunas?: 1 | 2
+  /** Id do título, quando um grupo de dentro precisa citá-lo (ex.: `aria-labelledby` de um fieldset). */
+  idTitulo?: string
+}) {
+  const idGerado = useId()
+  const idTitulo = idPedido ?? idGerado
+  return (
+    <section aria-labelledby={idTitulo} className="flex flex-col gap-4 p-4 lg:p-6" {...props}>
+      <header className="min-w-0">
+        <h2
+          id={idTitulo}
+          className="font-titulo text-base leading-tight font-semibold text-texto-forte"
+        >
+          {titulo}
+        </h2>
+        {descricao && <p className="mt-1 text-sm text-suave">{descricao}</p>}
+      </header>
+      <div
+        className={cn(
+          'grid min-w-0 content-start gap-x-4 gap-y-4',
+          colunas === 2 && 'sm:grid-cols-2',
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Uma ação imediata dentro de uma seção (inativar, excluir, redefinir senha): o que é e, ao
+ * lado, o botão. Linhas seguidas ganham um fio entre elas.
+ */
+export function LinhaAcaoFormulario({
+  titulo,
+  descricao,
+  children,
+}: {
+  titulo: ReactNode
+  descricao?: ReactNode
+  /** O botão da ação. */
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between [&+&]:border-t [&+&]:border-borda [&+&]:pt-5">
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 font-semibold text-texto-forte">{titulo}</p>
+        {descricao && <p className="mt-0.5 text-sm text-suave">{descricao}</p>}
+      </div>
+      {children}
     </div>
   )
 }
 
-/** O cartão do painel: um título e linhas de "rótulo: valor" (ou uma frase de ajuda). */
+/** Cartão de contexto da coluna do lado: o mesmo cartão branco das outras telas, título pequeno. */
 export function CartaoResumo({ titulo, children }: { titulo: string; children: ReactNode }) {
   const idTitulo = useId()
   return (
-    // Painel de resumo no azul original (como no modelo de referência): texto claro sobre o marinho.
-    <Cartao
+    <section
       aria-labelledby={idTitulo}
-      className="tema-escuro border-transparent bg-marinho shadow-elevado"
+      className="rounded-xl border border-borda bg-superficie p-4 shadow-cartao lg:p-5"
     >
-      <TituloCartao id={idTitulo} className="mb-1">
+      <h2
+        id={idTitulo}
+        className="mb-2 text-xs font-semibold tracking-[0.08em] text-suave uppercase"
+      >
         {titulo}
-      </TituloCartao>
+      </h2>
       {children}
-    </Cartao>
+    </section>
   )
 }
 

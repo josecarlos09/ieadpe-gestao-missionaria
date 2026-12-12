@@ -9,7 +9,7 @@ export const NOME_MARCA = 'Secretaria de Missões'
 export const INSTITUICAO = 'IEADPE · Filial Caruaru'
 export const INSTITUICAO_COMPLETA = 'Assembleia de Deus em Pernambuco · Filial Caruaru'
 export const LEMA =
-  'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.'
+  'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos dos que contribuem.'
 export const ARQUIVO_MARCA = '/marca/ieadpe-caruaru.png'
 /**
  * Versão para fundo escuro (menu azul): o mesmo emblema, com os letreiros "Assembleia de Deus" e

@@ -1,20 +1,20 @@
 import { useMutation } from '@tanstack/react-query'
-import { KeyRound } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { ErroRegraNegocio, ErroValidacao } from '@/application/erros'
 import type { TrocaDeSenha } from '@/application/casos-de-uso/autenticacao/alterar-senha'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
-import { CartaoResumo, LayoutFormulario } from '@/presentation/componentes/layout-formulario'
+import {
+  CartaoResumo,
+  LayoutFormulario,
+  SecaoFormulario,
+} from '@/presentation/componentes/layout-formulario'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Botao } from '@/presentation/componentes/ui/botao'
 import { CampoSenhaOculta } from '@/presentation/componentes/ui/campo-senha-oculta'
 import { GrupoCampo } from '@/presentation/componentes/ui/campos'
-import { Cartao, DescricaoCartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { useCasosDeUso } from '@/presentation/contexto/casos-de-uso'
-import { useSessao } from '@/presentation/contexto/sessao'
 
 import { CampoSenha } from '../usuarios/campo-senha'
 
@@ -28,7 +28,6 @@ const VAZIO: TrocaDeSenha = { senhaAtual: '', novaSenha: '', confirmacao: '' }
  */
 export function PaginaAlterarSenha() {
   const { alterarSenha } = useCasosDeUso().autenticacao
-  const usuario = useSessao()?.usuario
   const navegar = useNavigate()
   const [valores, setValores] = useState<TrocaDeSenha>(VAZIO)
   const [erros, setErros] = useState<Partial<Record<Campo, string>>>({})
@@ -69,23 +68,11 @@ export function PaginaAlterarSenha() {
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Alterar minha senha"
-        descricao="A nova senha passa a valer na hora, em todos os aparelhos."
-      />
       <form noValidate onSubmit={enviar}>
         <LayoutFormulario
-          resumo={
-            <CartaoResumo titulo="Sua conta">
-              <p className="text-sm text-texto">
-                Entrando como <strong className="text-texto-forte">{usuario?.nome}</strong>.
-              </p>
-              <p className="mt-2 text-sm text-suave">
-                Depois da troca, os outros aparelhos conectados com a senha antiga precisam entrar
-                de novo.
-              </p>
-            </CartaoResumo>
-          }
+          titulo="Alterar minha senha"
+          descricao="A nova senha passa a valer na hora, em todos os aparelhos."
+          resumo={<ComoUsar />}
           acoes={
             <>
               <Botao type="submit" disabled={envio.isPending}>
@@ -98,13 +85,7 @@ export function PaginaAlterarSenha() {
           }
         >
           {erroGeral && <AvisoErro erro={erroGeral} />}
-          <Cartao aria-labelledby="titulo-senha" className="flex flex-col gap-4">
-            <TituloCartao id="titulo-senha" icone={KeyRound}>
-              Senha
-            </TituloCartao>
-            <DescricaoCartao>
-              Confirme a senha atual e escolha uma nova, seguindo a regra abaixo.
-            </DescricaoCartao>
+          <SecaoFormulario titulo="Senha atual" descricao="Para confirmar que é você.">
             <GrupoCampo rotulo="Senha atual" erro={erros.senhaAtual} obrigatorio>
               {(a11y) => (
                 <CampoSenhaOculta
@@ -115,6 +96,11 @@ export function PaginaAlterarSenha() {
                 />
               )}
             </GrupoCampo>
+          </SecaoFormulario>
+          <SecaoFormulario
+            titulo="Nova senha"
+            descricao="Escolha uma nova, seguindo a regra abaixo do campo, e repita para conferir."
+          >
             <GrupoCampo rotulo="Nova senha" erro={erros.novaSenha} obrigatorio>
               {(a11y) => (
                 <CampoSenha
@@ -140,9 +126,37 @@ export function PaginaAlterarSenha() {
                 />
               )}
             </GrupoCampo>
-          </Cartao>
+          </SecaoFormulario>
         </LayoutFormulario>
       </form>
     </>
+  )
+}
+
+/** "Como usar", no painel: os passos, a regra da nova senha e os cuidados de segurança. */
+function ComoUsar() {
+  return (
+    <CartaoResumo titulo="Como usar">
+      <div className="flex flex-col gap-4 pt-2 text-sm text-texto">
+        <ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:text-suave">
+          <li>Digite a senha que você usa hoje, para confirmar que é você.</li>
+          <li>Escolha a nova senha, seguindo a regra abaixo.</li>
+          <li>Repita a nova senha, para conferir que não houve erro de digitação.</li>
+          <li>Salve. Os outros aparelhos conectados vão pedir para entrar de novo.</li>
+        </ol>
+        <div className="flex flex-col gap-1.5">
+          <p className="font-semibold text-texto-forte">A nova senha precisa ter</p>
+          <ul className="flex list-disc flex-col gap-1 pl-5 marker:text-suave">
+            <li>Pelo menos 8 caracteres, sem espaço</li>
+            <li>Letras e números</li>
+            <li>Diferente da senha atual</li>
+          </ul>
+        </div>
+        <p>
+          A senha é pessoal: não a compartilhe nem a anote em lugar à vista. A Secretaria nunca pede
+          a sua senha por telefone ou mensagem.
+        </p>
+      </div>
+    </CartaoResumo>
   )
 }

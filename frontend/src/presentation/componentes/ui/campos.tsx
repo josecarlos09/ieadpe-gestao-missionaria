@@ -23,6 +23,7 @@ export function CampoCpf({ onChange, className, ...props }: ComponentProps<'inpu
       autoComplete="off"
       placeholder="000.000.000-00"
       maxLength={14}
+      data-sensivel
       className={cn('numeros', className)}
       onChange={(evento) => {
         evento.target.value = mascararCpf(evento.target.value)
@@ -40,6 +41,7 @@ export function CampoTelefone({ onChange, className, ...props }: ComponentProps<
       inputMode="tel"
       placeholder="(81) 99999-9999"
       maxLength={15}
+      data-sensivel
       className={cn('numeros', className)}
       onChange={(evento) => {
         evento.target.value = mascararTelefone(evento.target.value)

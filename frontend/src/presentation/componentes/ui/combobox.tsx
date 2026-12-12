@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { LoaderCircle, Search } from 'lucide-react'
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -20,6 +20,8 @@ const MAXIMO_ITENS = 8
 export interface ComboboxProps<T> {
   /** Rótulo visível acima do campo. */
   rotulo: string
+  /** O rótulo fica só para o leitor de tela (barras de filtro compactas, com placeholder que diz o que é). */
+  rotuloOculto?: boolean
   /** Campo que a API exige: "obrigatório" ao lado do rótulo e aria-required. */
   obrigatorio?: boolean
   /** O texto digitado (controlado por quem usa, que decide quando buscar). */
@@ -51,6 +53,10 @@ export interface ComboboxProps<T> {
   className?: string
   /** Ref do campo de texto (ex.: para devolver o foco a ele). */
   ref?: Ref<HTMLInputElement>
+  /** Algo no fim do campo, por dentro (ex.: o botão de limpar a pesquisa). */
+  fim?: ReactNode
+  /** Ao tirar o foco do conjunto (campo e lista). */
+  aoSair?: () => void
 }
 
 /**
@@ -61,6 +67,7 @@ export interface ComboboxProps<T> {
  */
 export function Combobox<T>({
   rotulo,
+  rotuloOculto = false,
   obrigatorio = false,
   valor,
   aoDigitar,
@@ -77,6 +84,8 @@ export function Combobox<T>({
   placeholder,
   className,
   ref,
+  fim,
+  aoSair,
 }: ComboboxProps<T>) {
   const id = useId()
   const idLista = `${id}-lista`
@@ -147,7 +156,9 @@ export function Combobox<T>({
 
   // O foco saiu do conjunto (campo, lista e ação): a lista fecha.
   function aoSairDoFoco(evento: FocusEvent<HTMLDivElement>) {
-    if (!raiz.current?.contains(evento.relatedTarget as Node | null)) fechar()
+    if (raiz.current?.contains(evento.relatedTarget as Node | null)) return
+    fechar()
+    aoSair?.()
   }
 
   const anuncio = !mostrando
@@ -162,15 +173,23 @@ export function Combobox<T>({
 
   return (
     <div ref={raiz} onBlur={aoSairDoFoco} className={cn('flex flex-col gap-1.5', className)}>
-      <span className="flex items-baseline">
+      <span className={cn('flex items-baseline', rotuloOculto && 'sr-only')}>
         <Rotulo htmlFor={id}>{rotulo}</Rotulo>
         {obrigatorio && <MarcaObrigatorio />}
       </span>
       <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-aco lg:size-4"
-          aria-hidden
-        />
+        {/* Buscando: a lupa vira um indicador discreto de carregamento, no mesmo lugar. */}
+        {carregando ? (
+          <LoaderCircle
+            className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-acao motion-safe:animate-spin lg:size-4"
+            aria-hidden
+          />
+        ) : (
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-aco lg:size-4"
+            aria-hidden
+          />
+        )}
         <CampoTexto
           ref={ref}
           id={id}
@@ -194,8 +213,12 @@ export function Combobox<T>({
           onFocus={() => setAberto(true)}
           onClick={() => setAberto(true)}
           onKeyDown={aoTeclar}
-          className="pl-10 lg:pl-9 [&::-webkit-search-cancel-button]:hidden"
+          className={cn(
+            'pl-10 lg:pl-9 [&::-webkit-search-cancel-button]:hidden',
+            fim !== undefined && 'pr-10 lg:pr-9',
+          )}
         />
+        {fim}
 
         {/* Tocar na lista não tira o foco do campo: a lista não fecha antes do toque valer. */}
         <div

@@ -24,7 +24,7 @@ describe('PaginaLogin', () => {
     ).toBeInTheDocument()
     expect(
       screen.getAllByText(
-        'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos de quem contribui.',
+        'Missão se faz com os pés dos que vão, os joelhos dos que oram e as mãos dos que contribuem.',
       ).length,
     ).toBeGreaterThan(0)
     expect(
@@ -114,6 +114,7 @@ describe('PaginaLogin', () => {
       tamanho: 20,
       totalItens: 0,
       totalPaginas: 0,
+      totalLimitado: false,
     })
     const { roteador } = renderizarEm('/auditoria', casos)
     await userEvent.type(await screen.findByLabelText('Usuário'), 'maria')

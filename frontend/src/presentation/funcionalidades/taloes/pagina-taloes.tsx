@@ -5,12 +5,17 @@ import { Link } from 'react-router'
 import type { CampoOrdenacaoTalao, FiltrosTaloes } from '@/application/portas/repositorio-gestao'
 import { SITUACOES_TALAO, type Talao, VALORES_FACE } from '@/domain/entidades/gestao'
 import { type Paginacao, TAMANHO_PAGINA_PADRAO } from '@/domain/paginacao'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import { PainelFiltros } from '@/presentation/componentes/filtros/painel-filtros'
 import { AlternarModoLista } from '@/presentation/componentes/lista/modo-lista'
+import {
+  CabecalhoLista,
+  SecaoConsulta,
+  SecaoListagem,
+} from '@/presentation/componentes/lista/secoes-lista'
 import { useModoLista } from '@/presentation/componentes/lista/use-modo-lista'
 import { ROTULO_SITUACAO_TALAO } from '@/presentation/componentes/rotulos-status'
 import { SeloTalao } from '@/presentation/componentes/selos-status'
+import type { FiltroAtivo } from '@/presentation/componentes/tabela/filtros-ativos'
 import { Paginador } from '@/presentation/componentes/tabela/paginador'
 import { criarColunas } from '@/presentation/componentes/tabela/recursos-tabela'
 import { TabelaDados } from '@/presentation/componentes/tabela/tabela-dados'
@@ -28,9 +33,9 @@ import {
   useFiltrosNaUrl,
   type ValoresFiltro,
 } from '@/presentation/lib/filtros-url'
-import { formatarMoeda } from '@/presentation/lib/formatadores'
+import { formatarData, formatarMoeda } from '@/presentation/lib/formatadores'
 
-import { useListaTaloes } from '../gestao/consultas-gestao'
+import { useAgente, useListaTaloes } from '../gestao/consultas-gestao'
 
 const SEM_TALOES: Talao[] = []
 const PAGINACAO_INICIAL: Paginacao<CampoOrdenacaoTalao> = {
@@ -78,7 +83,10 @@ function paraFiltros(valores: ValoresFiltro): FiltrosTaloes {
   ) as FiltrosTaloes
 }
 
-/** O estoque de talões: cada um com o valor da folha, a situação e com quem está. */
+/**
+ * O estoque de talões, no mesmo padrão de Agentes: título com "Novos talões", a consulta numa seção própria
+ * e a listagem (Lista ou Tabela) em outra. Vindo do agente, o filtro por ele aparece como pílula.
+ */
 export function PaginaTaloes() {
   const filtrosUrl = useFiltrosNaUrl(FILTROS)
   const filtros = useMemo(() => paraFiltros(filtrosUrl.valores), [filtrosUrl.valores])
@@ -90,12 +98,30 @@ export function PaginaTaloes() {
   const [modo, escolherModo] = useModoLista('taloes')
   const taloes = consulta.data?.itens ?? SEM_TALOES
   const filtrando = Object.keys(filtros).length > 0
+  const agenteId = filtros.agenteAtualId
+  const agente = useAgente(agenteId)
+
+  const extras: FiltroAtivo[] = agenteId
+    ? [
+        {
+          chave: 'agenteAtualId',
+          conteudo: (
+            <>
+              Com o agente:{' '}
+              <strong>{agente.data?.nome ?? (agente.isError ? 'não encontrado' : '…')}</strong>
+            </>
+          ),
+          remover: () => filtrosUrl.remover('agenteAtualId'),
+        },
+      ]
+    : []
 
   const vazio: EstadoVazioProps = filtrando
     ? {
         motivo: 'filtro',
-        titulo: 'Nenhum talão com esses filtros.',
-        acao: { rotulo: 'Limpar a busca', aoClicar: filtrosUrl.limpar },
+        titulo: 'Nenhum talão encontrado.',
+        descricao: 'Confira o número ou tire algum filtro.',
+        acao: { rotulo: 'Limpar filtros', aoClicar: filtrosUrl.limpar },
       }
     : {
         icone: BookOpen,
@@ -106,63 +132,84 @@ export function PaginaTaloes() {
 
   return (
     <>
-      <CabecalhoPagina
+      <CabecalhoLista
         titulo="Talões"
-        descricao="Estoque, entregas e o caminho de cada talão até voltar."
-        acoes={
-          <Botao comoFilho tamanho="grande" className="lg:h-10 lg:text-corpo">
+        acao={
+          <Botao comoFilho className="px-4 max-md:h-11 md:h-10">
             <Link viewTransition to="/taloes/novo">
               <Plus aria-hidden /> Novos talões
             </Link>
           </Botao>
         }
       />
-      <PainelFiltros
-        rotulo="Buscar talões"
-        definicoes={FILTROS}
-        filtros={filtrosUrl}
-        acessorio={<AlternarModoLista modo={modo} aoEscolher={escolherModo} />}
-      />
-      {consulta.isError ? (
-        <AvisoErro
-          erro={consulta.error}
-          aoTentarDeNovo={() => void consulta.refetch()}
-          tentando={consulta.isFetching}
+
+      <SecaoConsulta titulo="Consultar talões">
+        <PainelFiltros
+          buscando={consulta.isFetching}
+          rotulo="Buscar talões"
+          definicoes={FILTROS}
+          filtros={filtrosUrl}
+          extras={extras}
+          comBotoes
+          aoPesquisar={() => void consulta.refetch()}
+          // Número mais largo, Valor e Situação em seguida e os botões no fim, numa linha só.
+          grade="lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
         />
-      ) : (
-        <>
-          <CartoesTaloes
-            taloes={taloes}
-            carregando={consulta.isFetching}
-            vazio={vazio}
-            soNoCelular={modo === 'tabela'}
-          />
-          {modo === 'tabela' && (
-            <TabelaDados
-              className="max-lg:hidden"
-              colunas={COLUNAS}
-              dados={taloes}
-              idDaLinha={(t) => t.id}
-              linkDaLinha={(t) => `/taloes/${t.id}`}
-              ordenacao={{
-                colunas: ORDENAVEIS,
-                campo: paginacao.ordenarPor,
-                direcao: paginacao.direcao,
-                aoOrdenar: (campo) => ordenar(campo),
-              }}
-              carregando={consulta.isFetching}
-              vazio={<EstadoVazio {...vazio} embutido />}
-            />
-          )}
-          {consulta.data && (
+      </SecaoConsulta>
+
+      <SecaoListagem
+        titulo={filtrando ? 'Resultado da consulta' : 'Talões cadastrados'}
+        total={consulta.data?.totalItens}
+        acessorio={<AlternarModoLista modo={modo} aoEscolher={escolherModo} className="lg:mt-0" />}
+        rodape={
+          !consulta.isError &&
+          consulta.data &&
+          consulta.data.totalItens > 0 && (
             <Paginador
               pagina={consulta.data}
               aoMudarPagina={irParaPagina}
               aoMudarTamanho={mudarTamanho}
             />
-          )}
-        </>
-      )}
+          )
+        }
+      >
+        {consulta.isError ? (
+          <div className="px-4 pb-4 lg:px-5 lg:pb-5">
+            <AvisoErro
+              erro={consulta.error}
+              aoTentarDeNovo={() => void consulta.refetch()}
+              tentando={consulta.isFetching}
+            />
+          </div>
+        ) : (
+          <>
+            <ListaTaloes
+              taloes={taloes}
+              carregando={consulta.isFetching}
+              vazio={vazio}
+              soNoCelular={modo === 'tabela'}
+            />
+            {modo === 'tabela' && (
+              <TabelaDados
+                leve
+                className="rounded-none border-0 shadow-none max-lg:hidden"
+                colunas={COLUNAS}
+                dados={taloes}
+                idDaLinha={(t) => t.id}
+                linkDaLinha={(t) => `/taloes/${t.id}`}
+                ordenacao={{
+                  colunas: ORDENAVEIS,
+                  campo: paginacao.ordenarPor,
+                  direcao: paginacao.direcao,
+                  aoOrdenar: (campo) => ordenar(campo),
+                }}
+                carregando={consulta.isFetching}
+                vazio={<EstadoVazio {...vazio} embutido />}
+              />
+            )}
+          </>
+        )}
+      </SecaoListagem>
     </>
   )
 }
@@ -177,7 +224,15 @@ export function NumeroTalao({ numero, className }: { numero: string; className?:
   )
 }
 
-function CartoesTaloes({
+const GRADE_LISTA =
+  'lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,1.6fr)_minmax(0,0.9fr)_8rem] lg:items-center lg:gap-5'
+
+/**
+ * Modo Lista (e o celular, sempre): uma linha por talão, sem divisórias — o espaço e o realce ao passar o
+ * mouse separam os registros. No computador, colunas alinhadas: número, valor da folha, com quem está,
+ * quando foi entregue e a situação; no celular, o número e a situação em cima e o resto embaixo.
+ */
+function ListaTaloes({
   taloes,
   carregando,
   vazio,
@@ -190,42 +245,75 @@ function CartoesTaloes({
 }) {
   const visibilidade = soNoCelular ? 'lg:hidden' : undefined
   if (taloes.length === 0) {
-    if (carregando) return <EsqueletoCartoes className={visibilidade} />
-    return <EstadoVazio {...vazio} className={visibilidade} />
+    if (carregando) return <EsqueletoCartoes className={cn('p-4', visibilidade)} />
+    return <EstadoVazio {...vazio} embutido className={cn('py-12', visibilidade)} />
   }
   return (
-    <ul
-      className={cn(
-        'animar-aparecer transition-opacity overflow-hidden rounded-xl border border-borda bg-superficie shadow-cartao divide-y divide-borda',
-        carregando && 'opacity-55',
-        visibilidade,
-      )}
-      aria-busy={carregando}
-    >
-      {taloes.map((talao) => (
-        <li key={talao.id}>
-          <Link
-            viewTransition
-            to={`/taloes/${talao.id}`}
-            className="relative flex h-full flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-gelo/60 hover:border-borda-forte"
-          >
-            <span className="flex items-start justify-between gap-2">
-              <NumeroTalao numero={talao.numero} className="text-lg" />
-              <SeloTalao situacao={talao.situacao} />
-            </span>
-            <span className="text-sm text-suave">
-              {formatarMoeda(talao.valorFace)} por folha
-              {talao.agenteAtual && (
-                <>
-                  {' · com '}
-                  <span className="font-medium text-texto-forte">{talao.agenteAtual.nome}</span>
-                </>
+    <div className={visibilidade}>
+      <div
+        aria-hidden
+        className={cn(
+          'hidden bg-chao px-5 py-2.5 text-xs font-medium tracking-wide text-suave',
+          GRADE_LISTA,
+        )}
+      >
+        <span>Número</span>
+        <span>Valor da folha</span>
+        <span>Com quem está</span>
+        <span>Entregue em</span>
+        <span>Situação</span>
+      </div>
+      <ul
+        aria-label="Lista de talões"
+        aria-busy={carregando}
+        className={cn('animar-aparecer transition-opacity', carregando && 'opacity-55')}
+      >
+        {taloes.map((talao) => (
+          <li key={talao.id}>
+            <Link
+              viewTransition
+              to={`/taloes/${talao.id}`}
+              className={cn(
+                'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors duration-150 hover:bg-gelo/80 focus-visible:bg-gelo focus-visible:outline-none lg:px-5',
+                GRADE_LISTA,
               )}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+            >
+              <NumeroTalao
+                numero={talao.numero}
+                className="text-base max-lg:col-start-1 max-lg:row-start-1"
+              />
+              <span className="text-sm font-semibold text-tinta numeros max-lg:col-start-1 max-lg:row-start-2">
+                {formatarMoeda(talao.valorFace)}
+                <span className="font-normal text-suave lg:hidden"> por folha</span>
+              </span>
+              <span className="min-w-0 text-sm break-words text-texto max-lg:col-span-2 max-lg:row-start-3">
+                {talao.agenteAtual ? (
+                  <>
+                    <span className="text-suave lg:hidden">Com </span>
+                    {talao.agenteAtual.nome}
+                  </>
+                ) : (
+                  <span className="text-suave">Com ninguém</span>
+                )}
+              </span>
+              <span className="text-sm text-suave numeros max-lg:col-start-2 max-lg:row-start-2 max-lg:text-right">
+                {talao.entregueEm ? (
+                  <>
+                    <span className="lg:hidden">Entregue em </span>
+                    {formatarData(talao.entregueEm)}
+                  </>
+                ) : (
+                  <span className="max-lg:hidden">—</span>
+                )}
+              </span>
+              <span className="max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">
+                <SeloTalao situacao={talao.situacao} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -241,12 +329,26 @@ const COLUNAS = colunas.columns([
   }),
   colunas.accessor('valorFace', {
     header: 'Valor da folha',
-    cell: ({ getValue }) => <span className="numeros">{formatarMoeda(getValue())}</span>,
+    cell: ({ getValue }) => (
+      <span className="font-semibold text-tinta numeros">{formatarMoeda(getValue())}</span>
+    ),
   }),
   colunas.accessor((t) => t.agenteAtual?.nome ?? '', {
     id: 'agente',
     header: 'Com quem está',
     cell: ({ getValue }) => getValue() || <span className="text-suave">—</span>,
+  }),
+  colunas.accessor((t) => t.entregueEm, {
+    id: 'entregueEm',
+    header: 'Entregue em',
+    cell: ({ getValue }) => {
+      const data = getValue()
+      return data ? (
+        <span className="text-suave numeros">{formatarData(data)}</span>
+      ) : (
+        <span className="text-suave">—</span>
+      )
+    },
   }),
   colunas.accessor('situacao', {
     header: 'Situação',

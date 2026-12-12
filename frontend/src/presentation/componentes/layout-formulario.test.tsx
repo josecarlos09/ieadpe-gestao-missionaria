@@ -11,6 +11,7 @@ function Formulario({ erro }: { erro?: string }) {
   return (
     <form>
       <LayoutFormulario
+        titulo="Novo cadastro"
         resumo={<p>Resumo</p>}
         erro={erro}
         acoes={
@@ -42,7 +43,6 @@ describe('LayoutFormulario', () => {
     expect(aviso).toHaveTextContent('Sem conexão. Tente de novo.')
 
     expect(antes(screen.getByRole('region', { name: 'Dados' }), aviso)).toBe(true)
-    expect(antes(screen.getByText('Resumo'), aviso)).toBe(true)
     expect(antes(aviso, screen.getByRole('button', { name: 'Salvar' }))).toBe(true)
   })
 })

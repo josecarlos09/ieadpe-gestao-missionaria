@@ -17,9 +17,12 @@ export interface FiltroAtivo {
 export function FiltrosAtivos({
   filtros,
   aoLimpar,
+  comLimpar = true,
 }: {
   filtros: FiltroAtivo[]
   aoLimpar: () => void
+  /** Sem o "Limpar filtros" aqui quando a tela já tem o seu (ex.: botão "Limpar" junto dos filtros). */
+  comLimpar?: boolean
 }) {
   if (filtros.length === 0) return null
   return (
@@ -33,7 +36,7 @@ export function FiltrosAtivos({
           {filtro.conteudo}
         </PilulaFiltro>
       ))}
-      {filtros.length > 1 && (
+      {comLimpar && filtros.length > 1 && (
         <Botao variante="fantasma" tamanho="pequeno" onClick={aoLimpar}>
           Limpar filtros
         </Botao>

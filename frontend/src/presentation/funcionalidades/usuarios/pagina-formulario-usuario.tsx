@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CircleDot, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -7,19 +6,19 @@ import { toast } from 'sonner'
 
 import type { Usuario } from '@/domain/entidades/usuario'
 import { AvisoRascunho } from '@/presentation/componentes/aviso-rascunho'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import {
   CartaoResumo,
   LayoutFormulario,
+  LinhaAcaoFormulario,
   LinhaResumo,
   LinhasResumo,
+  SecaoFormulario,
 } from '@/presentation/componentes/layout-formulario'
 import { DESCRICAO_STATUS_USUARIO, ROTULO_PERFIL } from '@/presentation/componentes/rotulos-status'
 import { SeloUsuario } from '@/presentation/componentes/selos-status'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Botao } from '@/presentation/componentes/ui/botao'
 import { CampoTexto, GrupoCampo } from '@/presentation/componentes/ui/campos'
-import { Cartao, DescricaoCartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { EsqueletoFormulario } from '@/presentation/componentes/ui/esqueleto'
 import { useConfirmar } from '@/presentation/contexto/confirmacao'
 import { useSessao } from '@/presentation/contexto/sessao'
@@ -115,17 +114,15 @@ export function PaginaFormularioUsuario() {
   const campo = formulario.register
   return (
     <>
-      <CabecalhoPagina
-        titulo={editando ? (souEu ? 'Minha conta' : 'Editar usuário') : 'Novo usuário'}
-        descricao={
-          editando
-            ? usuario.data?.nome
-            : 'Crie o acesso de alguém. O perfil define o que a pessoa vê e pode fazer.'
-        }
-      />
       <form noValidate onSubmit={formulario.handleSubmit(enviar)}>
         <LayoutFormulario
-          resumo={<ResumoUsuario usuario={usuario.data} />}
+          titulo={editando ? (souEu ? 'Minha conta' : 'Editar usuário') : 'Novo usuário'}
+          descricao={
+            editando
+              ? usuario.data?.nome
+              : 'Crie o acesso de alguém. O perfil define o que a pessoa vê e pode fazer.'
+          }
+          resumo={usuario.data && <ResumoUsuario usuario={usuario.data} />}
           erro={salvar.isError ? salvar.error : undefined}
           acoes={
             <>
@@ -142,12 +139,15 @@ export function PaginaFormularioUsuario() {
         >
           <AvisoRascunho rascunho={rascunho} />
 
-          <Cartao aria-labelledby="titulo-identificacao" className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <TituloCartao id="titulo-identificacao" icone={UserRound}>
-                Identificação
-              </TituloCartao>
-            </div>
+          <SecaoFormulario
+            titulo="Identificação"
+            descricao={
+              editando
+                ? 'Quem é a pessoa e o login com que entra.'
+                : 'Quem é a pessoa, o login e a senha do primeiro acesso.'
+            }
+            colunas={2}
+          >
             <GrupoCampo
               rotulo="Login"
               obrigatorio
@@ -170,11 +170,17 @@ export function PaginaFormularioUsuario() {
             <GrupoCampo
               rotulo="E-mail"
               erro={errors.email?.message}
-              dica="Opcional."
+
               className="sm:col-span-2"
             >
               {(a11y) => (
-                <CampoTexto type="email" autoComplete="off" {...a11y} {...campo('email')} />
+                <CampoTexto
+                  type="email"
+                  autoComplete="off"
+                  data-sensivel
+                  {...a11y}
+                  {...campo('email')}
+                />
               )}
             </GrupoCampo>
             {!editando && (
@@ -199,19 +205,18 @@ export function PaginaFormularioUsuario() {
                 )}
               </GrupoCampo>
             )}
-          </Cartao>
+          </SecaoFormulario>
 
-          <Cartao aria-labelledby="titulo-perfil" className="grid gap-3">
-            <div>
-              <TituloCartao id="titulo-perfil" icone={ShieldCheck}>
-                Perfil
-              </TituloCartao>
-              <DescricaoCartao className="mt-0.5">
-                {souEu
-                  ? 'Para mudar o seu perfil, peça a outra pessoa da administração.'
-                  : 'O que a pessoa vê e pode fazer no sistema.'}
-              </DescricaoCartao>
-            </div>
+          <SecaoFormulario
+            titulo="Perfil"
+            idTitulo="titulo-perfil"
+            className="gap-y-3"
+            descricao={
+              souEu
+                ? 'Para mudar o seu perfil, peça a outra pessoa da administração.'
+                : 'O que a pessoa vê e pode fazer no sistema.'
+            }
+          >
             {souEu && usuario.data ? (
               <p className="rounded-lg border border-borda bg-gelo px-4 py-3">
                 <span className="font-semibold text-texto-forte">
@@ -256,7 +261,7 @@ export function PaginaFormularioUsuario() {
                 {errors.perfil.message}
               </p>
             )}
-          </Cartao>
+          </SecaoFormulario>
 
           {editando && usuario.data && !souEu && (
             <AcoesDeAcesso
@@ -270,8 +275,7 @@ export function PaginaFormularioUsuario() {
             />
           )}
           {souEu && (
-            <Cartao className="grid gap-2">
-              <TituloCartao icone={CircleDot}>Situação</TituloCartao>
+            <SecaoFormulario titulo="Situação">
               <p className="text-corpo text-suave">
                 Sua conta está ativa. Ninguém consegue desativar a própria conta. Para trocar a sua
                 senha, use{' '}
@@ -284,7 +288,7 @@ export function PaginaFormularioUsuario() {
                 </Link>
                 .
               </p>
-            </Cartao>
+            </SecaoFormulario>
           )}
         </LayoutFormulario>
       </form>
@@ -358,18 +362,16 @@ function AcoesDeAcesso({
   }
 
   return (
-    <Cartao className="grid gap-4">
-      <TituloCartao icone={KeyRound}>Acesso</TituloCartao>
+    <SecaoFormulario titulo="Acesso" descricao="Ações imediatas, registradas no histórico.">
       {alterarStatus.isError && <AvisoErro erro={alterarStatus.error} />}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="flex items-center gap-2 font-semibold text-texto-forte">
+      <LinhaAcaoFormulario
+        titulo={
+          <>
             Situação <SeloUsuario status={usuario.status} />
-          </p>
-          <DescricaoCartao className="mt-0.5">
-            {DESCRICAO_STATUS_USUARIO[usuario.status]}
-          </DescricaoCartao>
-        </div>
+          </>
+        }
+        descricao={DESCRICAO_STATUS_USUARIO[usuario.status]}
+      >
         <Botao
           variante={ativo ? 'perigo-contorno' : 'secundario'}
           onClick={mudarSituacao}
@@ -377,34 +379,18 @@ function AcoesDeAcesso({
         >
           {ativo ? 'Inativar acesso' : 'Reativar acesso'}
         </Botao>
-      </div>
-      <div className="flex flex-col gap-3 border-t border-borda pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="font-semibold text-texto-forte">Senha</p>
-          <DescricaoCartao className="mt-0.5">
-            Para quando a pessoa esquecer a senha.
-          </DescricaoCartao>
-        </div>
+      </LinhaAcaoFormulario>
+      <LinhaAcaoFormulario titulo="Senha" descricao="Para quando a pessoa esquecer a senha.">
         <Botao variante="secundario" onClick={redefinirSenha} disabled={redefinir.isPending}>
           Redefinir senha
         </Botao>
-      </div>
-    </Cartao>
+      </LinhaAcaoFormulario>
+    </SecaoFormulario>
   )
 }
 
-/** No cadastro, o que acontece depois de criar o acesso; na edição, como a pessoa está hoje. */
-function ResumoUsuario({ usuario }: { usuario?: Usuario }) {
-  if (!usuario) {
-    return (
-      <CartaoResumo titulo="Como funciona">
-        <DescricaoCartao>
-          Depois de criar, a tela mostra o login e a senha para você passar à pessoa. A senha só
-          aparece ali.
-        </DescricaoCartao>
-      </CartaoResumo>
-    )
-  }
+/** Na edição, como a pessoa está hoje. */
+function ResumoUsuario({ usuario }: { usuario: Usuario }) {
   return (
     <CartaoResumo titulo="Como está agora">
       <LinhasResumo>

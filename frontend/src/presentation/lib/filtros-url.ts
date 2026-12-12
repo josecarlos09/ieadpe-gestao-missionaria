@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import type { Paginacao } from '@/domain/paginacao'
@@ -15,7 +15,7 @@ export interface DefinicaoFiltro {
   /** Nome do parâmetro na URL da tela (não precisa ser o da API). */
   chave: string
   rotulo: string
-  tipo: 'texto' | 'opcoes' | 'dinheiro' | 'inteiro' | 'data'
+  tipo: 'texto' | 'opcoes' | 'dinheiro' | 'inteiro' | 'data' | 'personalizado'
   /** Para `opcoes`: o valor é o enum exato da API; o rótulo é só para leitura. */
   opcoes?: readonly { valor: string; rotulo: string }[]
   placeholder?: string
@@ -30,6 +30,13 @@ export interface DefinicaoFiltro {
    * lista): sem campo e sem pílula, porque o atalho marcado já mostra o que está valendo.
    */
   semCampo?: boolean
+  /**
+   * Para `personalizado`: o campo próprio (ex.: pesquisa com autocompletar). Vale ao escolher, como uma lista;
+   * `aoMudar('')` tira o filtro.
+   */
+  campo?: (valor: string, aoMudar: (valor: string) => void) => ReactNode
+  /** Para `personalizado`: o texto da pílula (ex.: o nome buscado pelo id). */
+  textoDaPilula?: (valor: string) => ReactNode
 }
 
 export type ValoresFiltro = Record<string, string>

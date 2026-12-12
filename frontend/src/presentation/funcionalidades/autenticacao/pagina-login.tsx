@@ -101,10 +101,7 @@ export function PaginaLogin() {
     // de boas-vindas à esquerda (borda curva e esferas em azul) e o formulário à direita; a logomarca
     // da IEADPE fica no lado branco, onde se lê com as cores originais.
     // Fundo: o mapa-múndi (Natural Earth, domínio público) em branco translúcido sobre o mesmo azul.
-    <div
-      className="flex min-h-dvh flex-col"
-      style={FUNDO_MAPA}
-    >
+    <div className="flex min-h-dvh flex-col" style={FUNDO_MAPA}>
       <AvisoConexao className="fixed inset-x-0 top-0 z-50" />
 
       <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 lg:px-10 lg:py-12">
@@ -113,7 +110,11 @@ export function PaginaLogin() {
           <div className="moldura relative isolate flex min-h-[13rem] flex-col justify-center overflow-hidden bg-[linear-gradient(160deg,var(--marinho-3),var(--marinho-2))] px-7 pt-8 pb-16 text-white sm:px-9 lg:min-h-[34rem] lg:rounded-tr-[55%_42%] lg:px-12 lg:pt-10 lg:pb-28">
             {FOTO_LOGIN && (
               <>
-                <img src={FOTO_LOGIN} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+                <img
+                  src={FOTO_LOGIN}
+                  alt=""
+                  className="absolute inset-0 -z-20 size-full object-cover"
+                />
                 <span aria-hidden className="absolute inset-0 -z-10 bg-tinta/75" />
               </>
             )}
@@ -125,17 +126,28 @@ export function PaginaLogin() {
               aria-hidden
               className="pointer-events-none absolute -bottom-10 left-[52%] -z-10 hidden size-44 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--marinho-3),var(--tinta))] shadow-elevado lg:block"
             />
-            <p className="text-3xl font-extrabold tracking-wide uppercase lg:text-[2.5rem] lg:leading-none">
-              Bem-vindo
-            </p>
-            <p className="mt-2 text-sm font-bold tracking-maiusculas uppercase lg:text-base">
-              Secretaria de Missões
-            </p>
-            <span aria-hidden className="mt-6 block h-1 w-12 rounded-full bg-brasa" />
-            <blockquote className="mt-4 max-w-sm text-lg leading-snug font-semibold text-balance text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)] lg:text-[1.375rem] lg:leading-[1.35]">
-              <span aria-hidden>“</span>
-              {LEMA}
-              <span aria-hidden>”</span>
+            {/* Identificação: o nome em destaque, a linha de acesso logo abaixo e o fio vermelho da chama. */}
+            <div className="relative">
+              <p className="text-[1.875rem] leading-none font-extrabold tracking-[0.06em] uppercase lg:text-[2.75rem]">
+                IEADPE
+              </p>
+              <p className="mt-2.5 text-[0.8125rem] font-semibold tracking-maiusculas text-ceu uppercase lg:text-sm">
+                Acesso à Secretaria de Missões
+              </p>
+              <span aria-hidden className="mt-5 block h-1 w-12 rounded-full bg-brasa lg:mt-6" />
+            </div>
+
+            {/* A frase missionária: aspas grandes em azul-céu, texto em peso médio e entrelinha folgada. */}
+            <blockquote className="relative mt-5 max-w-[24rem] pl-7 lg:mt-7 lg:pl-9">
+              <span
+                aria-hidden
+                className="absolute -top-2 left-0 font-serif text-[2.75rem] leading-none text-ceu/80 lg:-top-3 lg:text-[3.5rem]"
+              >
+                “
+              </span>
+              <p className="text-[1.0625rem] leading-relaxed font-medium text-balance text-white/95 lg:text-[1.25rem] lg:leading-[1.5]">
+                {LEMA}
+              </p>
             </blockquote>
           </div>
 
@@ -159,8 +171,14 @@ export function PaginaLogin() {
               className="flex w-full max-w-[22rem] flex-col gap-4"
             >
               {/* A logomarca da igreja em destaque, centralizada sobre o formulário. */}
-              <section aria-label={NOME_MARCA} className="mb-3 flex flex-col items-center gap-2.5 text-center">
-                <MarcaMissoes tamanho="grande" className="h-32 sm:h-36 lg:h-44 [@media(max-height:760px)]:lg:h-32" />
+              <section
+                aria-label={NOME_MARCA}
+                className="mb-3 flex flex-col items-center gap-2.5 text-center"
+              >
+                <MarcaMissoes
+                  tamanho="grande"
+                  className="h-32 sm:h-36 lg:h-44 [@media(max-height:760px)]:lg:h-32"
+                />
                 <div className="leading-tight">
                   <p className="text-lg font-bold text-tinta lg:text-xl">{NOME_MARCA}</p>
                   <p className="mt-0.5 text-xs text-suave lg:text-sm">{INSTITUICAO_COMPLETA}</p>
@@ -204,7 +222,10 @@ export function PaginaLogin() {
                 )}
               </GrupoCampo>
               {capsLock && (
-                <p role="status" className="-mt-2 flex items-center gap-1.5 text-sm font-medium text-atencao">
+                <p
+                  role="status"
+                  className="-mt-2 flex items-center gap-1.5 text-sm font-medium text-atencao"
+                >
                   <ArrowBigUp className="size-4" aria-hidden /> Caps Lock está ligado.
                 </p>
               )}

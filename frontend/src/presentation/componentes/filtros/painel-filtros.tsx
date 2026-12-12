@@ -1,4 +1,4 @@
-import { Info, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Info, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
 
 import { FiltrosAtivos, type FiltroAtivo } from '@/presentation/componentes/tabela/filtros-ativos'
@@ -32,6 +32,20 @@ interface PainelFiltrosProps {
    * painel ocupar a largura toda do conteúdo, a mesma da tabela embaixo (28/11/2026).
    */
   acessorio?: ReactNode
+  /** A lista está sendo buscada de novo: o ícone da pesquisa vira um indicador de carregamento. */
+  buscando?: boolean
+  /**
+   * Distribui a busca e as listas numa grade (as classes das colunas, ex.: "xl:grid-cols-[...]"), em vez
+   * de larguras fixas que deixam o último campo sozinho na linha de baixo. Só vale com o painel sem
+   * "Mais filtros" e sem acessório.
+   */
+  grade?: string
+  /**
+   * Mostra "Limpar" e "Pesquisar" no fim dos filtros. "Pesquisar" aplica na hora o que está no campo de
+   * busca (sem esperar a pausa) e chama aoPesquisar, que costuma buscar a lista de novo.
+   */
+  comBotoes?: boolean
+  aoPesquisar?: () => void
 }
 
 /**
@@ -47,14 +61,21 @@ export function PainelFiltros({
   extras = [],
   aoLimparTudo,
   acessorio,
+  buscando = false,
+  grade,
+  comBotoes = false,
+  aoPesquisar,
 }: PainelFiltrosProps) {
   const id = useId()
   const principal = definicoes.find((d) => d.principal)
   const avancados = definicoes.filter((d) => !d.principal && !d.semCampo)
   // Escolhas (listas) valem ao escolher e ficam ao lado da busca no computador; o que se digita
   // (datas, valores, textos) fica em "Mais filtros" e vale ao tocar em "Aplicar".
-  const escolhas = avancados.filter((d) => d.tipo === 'opcoes')
-  const digitados = avancados.filter((d) => d.tipo !== 'opcoes')
+  const escolhas = avancados.filter((d) => d.tipo === 'opcoes' || d.tipo === 'personalizado')
+  const digitados = avancados.filter((d) => d.tipo !== 'opcoes' && d.tipo !== 'personalizado')
+  // Com a grade e os botões, os campos digitados (datas etc.) ficam na mesma linha das listas e valem ao
+  // tocar em "Pesquisar": não precisam do painel "Mais filtros".
+  const digitadosNaLinha = Boolean(grade && comBotoes)
   const ativosAvancados = avancados.filter((d) => filtros.valores[d.chave]).length
   const ativosDigitados = digitados.filter((d) => filtros.valores[d.chave]).length
   const [aberto, setAberto] = useState(ativosAvancados > 0)
@@ -80,6 +101,7 @@ export function PainelFiltros({
     evento.preventDefault()
     const dados = new FormData(evento.currentTarget)
     gravar(Object.fromEntries(digitados.map((d) => [d.chave, String(dados.get(d.chave) ?? '')])))
+    aoPesquisar?.()
   }
 
   function limpar() {
@@ -98,7 +120,7 @@ export function PainelFiltros({
           const valor = filtros.valores[d.chave] ?? ''
           const { rotulo, texto } = d.etiqueta?.(valor) ?? {
             rotulo: d.rotulo,
-            texto: textoDaEtiqueta(d, valor),
+            texto: d.textoDaPilula?.(valor) ?? textoDaEtiqueta(d, valor),
           }
           return (
             <>
@@ -134,20 +156,33 @@ export function PainelFiltros({
         onSubmit={aplicar}
         className="mb-4 flex flex-col gap-3"
       >
-        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+        <div
+          className={cn(
+            'flex flex-col gap-3',
+            grade ? cn('lg:grid lg:items-end', grade) : 'lg:flex-row lg:flex-wrap lg:items-end',
+          )}
+        >
           <div className="flex items-end gap-2 lg:contents">
             {principal && (
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-64">
+              <div className={cn('flex min-w-0 flex-1 flex-col gap-1.5', !grade && 'lg:min-w-64')}>
                 <Rotulo htmlFor={`${id}-${principal.chave}`} className="max-lg:sr-only">
                   {principal.rotulo}
                 </Rotulo>
                 {/* Campo de pesquisa: ícone que acende no foco, texto confortável e um botão próprio para
                     limpar (o mesmo que apagar o texto: a lista volta a mostrar tudo). */}
                 <div className="group/busca relative">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-aco transition-colors group-focus-within/busca:text-acao"
-                    aria-hidden
-                  />
+                  {buscando && busca.trim() ? (
+                    <LoaderCircle
+                      role="status"
+                      aria-label="Pesquisando"
+                      className="absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-acao motion-safe:animate-spin"
+                    />
+                  ) : (
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-aco transition-colors group-focus-within/busca:text-acao"
+                      aria-hidden
+                    />
+                  )}
                   <CampoTexto
                     ref={campoBusca}
                     id={`${id}-${principal.chave}`}
@@ -182,7 +217,10 @@ export function PainelFiltros({
                 aria-controls={`${id}-escolhas ${id}-avancados`}
                 onClick={() => setAberto((valor) => !valor)}
                 // No computador as listas já estão à vista: o botão só existe se há o que digitar.
-                className={cn('px-3.5 lg:order-last', digitados.length === 0 && 'lg:hidden')}
+                className={cn(
+                  'px-3.5 lg:order-last',
+                  (digitados.length === 0 || digitadosNaLinha) && 'lg:hidden',
+                )}
               >
                 <SlidersHorizontal aria-hidden />
                 <span className="lg:hidden">Filtros</span>
@@ -193,34 +231,73 @@ export function PainelFiltros({
             )}
           </div>
 
-          {escolhas.length > 0 && (
+          {(escolhas.length > 0 || digitadosNaLinha) && (
             <div
               id={`${id}-escolhas`}
               className={cn('grid grid-cols-2 gap-3 lg:contents', !aberto && 'max-lg:hidden')}
             >
-              {escolhas.map((definicao) => (
-                <div key={definicao.chave} className="flex flex-col gap-1.5 lg:w-48">
-                  <Rotulo htmlFor={`${id}-${definicao.chave}`}>{definicao.rotulo}</Rotulo>
-                  <Selecao
-                    id={`${id}-${definicao.chave}`}
-                    value={filtros.valores[definicao.chave] ?? ''}
-                    onChange={(evento) => gravar({ [definicao.chave]: evento.target.value })}
+              {digitadosNaLinha &&
+                digitados.map((definicao) => (
+                  <div key={`${definicao.chave}-${assinaturaDigitados}`} className="min-w-0">
+                    <CampoFiltro
+                      id={`${id}-${definicao.chave}`}
+                      definicao={definicao}
+                      valor={filtros.valores[definicao.chave] ?? ''}
+                    />
+                  </div>
+                ))}
+              {escolhas.map((definicao) =>
+                definicao.tipo === 'personalizado' && definicao.campo ? (
+                  // Campo próprio (ex.: autocompletar de congregação): mais largo, para o nome caber inteiro.
+                  <div
+                    key={definicao.chave}
+                    className={cn('col-span-2 min-w-0 min-[480px]:col-span-1', !grade && 'lg:w-64')}
                   >
-                    <option value="">Todos</option>
-                    {definicao.opcoes?.map((opcao) => (
-                      <option key={opcao.valor} value={opcao.valor}>
-                        {opcao.rotulo}
-                      </option>
-                    ))}
-                  </Selecao>
-                </div>
-              ))}
+                    {definicao.campo(filtros.valores[definicao.chave] ?? '', (valor) =>
+                      gravar({ [definicao.chave]: valor }),
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    key={definicao.chave}
+                    className={cn('flex min-w-0 flex-col gap-1.5', !grade && 'lg:w-48')}
+                  >
+                    <Rotulo htmlFor={`${id}-${definicao.chave}`}>{definicao.rotulo}</Rotulo>
+                    <Selecao
+                      id={`${id}-${definicao.chave}`}
+                      value={filtros.valores[definicao.chave] ?? ''}
+                      onChange={(evento) => gravar({ [definicao.chave]: evento.target.value })}
+                    >
+                      <option value="">Todos</option>
+                      {definicao.opcoes?.map((opcao) => (
+                        <option key={opcao.valor} value={opcao.valor}>
+                          {opcao.rotulo}
+                        </option>
+                      ))}
+                    </Selecao>
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+          {comBotoes && (
+            <div className="flex gap-2 lg:justify-end max-lg:[&>*]:flex-1">
+              <Botao
+                variante="fantasma"
+                onClick={limpar}
+                disabled={pilulas.length === 0 && !busca.trim()}
+              >
+                Limpar
+              </Botao>
+              <Botao type="submit" className="lg:px-4">
+                <Search aria-hidden /> Pesquisar
+              </Botao>
             </div>
           )}
           {acessorio && <div className="lg:order-last lg:ml-auto">{acessorio}</div>}
         </div>
 
-        {digitados.length > 0 && (
+        {digitados.length > 0 && !digitadosNaLinha && (
           <div
             key={assinaturaDigitados}
             id={`${id}-avancados`}
@@ -254,7 +331,7 @@ export function PainelFiltros({
         )}
       </form>
 
-      <FiltrosAtivos filtros={pilulas} aoLimpar={limpar} />
+      <FiltrosAtivos filtros={pilulas} aoLimpar={limpar} comLimpar={!comBotoes} />
     </>
   )
 }

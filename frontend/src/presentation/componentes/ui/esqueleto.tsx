@@ -116,22 +116,31 @@ export function EsqueletoLinhasTabela({
 /** Formulário de edição enquanto o registro chega: título e campos com rótulo. */
 export function EsqueletoFormulario({ campos = 4 }: { campos?: number }) {
   return (
-    <Anuncio className="flex max-w-3xl flex-col gap-4 lg:gap-6">
+    <Anuncio className="flex max-w-4xl flex-col gap-4 lg:gap-6">
       <div className="flex flex-col gap-2 max-lg:hidden">
         <Esqueleto className="h-8 w-64" />
         <Esqueleto className="h-4 w-40" />
       </div>
-      <div className="grid gap-4 rounded-lg border border-borda bg-superficie p-5 shadow-cartao sm:grid-cols-2 lg:p-6">
-        <Esqueleto className="h-5 w-32 sm:col-span-2" />
-        {Array.from({ length: campos }, (_, indice) => (
-          <div
-            key={indice}
-            className={cn('flex flex-col gap-1.5', indice === 0 && 'sm:col-span-2')}
-          >
-            <Esqueleto className="h-4 w-24" />
-            <Esqueleto className="h-11 w-full rounded-md lg:h-10" />
+      {/* A mesma folha do formulário: título da seção de um lado, campos do outro. */}
+      <div className="grid gap-x-10 gap-y-5 rounded-xl border border-borda bg-superficie px-4 py-6 shadow-cartao sm:px-6 xl:grid-cols-[13rem_minmax(0,1fr)] xl:px-8">
+        <div className="flex gap-3">
+          <Esqueleto className="size-6 shrink-0 rounded-full" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Esqueleto className="h-5 w-32" />
+            <Esqueleto className="h-4 w-40" />
           </div>
-        ))}
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {Array.from({ length: campos }, (_, indice) => (
+            <div
+              key={indice}
+              className={cn('flex flex-col gap-1.5', indice === 0 && 'sm:col-span-2')}
+            >
+              <Esqueleto className="h-4 w-24" />
+              <Esqueleto className="h-11 w-full rounded-md lg:h-9" />
+            </div>
+          ))}
+        </div>
       </div>
     </Anuncio>
   )

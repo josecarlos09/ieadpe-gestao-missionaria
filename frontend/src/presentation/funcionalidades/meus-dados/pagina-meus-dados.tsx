@@ -57,9 +57,15 @@ export function PaginaMeusDados() {
             </div>
             <dl className="grid gap-4 sm:grid-cols-2">
               <Dado rotulo="Nome">{agente.nome}</Dado>
-              <Dado rotulo="CPF">{ouTraco(formatarCpf(agente.cpf))}</Dado>
-              <Dado rotulo="Telefone">{ouTraco(formatarTelefone(agente.telefone))}</Dado>
-              <Dado rotulo="E-mail">{ouTraco(agente.email)}</Dado>
+              <Dado rotulo="CPF">
+                <span data-sensivel>{ouTraco(formatarCpf(agente.cpf))}</span>
+              </Dado>
+              <Dado rotulo="Telefone">
+                <span data-sensivel>{ouTraco(formatarTelefone(agente.telefone))}</span>
+              </Dado>
+              <Dado rotulo="E-mail">
+                <span data-sensivel>{ouTraco(agente.email)}</span>
+              </Dado>
               <Dado rotulo="Agente desde">{formatarData(agente.dataCadastro)}</Dado>
             </dl>
           </Cartao>

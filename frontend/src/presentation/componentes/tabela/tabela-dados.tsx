@@ -32,6 +32,8 @@ interface TabelaDadosProps<T extends RowData, Campo extends string> {
    * teclado, o caminho continua sendo o link da primeira coluna ou o menu da linha.
    */
   linkDaLinha?: (item: T) => string | undefined
+  /** Linha destacada (ex.: o registro que originou o acesso, vindo de outra tela). */
+  linhaDestacada?: (item: T) => boolean
   ordenacao?: OrdenacaoTabela<Campo>
   /** Uma frase vira um EstadoVazio sem moldura; para ícone e ação, passe o EstadoVazio pronto. */
   vazio?: ReactNode
@@ -42,6 +44,11 @@ interface TabelaDadosProps<T extends RowData, Campo extends string> {
    * ("acoes") já vem à direita (padrão de ERP, 27/11/2026).
    */
   alinharDireita?: readonly string[]
+  /**
+   * Visual leve: cabeçalho em tom neutro sem traço, linhas sem divisórias (o espaço e o realce ao passar o
+   * mouse separam os registros) e células mais arejadas.
+   */
+  leve?: boolean
 }
 
 /** O que, dentro da linha, tem clique próprio e não deve abrir a linha. */
@@ -56,11 +63,13 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
   dados,
   idDaLinha,
   linkDaLinha,
+  linhaDestacada,
   ordenacao,
   vazio = 'Nenhum registro encontrado.',
   carregando = false,
   className,
   alinharDireita = [],
+  leve = false,
 }: TabelaDadosProps<T, Campo>) {
   const aDireita = (id: string) => id === 'acoes' || alinharDireita.includes(id)
   const navegar = useNavigate()
@@ -118,7 +127,10 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
                           : undefined
                     }
                     className={cn(
-                      'z-10 h-11 border-b border-borda bg-gelo px-4 py-0 font-semibold whitespace-nowrap first:rounded-tl-xl last:rounded-tr-xl xl:sticky xl:top-14',
+                      'z-10 px-4 py-0 whitespace-nowrap xl:sticky xl:top-14',
+                      leve
+                        ? 'h-10 bg-chao text-xs font-medium tracking-wide text-suave first:pl-5 last:pr-5'
+                        : 'h-11 border-b border-borda bg-gelo font-semibold first:rounded-tl-xl last:rounded-tr-xl',
                       aDireita(cabecalho.column.id) && 'text-right',
                     )}
                   >
@@ -168,20 +180,30 @@ export function TabelaDados<T extends RowData, Campo extends string = string>({
           ) : (
             linhas.map((linha) => {
               const destino = linkDaLinha?.(linha.original)
+              const destacada = linhaDestacada?.(linha.original) ?? false
               return (
                 <tr
                   key={linha.id}
+                  data-destacada={destacada || undefined}
+                  aria-current={destacada || undefined}
                   onClick={destino ? (evento) => abrirLinha(evento, destino) : undefined}
                   className={cn(
-                    'border-b border-borda/70 transition-colors duration-150 last:border-0 hover:bg-acao-suave/40',
+                    'transition-colors duration-150',
+                    leve
+                      ? 'hover:bg-gelo/80'
+                      : 'border-b border-borda/70 last:border-0 hover:bg-acao-suave/40',
                     destino && 'cursor-pointer',
+                    destacada &&
+                      'bg-acao-suave shadow-[inset_3px_0_0_var(--acao)] hover:bg-acao-suave',
                   )}
                 >
                   {linha.getAllCells().map((celula) => (
                     <td
                       key={celula.id}
                       className={cn(
-                        'h-12 px-4 py-2 align-middle',
+                        leve
+                          ? 'h-14 px-4 py-2.5 align-middle first:pl-5 last:pr-5'
+                          : 'h-12 px-4 py-2 align-middle',
                         aDireita(celula.column.id) && 'text-right [&>div]:flex [&>div]:justify-end',
                       )}
                     >

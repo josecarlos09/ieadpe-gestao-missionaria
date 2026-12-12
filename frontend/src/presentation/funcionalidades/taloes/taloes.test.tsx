@@ -66,6 +66,56 @@ function preparar() {
 }
 
 describe('Talões', () => {
+  it('consulta numa seção própria e tabela com Número, Valor, Com quem está, Entregue em e Situação', async () => {
+    const casos = preparar()
+    vi.mocked(casos.gestao.taloes.listar).mockResolvedValue(
+      pagina([{ ...talao, entregueEm: new Date(2026, 1, 1, 9, 0) }]),
+    )
+    renderizarEm('/taloes', casos)
+    const consulta = await screen.findByRole('region', { name: 'Consultar talões' })
+    expect(within(consulta).getByRole('button', { name: 'Pesquisar' })).toBeInTheDocument()
+    const listagem = screen.getByRole('region', { name: 'Talões cadastrados' })
+    const tabela = await within(listagem).findByRole('table')
+    expect(
+      within(tabela)
+        .getAllByRole('columnheader')
+        .map((c) => c.textContent?.trim()),
+    ).toEqual(['Número', 'Valor da folha', 'Com quem está', 'Entregue em', 'Situação'])
+    await within(tabela).findByText('Maria das Dores')
+    expect(tabela).toHaveTextContent('01/02/2026')
+    expect(within(listagem).getByText('1 registro')).toBeInTheDocument()
+  })
+
+  it('vindo do agente, o filtro aparece como pílula com o nome e sai com um toque', async () => {
+    localStorage.setItem('missoes:modo-lista:taloes', 'lista')
+    const casos = preparar()
+    vi.mocked(casos.gestao.agentes.buscar).mockResolvedValue({
+      ...joao,
+      id: 'ag1',
+      nome: 'Maria das Dores',
+    })
+    renderizarEm('/taloes?agenteAtualId=ag1', casos)
+    await waitFor(() =>
+      expect(casos.gestao.taloes.listar).toHaveBeenCalledWith(
+        { agenteAtualId: 'ag1' },
+        expect.objectContaining({ pagina: 0 }),
+      ),
+    )
+    expect(await screen.findByText(/Com o agente:/)).toHaveTextContent(
+      'Com o agente: Maria das Dores',
+    )
+    expect(await screen.findByRole('list', { name: 'Lista de talões' })).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Remover filtro.*Maria das Dores|Com o agente/ }),
+    )
+    await waitFor(() =>
+      expect(casos.gestao.taloes.listar).toHaveBeenLastCalledWith(
+        {},
+        expect.objectContaining({ pagina: 0 }),
+      ),
+    )
+  })
+
   it('o valor do talão só pode ser um dos cinco da tabela', async () => {
     const casos = preparar()
     renderizarEm('/taloes/novo', casos)
@@ -172,6 +222,24 @@ describe('Talões', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Extrato em PDF/ }))
     await waitFor(() => expect(casos.gestao.taloes.extrato).toHaveBeenCalledWith('t1'))
     expect(abrirArquivoEmAba).toHaveBeenCalled()
+  })
+
+  it('o detalhe mostra a situação, com quem está e as ações; editar fica no cabeçalho', async () => {
+    renderizarEm('/taloes/t1', preparar())
+    const folha = await screen.findByRole('region', { name: /Situação agora/ })
+    expect(within(folha).getByRole('link', { name: 'Maria das Dores' })).toHaveAttribute(
+      'href',
+      '/agentes/ag1',
+    )
+    expect(within(folha).getByText('R$ 10,00')).toBeInTheDocument()
+    for (const acao of ['Transferir', 'Registrar devolução', 'Finalizar talão'])
+      expect(within(folha).getByRole('button', { name: acao })).toBeInTheDocument()
+    // Excluir só existe para talão no estoque.
+    expect(within(folha).queryByRole('button', { name: /Excluir/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Editar/ })).toHaveAttribute(
+      'href',
+      '/taloes/t1/editar',
+    )
   })
 
   it('o detalhe do talão leva às prestações de contas dele', async () => {

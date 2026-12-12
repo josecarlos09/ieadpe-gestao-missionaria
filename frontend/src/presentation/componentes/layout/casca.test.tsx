@@ -12,13 +12,13 @@ beforeEach(() => localStorage.clear())
 function preparar(perfil: PerfilUsuario = 'ADMIN') {
   const { casos } = criarCasosDeUsoFalsos(sessaoDe(perfil, 'Rosa Almeida'))
   vi.mocked(casos.usuarios.listar.executar).mockResolvedValue(vazia)
-  vi.mocked(casos.auditoria.listar.executar).mockResolvedValue({ ...vazia, tamanho: 20 })
+  vi.mocked(casos.auditoria.listar.executar).mockResolvedValue({ ...vazia, tamanho: 20, totalLimitado: false })
   return casos
 }
 
 describe('Casca', () => {
   it('administrativo vê Início, Usuários e Histórico; não vê a área do agente', async () => {
-    renderizarEm('/', preparar('FINANCEIRO'))
+    renderizarEm('/', preparar('COORDENACAO'))
     const [menu] = await screen.findAllByRole('navigation', { name: 'Menu principal' })
     if (!menu) throw new Error('menu ausente')
     expect(within(menu).getByRole('link', { name: /Usuários/ })).toBeInTheDocument()

@@ -1,4 +1,4 @@
-import { BookOpen, CircleAlert, CircleCheck } from 'lucide-react'
+import { CircleAlert, CircleCheck } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -6,12 +6,10 @@ import { toast } from 'sonner'
 import { expandirNumeros } from '@/application/casos-de-uso/gestao/gestao'
 import { ErroValidacao } from '@/application/erros'
 import { type Talao, type ValorFace, VALORES_FACE } from '@/domain/entidades/gestao'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
-import { CartaoResumo, LayoutFormulario } from '@/presentation/componentes/layout-formulario'
+import { LayoutFormulario, SecaoFormulario } from '@/presentation/componentes/layout-formulario'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
 import { Botao } from '@/presentation/componentes/ui/botao'
 import { AreaTexto, CampoTexto, GrupoCampo } from '@/presentation/componentes/ui/campos'
-import { Cartao, DescricaoCartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { EsqueletoFormulario } from '@/presentation/componentes/ui/esqueleto'
 import { cn } from '@/presentation/lib/cn'
 import { mensagemDoErro } from '@/presentation/lib/erros'
@@ -121,24 +119,13 @@ function FormularioTalao({ talao }: { talao?: Talao }) {
   const enviando = salvar.isPending || lote.isPending
   return (
     <>
-      <CabecalhoPagina
-        titulo={editando ? `Editar talão ${talao?.numero ?? ''}` : 'Novos talões'}
-        descricao={
-          editando
-            ? 'Número e valor só mudam enquanto o talão nunca foi entregue.'
-            : 'Digite o número impresso em cada talão. Vários do mesmo valor podem entrar juntos.'
-        }
-      />
       <form noValidate onSubmit={enviar}>
         <LayoutFormulario
-          resumo={
-            <CartaoResumo titulo="Como numerar">
-              <DescricaoCartao>
-                Separe por vírgula e use hífen para faixas:{' '}
-                <span className="font-semibold numeros">101, 102, 110-120</span>. Zeros à esquerda
-                são mantidos. No máximo 200 por vez.
-              </DescricaoCartao>
-            </CartaoResumo>
+          titulo={editando ? `Editar talão ${talao?.numero ?? ''}` : 'Novos talões'}
+          descricao={
+            editando
+              ? 'Número e valor só mudam enquanto o talão nunca foi entregue.'
+              : 'Digite o número impresso em cada talão. Vários do mesmo valor podem entrar juntos.'
           }
           erro={
             salvar.isError && !(salvar.error instanceof ErroValidacao)
@@ -162,10 +149,14 @@ function FormularioTalao({ talao }: { talao?: Talao }) {
         >
           {resultado && resultado.falhas.length > 0 && <ResultadoLote resultado={resultado} />}
 
-          <Cartao aria-labelledby="titulo-talao" className="grid gap-5">
-            <TituloCartao id="titulo-talao" icone={BookOpen}>
-              Talão
-            </TituloCartao>
+          <SecaoFormulario
+            titulo="Numeração"
+            descricao={
+              editando
+                ? 'O número impresso no talão.'
+                : 'Os números impressos. Separe por vírgula; use hífen para faixas.'
+            }
+          >
             <GrupoCampo
               rotulo={editando ? 'Número' : 'Números dos talões'}
               obrigatorio
@@ -183,8 +174,18 @@ function FormularioTalao({ talao }: { talao?: Talao }) {
                 />
               )}
             </GrupoCampo>
+          </SecaoFormulario>
+          <SecaoFormulario
+            titulo="Valor da folha"
+            descricao="Todas as folhas do talão têm o mesmo valor."
+          >
             <EscolhaValor valor={valor} aoEscolher={setValor} erro={erros.valor} />
-            <GrupoCampo rotulo="Observações" dica="Opcional.">
+          </SecaoFormulario>
+          <SecaoFormulario
+            titulo="Observações"
+            descricao="Se precisar, uma anotação sobre os talões."
+          >
+            <GrupoCampo rotulo="Observações" rotuloOculto>
               {(a11y) => (
                 <AreaTexto
                   rows={2}
@@ -195,7 +196,7 @@ function FormularioTalao({ talao }: { talao?: Talao }) {
                 />
               )}
             </GrupoCampo>
-          </Cartao>
+          </SecaoFormulario>
         </LayoutFormulario>
       </form>
     </>
@@ -258,7 +259,7 @@ function ResultadoLote({
   resultado: { criados: string[]; falhas: { numero: string; mensagem: string }[] }
 }) {
   return (
-    <Cartao className="grid gap-3 border-atencao/40" role="status">
+    <div className="grid gap-3 bg-atencao-fundo/60 py-5" role="status">
       {resultado.criados.length > 0 && (
         <p className="flex items-center gap-2 font-semibold text-sucesso">
           <CircleCheck aria-hidden className="size-5" />
@@ -280,6 +281,6 @@ function ResultadoLote({
           </li>
         ))}
       </ul>
-    </Cartao>
+    </div>
   )
 }
