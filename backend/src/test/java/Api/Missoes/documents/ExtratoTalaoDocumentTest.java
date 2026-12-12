@@ -73,14 +73,14 @@ class ExtratoTalaoDocumentTest extends IntegracaoBase {
     @Test
     void extratoTrazIgrejaNumeroValorEAgente() throws Exception {
         String t = texto(baixar("/taloes/" + talao + "/extrato.pdf", admin));
-        assertThat(t).contains("Assembleia de Deus em Pernambuco").contains("Departamento de Missões")
+        assertThat(t).contains("ASSEMBLEIA DE DEUS EM PERNAMBUCO").contains("Secretaria de Missões")
                 .contains(numero).contains("R$ 50,00").contains(ana.getNome()).contains(ana.getArea().getNome());
     }
 
     @Test
     void extratoListaAssociacoesETemEspacoDeConferencia() throws Exception {
         String t = texto(baixar("/taloes/" + talao + "/extrato.pdf", admin));
-        assertThat(t).contains("HISTÓRICO DE ENTREGAS").contains("Em andamento").contains("Conferido por");
+        assertThat(t).contains("Histórico de entregas").contains("Em andamento").contains("Conferido por");
     }
 
     @Test

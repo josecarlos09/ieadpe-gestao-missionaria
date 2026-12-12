@@ -62,12 +62,12 @@ public class ExtratoTalaoServiceImpl implements ExtratoTalaoService {
         var lancamentos = prestacoes.doTalao(t.getTalaoId()).stream()
                 .filter(p -> soDoAgente == null || p.getAgente().getAgenteId().equals(soDoAgente))
                 .map(p -> new ExtratoTalaoDocument.Prestacao(p.getDataPrestacao(), p.getAgente().getNome(),
-                        p.getQuantidadeFolhas(), p.getValorTotal(), p.isEstornada()))
+                        p.getQuantidadeFolhas(), p.getValorTotal()))
                 .toList();
         var dados = new ExtratoTalaoDocument.Dados(t.getNumero(), t.getValorFace(), situacao(t.getSituacao()),
                 agente == null ? null : agente.getNome(),
                 agente == null ? null : agente.getCongregacao().getNome(),
-                agente == null ? null : agente.getArea().getNome(), t.getObservacoes(), entregas, lancamentos,
+                agente == null ? null : agente.getArea().getNome(), t.getObservacoes(), t.getCriadoEm(), entregas, lancamentos,
                 usuarios.buscarAutenticado().getNome(), Relogio.agora());
         String nome = "talao-" + t.getNumero() + "-" + t.getValorFace().stripTrailingZeros().toPlainString() + ".pdf";
         return new Arquivo(nome, documento.gerar(dados));
