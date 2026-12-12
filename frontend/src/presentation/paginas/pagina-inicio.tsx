@@ -1,17 +1,8 @@
 import { Navigate } from 'react-router'
 
 import { podeExecutar } from '@/domain/permissoes'
-import { INSTITUICAO, NOME_MARCA } from '@/presentation/componentes/layout/marca'
-import { ROTULO_PERFIL } from '@/presentation/componentes/rotulos-status'
 import { useSessao } from '@/presentation/contexto/sessao'
 import { PainelIndicadores } from '@/presentation/funcionalidades/painel/painel-indicadores'
-
-const DATA_EXTENSO = new Intl.DateTimeFormat('pt-BR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
 
 /** A raiz do sistema: o Início dos administrativos; o agente vai direto para Meus dados. */
 export function InicioPorPerfil() {
@@ -22,30 +13,16 @@ export function InicioPorPerfil() {
   return <PaginaInicio />
 }
 
-/** Início dos perfis administrativos: saudação e painel de indicadores (a navegação fica no menu). */
+/**
+ * Início dos perfis administrativos: só o painel de indicadores, sem a saudação (retirada a pedido em
+ * 11/12/2026). O título fica para o leitor de tela; um respiro no topo separa os filtros da barra superior.
+ */
 export function PaginaInicio() {
   const sessao = useSessao()
   if (!sessao) return null
-  const { nome, perfil } = sessao.usuario
-  const primeiroNome = nome.split(' ')[0] ?? nome
-  const hoje = new Date()
-
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 border-b border-borda pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-0.5">
-          <h1 className="font-titulo text-titulo font-semibold tracking-titulo text-texto-forte">
-            Paz do Senhor, {primeiroNome}!
-          </h1>
-          <p className="text-sm text-suave">
-            {ROTULO_PERFIL[perfil]} · {NOME_MARCA} · {INSTITUICAO}
-          </p>
-        </div>
-        <p className="text-sm font-medium text-texto first-letter:uppercase">
-          <time dateTime={hoje.toISOString().slice(0, 10)}>{DATA_EXTENSO.format(hoje)}</time>
-        </p>
-      </header>
-
+    <div className="flex flex-col pt-1 lg:pt-2">
+      <h1 className="sr-only">Início</h1>
       <PainelIndicadores />
     </div>
   )

@@ -437,3 +437,12 @@
 .passo-entra[data-direcao='voltar'] {
   --passo-de: -1.25rem;
 }
+
+/*
+ * Modo demonstração (lib/modo-demonstracao.ts): CPF, telefone e e-mail aparecem desfocados para gravar vídeos e
+ * apresentar o sistema. O texto continua no lugar (a tela não muda de forma), só fica ilegível e não se seleciona.
+ */
+.modo-demonstracao [data-sensivel] {
+  filter: blur(5px);
+  user-select: none;
+}

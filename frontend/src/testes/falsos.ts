@@ -57,9 +57,15 @@ export function repositorioAuditoriaFalso(
   sobrescrever: Partial<RepositorioAuditoria> = {},
 ): RepositorioAuditoria {
   return {
-    listar: vi
-      .fn()
-      .mockResolvedValue({ itens: [], numero: 0, tamanho: 20, totalItens: 0, totalPaginas: 0 }),
+    listar: vi.fn().mockResolvedValue({
+      itens: [],
+      numero: 0,
+      tamanho: 20,
+      totalItens: 0,
+      totalPaginas: 0,
+      totalLimitado: false,
+    }),
+    detalhar: vi.fn(),
     ...sobrescrever,
   }
 }

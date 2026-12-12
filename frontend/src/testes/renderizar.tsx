@@ -47,9 +47,18 @@ export function criarCasosDeUsoFalsos(sessaoInicial: Sessao | null = null) {
     },
     auditoria: {
       listar: { executar: vi.fn() },
+      detalhar: { executar: vi.fn() },
     },
     gestao: {
-      apoio: { listar: vi.fn(), todos: vi.fn(), salvar: vi.fn(), alterarAtivo: vi.fn() },
+      apoio: {
+        listar: vi.fn(),
+        sugerir: vi.fn(),
+        buscar: vi.fn(),
+        todos: vi.fn(),
+        salvar: vi.fn(),
+        alterarAtivo: vi.fn(),
+        excluir: vi.fn(),
+      },
       agentes: {
         listar: vi.fn(),
         buscar: vi.fn(),
@@ -79,28 +88,12 @@ export function criarCasosDeUsoFalsos(sessaoInicial: Sessao | null = null) {
       },
     },
     financeiro: {
-      prestacoes: { listar: vi.fn(), total: vi.fn(), registrar: vi.fn(), estornar: vi.fn() },
+      prestacoes: { listar: vi.fn(), total: vi.fn(), registrar: vi.fn(), excluir: vi.fn() },
       painel: { carregar: vi.fn() },
       relatorios: { gerar: vi.fn(), arquivo: vi.fn() },
       meu: { minhasPrestacoes: vi.fn(), meuResumo: vi.fn(), minhasEntregas: vi.fn() },
     },
     integracoes: {
-      emails: {
-        habilitado: vi.fn(async () => true),
-        enviar: vi.fn(),
-        reenviar: vi.fn(),
-        listar: vi.fn(),
-      },
-      importacoes: {
-        enviar: vi.fn(),
-        previa: vi.fn(),
-        confirmar: vi.fn(),
-        descartar: vi.fn(),
-        buscar: vi.fn(),
-        listar: vi.fn(),
-        linhas: vi.fn(),
-        modelo: vi.fn(),
-      },
       recuperacao: {
         disponivel: vi.fn(async () => false),
         solicitar: vi.fn(),
