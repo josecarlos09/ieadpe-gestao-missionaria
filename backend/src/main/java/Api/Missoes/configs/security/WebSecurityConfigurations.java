@@ -34,7 +34,7 @@ import java.util.List;
  *
  * <h2>Permissões por perfil (Fase 1)</h2>
  * <pre>
- * Rota                                   ADMIN/PASTOR/COORDENACAO/FINANCEIRO   AGENTE
+ * Rota                                   ADMIN/PASTOR/COORDENACAO              AGENTE
  * POST /autenticacao/login               público
  * POST /autenticacao/logout              sim                                    sim
  * GET  /usuarios/me                      sim                                    sim
@@ -129,7 +129,7 @@ public class WebSecurityConfigurations {
                         .requestMatchers("/areas", "/areas/**", "/congregacoes", "/congregacoes/**",
                                 "/agentes", "/agentes/**", "/taloes", "/taloes/**", "/prestacoes", "/prestacoes/**", "/painel",
                                 "/painel/**", "/relatorios", "/relatorios/**").hasAnyRole(Perfis.ADMINISTRATIVOS)
-                        .requestMatchers("/emails", "/emails/**", "/importacoes", "/importacoes/**")
+                        .requestMatchers("/importacoes", "/importacoes/**")
                         .hasAnyRole(Perfis.ADMINISTRATIVOS)
                         .requestMatchers("/me", "/me/**").hasRole(Perfis.AGENTE)
                         .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria/**").hasAnyRole(Perfis.ADMINISTRATIVOS)

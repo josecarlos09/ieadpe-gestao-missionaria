@@ -3,7 +3,7 @@ package Api.Missoes.services;
 /** Envio de e-mail pelo SMTP configurado, com novas tentativas e disjuntor (Resilience4j). */
 public interface EmailService {
 
-    /** Há SMTP configurado (MAIL_HOST)? Sem ele, relatórios por e-mail e recuperação de senha ficam desligados. */
+    /** Há SMTP configurado (MAIL_HOST)? Sem ele, a recuperação de senha fica desligada. */
     boolean habilitado();
 
     /**
