@@ -343,7 +343,7 @@ public class GlobalExceptionHandler {
     /**
      * BD-09: rota de alteração chamada sem {@code If-Match} → HTTP 428 (Precondition Required).
      */
-    /** Venda, pagamento ou estorno sem {@code Idempotency-Key} → HTTP 428 (auditoria pré-deploy C-2). */
+    /** Venda ou pagamento sem {@code Idempotency-Key} → HTTP 428 (auditoria pré-deploy C-2). */
     @ExceptionHandler(VersaoObrigatoriaException.class)
     public ResponseEntity<ErroRecordResponse> handleVersaoObrigatoria(VersaoObrigatoriaException ex) {
         return resposta(HttpStatus.PRECONDITION_REQUIRED, ex.getMessage(), null);

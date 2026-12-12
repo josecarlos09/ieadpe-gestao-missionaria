@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -25,7 +26,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Prestação de contas: lançamento por agente, finalização do talão e estorno. */
+/** Prestação de contas: lançamento por agente, finalização do talão e exclusão (não existe estorno). */
 class PrestacaoControllerTest extends IntegracaoBase {
 
     @Autowired
@@ -37,16 +38,23 @@ class PrestacaoControllerTest extends IntegracaoBase {
     @Autowired
     CadastrosTeste cadastros;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     String token;
 
     @BeforeEach
     void preparar() throws Exception {
-        token = usuarios.token(mvc, usuarios.criar(PerfilUsuario.FINANCEIRO));
+        token = usuarios.token(mvc, usuarios.criar(PerfilUsuario.COORDENACAO));
     }
 
     private ResultActions postar(String rota, String corpo) throws Exception {
         return mvc.perform(post(rota).header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    private ResultActions excluir(String prestacaoId) throws Exception {
+        return mvc.perform(delete("/prestacoes/" + prestacaoId).header("Authorization", bearer(token)));
     }
 
     private String talaoCom(UUID agente, int valor) throws Exception {
@@ -81,7 +89,8 @@ class PrestacaoControllerTest extends IntegracaoBase {
                 .andExpect(jsonPath("$[1].valorTotal").value(100.0))
                 .andExpect(jsonPath("$[0].dataPrestacao").value(LocalDate.now().toString()))
                 .andExpect(jsonPath("$[0].congregacao.nome").value(ag.getCongregacao().getNome()))
-                .andExpect(jsonPath("$[0].estornada").value(false));
+                .andExpect(jsonPath("$[0].estornada").doesNotExist())
+                .andExpect(jsonPath("$[0].motivoEstorno").doesNotExist());
         mvc.perform(get("/prestacoes/total").param("agenteId", ag.getAgenteId().toString())
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
@@ -126,7 +135,7 @@ class PrestacaoControllerTest extends IntegracaoBase {
     }
 
     @Test
-    void estornoQueReabririaTalaoDeAgenteInativo409() throws Exception {
+    void exclusaoQueReabririaTalaoDeAgenteInativo409() throws Exception {
         AgenteModel ag = cadastros.agente("Ana");
         String t = talaoCom(ag.getAgenteId(), 20);
         String r = registrar(ag.getAgenteId(), null, item(t, 5, true)).andReturn().getResponse().getContentAsString();
@@ -135,7 +144,8 @@ class PrestacaoControllerTest extends IntegracaoBase {
                         .patch("/agentes/" + ag.getAgenteId() + "/situacao").header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"situacao\":\"INATIVO\"}"))
                 .andExpect(status().isOk());
-        postar("/prestacoes/" + id + "/estorno", "{\"motivo\":\"erro\"}").andExpect(status().isConflict());
+        excluir(id).andExpect(status().isConflict());
+        mvc.perform(get("/prestacoes/" + id).header("Authorization", bearer(token))).andExpect(status().isOk());
         mvc.perform(get("/taloes/" + t).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.situacao").value("FINALIZADO"));
     }
@@ -149,41 +159,45 @@ class PrestacaoControllerTest extends IntegracaoBase {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
             String texto = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
-            org.assertj.core.api.Assertions.assertThat(texto).contains("PRESTAÇÕES DE CONTAS").contains("150,00");
+            org.assertj.core.api.Assertions.assertThat(texto).contains("Prestações de contas").contains("150,00").contains("Total recebido");
         }
     }
 
     @Test
-    void estornoMarcaEReabreTalaoFinalizado() throws Exception {
+    void exclusaoApagaEReabreTalaoFinalizado() throws Exception {
         AgenteModel ag = cadastros.agente("Ana");
         String t = talaoCom(ag.getAgenteId(), 20);
         String r = registrar(ag.getAgenteId(), null, item(t, 5, true)).andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(r, "$[0].id");
-        postar("/prestacoes/" + id + "/estorno", "{\"motivo\":\"Lançado no talão errado\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estornada").value(true))
-                .andExpect(jsonPath("$.motivoEstorno").value("Lançado no talão errado"));
+        excluir(id).andExpect(status().isNoContent());
+        mvc.perform(get("/prestacoes/" + id).header("Authorization", bearer(token))).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM tb_auditoria WHERE operacao = 'PRESTACAO_EXCLUIDA' "
+                + "AND registro_id = ?", Integer.class, id)).isEqualTo(1);
         mvc.perform(get("/taloes/" + t).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.situacao").value("COM_AGENTE"))
                 .andExpect(jsonPath("$.agenteAtual.id").value(ag.getAgenteId().toString()));
         mvc.perform(get("/prestacoes/total").param("agenteId", ag.getAgenteId().toString())
                         .header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.valor").value(0.0));
-        postar("/prestacoes/" + id + "/estorno", "{\"motivo\":\"\"}").andExpect(status().isBadRequest());
+        mvc.perform(get("/prestacoes").param("agenteId", ag.getAgenteId().toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        // O estorno não existe mais.
+        postar("/prestacoes/" + UUID.randomUUID() + "/estorno", "{\"motivo\":\"erro\"}")
+                .andExpect(status().is4xxClientError());
     }
 
     @Test
-    void estornoDuploEmParalelo409() throws Exception {
+    void exclusaoDuplaEmParaleloApagaUmaVez() throws Exception {
         AgenteModel ag = cadastros.agente("Ana");
         String t = talaoCom(ag.getAgenteId(), 10);
         String r = registrar(ag.getAgenteId(), null, item(t, 2, false)).andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(r, "$[0].id");
-        Callable<Integer> estornar = () -> postar("/prestacoes/" + id + "/estorno", "{\"motivo\":\"duplicado\"}")
-                .andReturn().getResponse().getStatus();
+        Callable<Integer> apagar = () -> excluir(id).andReturn().getResponse().getStatus();
         try (var pool = Executors.newFixedThreadPool(2)) {
-            var a = pool.submit(estornar);
-            var b = pool.submit(estornar);
-            assertThat(new int[]{a.get(), b.get()}).containsExactlyInAnyOrder(200, 409);
+            var a = pool.submit(apagar);
+            var b = pool.submit(apagar);
+            assertThat(new int[]{a.get(), b.get()}).containsExactlyInAnyOrder(204, 404);
         }
     }
 

@@ -13,8 +13,10 @@ public enum OperacaoAuditoria {
     SENHA_REDEFINIDA,
     AREA_CRIADA,
     AREA_ALTERADA,
+    AREA_EXCLUIDA,
     CONGREGACAO_CRIADA,
     CONGREGACAO_ALTERADA,
+    CONGREGACAO_EXCLUIDA,
     AGENTE_CRIADO,
     AGENTE_ALTERADO,
     AGENTE_INATIVADO,
@@ -32,7 +34,10 @@ public enum OperacaoAuditoria {
     TALAO_FINALIZADO,
     TALAO_REABERTO,
     PRESTACAO_REGISTRADA,
+    /** Só nos registros antigos da auditoria (que é somente leitura): o estorno deixou de existir em 11/12/2026. */
     PRESTACAO_ESTORNADA,
+    PRESTACAO_EXCLUIDA,
+    /** Só nos registros antigos: o envio de relatório por e-mail deixou de existir em 11/12/2026. */
     EMAIL_ENVIADO,
     EMAIL_FALHOU,
     SENHA_RECUPERACAO_SOLICITADA,

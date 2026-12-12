@@ -11,8 +11,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Prestação de contas de um talão numa data. Imutável depois de gravada: só os campos de estorno mudam, uma única
- * vez. Congregação e área são as do agente no dia do lançamento.
+ * Prestação de contas de um talão numa data. Imutável depois de gravada (não existe estorno): lançada errada, é
+ * excluída e lançada de novo. Congregação e área são as do agente no dia do lançamento.
  */
 @Entity
 @Table(name = "tb_prestacao_contas")
@@ -74,27 +74,6 @@ public class PrestacaoContasModel implements Serializable {
     @Column(name = "registrado_em", nullable = false, updatable = false)
     private LocalDateTime registradoEm;
 
-    @Column(nullable = false)
-    private boolean estornada;
-
-    @Column(name = "estornada_em")
-    private LocalDateTime estornadaEm;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "estornada_por_id")
-    private UsuarioModel estornadaPor;
-
-    @Column(name = "motivo_estorno", length = 300)
-    private String motivoEstorno;
-
-    /** Marca o estorno (uma vez só; quem chama garante que ainda não foi estornada). */
-    public void estornar(UsuarioModel por, String motivo, LocalDateTime quando) {
-        this.estornada = true;
-        this.estornadaPor = por;
-        this.motivoEstorno = motivo;
-        this.estornadaEm = quando;
-    }
-
     public UUID getPrestacaoId() { return prestacaoId; }
     public TalaoModel getTalao() { return talao; }
     public void setTalao(TalaoModel talao) { this.talao = talao; }
@@ -124,8 +103,4 @@ public class PrestacaoContasModel implements Serializable {
     public void setRegistradoPor(UsuarioModel registradoPor) { this.registradoPor = registradoPor; }
     public LocalDateTime getRegistradoEm() { return registradoEm; }
     public void setRegistradoEm(LocalDateTime registradoEm) { this.registradoEm = registradoEm; }
-    public boolean isEstornada() { return estornada; }
-    public LocalDateTime getEstornadaEm() { return estornadaEm; }
-    public UsuarioModel getEstornadaPor() { return estornadaPor; }
-    public String getMotivoEstorno() { return motivoEstorno; }
 }

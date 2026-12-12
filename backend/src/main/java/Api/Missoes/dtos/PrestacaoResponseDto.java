@@ -13,8 +13,7 @@ public record PrestacaoResponseDto(UUID id, TalaoResumo talao, Referencia agente
                                    Referencia area, LocalDate dataPrestacao, int quantidadeFolhas,
                                    BigDecimal valorUnitario, BigDecimal valorTotal, boolean finalizaTalao,
                                    OrigemPrestacao origem, String observacoes, String registradoPor,
-                                   LocalDateTime registradoEm, boolean estornada, LocalDateTime estornadaEm,
-                                   String estornadaPor, String motivoEstorno) {
+                                   LocalDateTime registradoEm) {
 
     public record TalaoResumo(UUID id, String numero, BigDecimal valorFace) {
     }
@@ -27,16 +26,14 @@ public record PrestacaoResponseDto(UUID id, TalaoResumo talao, Referencia agente
                 new Referencia(p.getArea().getId(), p.getArea().getNome()),
                 p.getDataPrestacao(), p.getQuantidadeFolhas(), p.getValorUnitario(), p.getValorTotal(),
                 p.isFinalizaTalao(), p.getOrigem(), p.getObservacoes(),
-                p.getRegistradoPor() == null ? null : p.getRegistradoPor().getLogin(), p.getRegistradoEm(),
-                p.isEstornada(), p.getEstornadaEm(),
-                p.getEstornadaPor() == null ? null : p.getEstornadaPor().getLogin(), p.getMotivoEstorno());
+                p.getRegistradoPor() == null ? null : p.getRegistradoPor().getLogin(), p.getRegistradoEm());
     }
 
-    /** Para o agente: sem quem lançou ou estornou. */
+    /** Para o agente: sem quem lançou. */
     public static PrestacaoResponseDto doAgente(PrestacaoContasModel p) {
         PrestacaoResponseDto d = de(p);
         return new PrestacaoResponseDto(d.id, d.talao, d.agente, d.congregacao, d.area, d.dataPrestacao,
                 d.quantidadeFolhas, d.valorUnitario, d.valorTotal, d.finalizaTalao, d.origem, d.observacoes, null,
-                d.registradoEm, d.estornada, d.estornadaEm, null, d.motivoEstorno);
+                d.registradoEm);
     }
 }

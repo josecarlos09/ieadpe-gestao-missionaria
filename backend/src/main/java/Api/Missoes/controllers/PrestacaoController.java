@@ -28,8 +28,8 @@ public class PrestacaoController {
     }
 
     static FiltroPrestacoes filtro(UUID agenteId, UUID talaoId, UUID areaId, UUID congregacaoId, LocalDate desde,
-                                   LocalDate ate, Boolean estornada) {
-        return new FiltroPrestacoes(agenteId, talaoId, areaId, congregacaoId, desde, ate, estornada);
+                                   LocalDate ate) {
+        return new FiltroPrestacoes(agenteId, talaoId, areaId, congregacaoId, desde, ate);
     }
 
     @GetMapping
@@ -38,11 +38,9 @@ public class PrestacaoController {
             @RequestParam(required = false) UUID areaId, @RequestParam(required = false) UUID congregacaoId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
-            @RequestParam(required = false) Boolean estornada,
             @PageableDefault(size = 20, sort = {"dataPrestacao", "registradoEm"}, direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return ResponseEntity.ok(servico.listar(filtro(agenteId, talaoId, areaId, congregacaoId, desde, ate, estornada),
-                pageable).map(PrestacaoResponseDto::de));
+        return ResponseEntity.ok(servico.listar(filtro(agenteId, talaoId, areaId, congregacaoId, desde, ate), pageable).map(PrestacaoResponseDto::de));
     }
 
     @GetMapping("/total")
@@ -51,7 +49,7 @@ public class PrestacaoController {
             @RequestParam(required = false) UUID areaId, @RequestParam(required = false) UUID congregacaoId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
-        return ResponseEntity.ok(servico.total(filtro(agenteId, talaoId, areaId, congregacaoId, desde, ate, null)));
+        return ResponseEntity.ok(servico.total(filtro(agenteId, talaoId, areaId, congregacaoId, desde, ate)));
     }
 
     @GetMapping("/{id}")
@@ -65,8 +63,10 @@ public class PrestacaoController {
                 .body(servico.registrar(dto).stream().map(PrestacaoResponseDto::de).toList());
     }
 
-    @PostMapping("/{id}/estorno")
-    public ResponseEntity<PrestacaoResponseDto> estornar(@PathVariable UUID id, @RequestBody @Valid EstornoRecordDto dto) {
-        return ResponseEntity.ok(PrestacaoResponseDto.de(servico.estornar(id, dto.motivo())));
+    /** Não existe estorno: a prestação lançada errada é excluída e lançada de novo. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable UUID id) {
+        servico.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }

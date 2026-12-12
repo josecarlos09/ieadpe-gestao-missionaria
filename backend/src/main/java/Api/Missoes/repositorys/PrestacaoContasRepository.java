@@ -19,18 +19,18 @@ public interface PrestacaoContasRepository extends JpaRepository<PrestacaoContas
         JpaSpecificationExecutor<PrestacaoContasModel> {
 
     @Override
-    @EntityGraph(attributePaths = {"talao", "agente", "congregacao", "area", "registradoPor", "estornadaPor"})
+    @EntityGraph(attributePaths = {"talao", "agente", "congregacao", "area", "registradoPor"})
     Page<PrestacaoContasModel> findAll(Specification<PrestacaoContasModel> spec, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = {"talao", "agente", "congregacao", "area", "registradoPor", "estornadaPor"})
+    @EntityGraph(attributePaths = {"talao", "agente", "congregacao", "area", "registradoPor"})
     List<PrestacaoContasModel> findAll(Specification<PrestacaoContasModel> spec);
 
     @Override
-    @EntityGraph(attributePaths = {"talao", "agente", "congregacao", "area", "registradoPor", "estornadaPor"})
+    @EntityGraph(attributePaths = {"talao", "agente", "congregacao", "area", "registradoPor"})
     Optional<PrestacaoContasModel> findById(UUID id);
 
-    /** SELECT ... FOR UPDATE: dois estornos simultâneos da mesma prestação ficam em fila. */
+    /** SELECT ... FOR UPDATE: duas exclusões simultâneas da mesma prestação ficam em fila. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM PrestacaoContasModel p WHERE p.prestacaoId = :id")
     Optional<PrestacaoContasModel> travar(UUID id);

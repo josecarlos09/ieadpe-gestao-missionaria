@@ -48,6 +48,6 @@ public interface TalaoService {
      */
     TalaoModel travarComAgente(UUID talaoId, UUID agenteId);
 
-    /** Desfaz a finalização (estorno da prestação que finalizou): o talão volta a ficar com o agente. */
+    /** Desfaz a finalização (exclusão da prestação que finalizou): o talão volta a ficar com o agente. */
     void reabrir(UUID talaoId, Api.Missoes.models.AgenteModel agente);
 }

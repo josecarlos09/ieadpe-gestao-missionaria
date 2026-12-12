@@ -20,10 +20,14 @@ import Api.Missoes.services.PrestacaoService;
 import Api.Missoes.services.TalaoService;
 import Api.Missoes.services.UsuarioService;
 import Api.Missoes.utils.Relogio;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +53,9 @@ public class PrestacaoServiceImpl implements PrestacaoService {
     private final AgenteService agentes;
     private final UsuarioService usuarios;
     private final AuditoriaService auditoria;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public PrestacaoServiceImpl(PrestacaoContasRepository repositorio, TalaoService taloes, AgenteService agentes,
                                 UsuarioService usuarios, AuditoriaService auditoria) {
@@ -111,32 +118,24 @@ public class PrestacaoServiceImpl implements PrestacaoService {
 
     @Override
     @Transactional
-    public PrestacaoContasModel estornar(UUID prestacaoId, String motivo) {
+    public void excluir(UUID prestacaoId) {
         PrestacaoContasModel p = repositorio.travar(prestacaoId).orElseThrow(PrestacaoServiceImpl::naoEncontrada);
-        if (p.isEstornada()) {
-            throw new ConflitoEstadoException("Esta prestação de contas já foi estornada.");
-        }
         if (p.isFinalizaTalao() && p.getTalao().getSituacao() == Api.Missoes.enums.SituacaoTalao.FINALIZADO
                 && !p.getAgente().ativo()) {
             throw new ConflitoEstadoException("Esta prestação finalizou o talão nº " + p.getTalao().getNumero()
-                    + ", e o estorno o devolveria a " + p.getAgente().getNome() + ", que está inativo. Reative o "
-                    + "agente antes de estornar.");
+                    + ", e excluí-la devolveria o talão a " + p.getAgente().getNome() + ", que está inativo. "
+                    + "Reative o agente antes de excluir.");
         }
         Map<String, Object> antes = retrato(p);
-        p.estornar(usuarios.buscarAutenticado(), motivo.trim(), Relogio.agora());
-        p = repositorio.saveAndFlush(p);
-        auditoria.registrar(OperacaoAuditoria.PRESTACAO_ESTORNADA, ENTIDADE, prestacaoId, antes, retrato(p));
-        if (p.isFinalizaTalao()) {
-            taloes.reabrir(p.getTalao().getTalaoId(), p.getAgente());
+        boolean finalizou = p.isFinalizaTalao();
+        UUID talaoId = p.getTalao().getTalaoId();
+        AgenteModel agente = p.getAgente();
+        repositorio.delete(p);
+        repositorio.flush();
+        auditoria.registrar(OperacaoAuditoria.PRESTACAO_EXCLUIDA, ENTIDADE, prestacaoId, antes, null);
+        if (finalizou) {
+            taloes.reabrir(talaoId, agente);
         }
-        // A entidade travada veio sem os relacionamentos: carrega aqui, ainda com a sessão aberta.
-        org.hibernate.Hibernate.initialize(p.getTalao());
-        org.hibernate.Hibernate.initialize(p.getAgente());
-        org.hibernate.Hibernate.initialize(p.getCongregacao());
-        org.hibernate.Hibernate.initialize(p.getArea());
-        org.hibernate.Hibernate.initialize(p.getRegistradoPor());
-        org.hibernate.Hibernate.initialize(p.getEstornadaPor());
-        return p;
     }
 
     @Override
@@ -163,17 +162,18 @@ public class PrestacaoServiceImpl implements PrestacaoService {
     @Override
     @Transactional(readOnly = true)
     public TotalPrestacoesResponseDto total(FiltroPrestacoes filtro) {
-        FiltroPrestacoes validas = new FiltroPrestacoes(filtro.agenteId(), filtro.talaoId(), filtro.areaId(),
-                filtro.congregacaoId(), filtro.desde(), filtro.ate(), false);
-        long quantidade = 0;
-        long folhas = 0;
-        BigDecimal valor = BigDecimal.ZERO.setScale(2);
-        for (PrestacaoContasModel p : repositorio.findAll(especificacao(validas), Sort.unsorted())) {
-            quantidade++;
-            folhas += p.getQuantidadeFolhas();
-            valor = valor.add(p.getValorTotal());
-        }
-        return new TotalPrestacoesResponseDto(quantidade, folhas, valor);
+        // Soma no banco (count/sum numa consulta só), sem trazer as prestações para a memória.
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Object[]> q = cb.createQuery(Object[].class);
+        Root<PrestacaoContasModel> raiz = q.from(PrestacaoContasModel.class);
+        q.multiselect(cb.count(raiz), cb.sum(raiz.<Integer>get("quantidadeFolhas")),
+                cb.sum(raiz.<BigDecimal>get("valorTotal")));
+        q.where(especificacao(filtro).toPredicate(raiz, q, cb));
+        Object[] linha = entityManager.createQuery(q).getSingleResult();
+        long quantidade = linha[0] == null ? 0 : ((Number) linha[0]).longValue();
+        long folhas = linha[1] == null ? 0 : ((Number) linha[1]).longValue();
+        BigDecimal valor = linha[2] == null ? BigDecimal.ZERO : (BigDecimal) linha[2];
+        return new TotalPrestacoesResponseDto(quantidade, folhas, valor.setScale(2, java.math.RoundingMode.HALF_UP));
     }
 
     @Override
@@ -196,7 +196,6 @@ public class PrestacaoServiceImpl implements PrestacaoService {
             }
             if (f.desde() != null) p.add(cb.greaterThanOrEqualTo(root.get("dataPrestacao"), f.desde()));
             if (f.ate() != null) p.add(cb.lessThanOrEqualTo(root.get("dataPrestacao"), f.ate()));
-            if (f.estornada() != null) p.add(cb.equal(root.get("estornada"), f.estornada()));
             return cb.and(p.toArray(Predicate[]::new));
         };
     }
@@ -213,8 +212,6 @@ public class PrestacaoServiceImpl implements PrestacaoService {
         m.put("quantidadeFolhas", p.getQuantidadeFolhas());
         m.put("valorTotal", p.getValorTotal());
         m.put("finalizaTalao", p.isFinalizaTalao());
-        m.put("estornada", p.isEstornada());
-        m.put("motivoEstorno", p.getMotivoEstorno());
         return m;
     }
 }
