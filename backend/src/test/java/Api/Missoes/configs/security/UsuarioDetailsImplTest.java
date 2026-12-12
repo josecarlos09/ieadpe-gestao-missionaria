@@ -27,9 +27,9 @@ class UsuarioDetailsImplTest {
 
     @Test
     void autoridadeUnicaDerivadaDoPerfil() {
-        var u = com(PerfilUsuario.FINANCEIRO, StatusUsuario.ATIVO);
-        assertThat(u.getAuthorities()).extracting(GrantedAuthority::getAuthority).containsExactly("ROLE_FINANCEIRO");
-        assertThat(u.getPerfil()).isEqualTo(PerfilUsuario.FINANCEIRO);
+        var u = com(PerfilUsuario.COORDENACAO, StatusUsuario.ATIVO);
+        assertThat(u.getAuthorities()).extracting(GrantedAuthority::getAuthority).containsExactly("ROLE_COORDENACAO");
+        assertThat(u.getPerfil()).isEqualTo(PerfilUsuario.COORDENACAO);
         assertThat(u.getUsername()).isEqualTo("ana");
     }
 }

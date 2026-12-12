@@ -9,11 +9,10 @@ public final class Perfis {
     public static final String ADMIN = "ADMIN";
     public static final String PASTOR = "PASTOR";
     public static final String COORDENACAO = "COORDENACAO";
-    public static final String FINANCEIRO = "FINANCEIRO";
     public static final String AGENTE = "AGENTE";
 
-    public static final String[] ADMINISTRATIVOS = {ADMIN, PASTOR, COORDENACAO, FINANCEIRO};
-    public static final String[] TODOS = {ADMIN, PASTOR, COORDENACAO, FINANCEIRO, AGENTE};
+    public static final String[] ADMINISTRATIVOS = {ADMIN, PASTOR, COORDENACAO};
+    public static final String[] TODOS = {ADMIN, PASTOR, COORDENACAO, AGENTE};
 
     private Perfis() {
     }

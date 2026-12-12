@@ -111,7 +111,7 @@ class AutenticacaoControllerTest extends IntegracaoBase {
 
     @Test
     void logoutInvalidaToken() throws Exception {
-        UsuarioModel u = usuarios.criar(PerfilUsuario.FINANCEIRO);
+        UsuarioModel u = usuarios.criar(PerfilUsuario.COORDENACAO);
         String token = usuarios.token(mvc, u);
         String outraSessao = usuarios.token(mvc, u);
         mvc.perform(post("/autenticacao/logout").header("Authorization", bearer(token)))

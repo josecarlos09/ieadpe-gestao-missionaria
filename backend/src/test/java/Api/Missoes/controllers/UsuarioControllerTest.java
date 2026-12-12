@@ -48,7 +48,7 @@ class UsuarioControllerTest extends IntegracaoBase {
     }
 
     @ParameterizedTest
-    @EnumSource(value = PerfilUsuario.class, names = {"ADMIN", "PASTOR", "COORDENACAO", "FINANCEIRO"})
+    @EnumSource(value = PerfilUsuario.class, names = {"ADMIN", "PASTOR", "COORDENACAO"})
     void perfisAdministrativosGerenciamUsuarios(PerfilUsuario perfil) throws Exception {
         String token = tokenDe(perfil);
         String login = UsuariosTeste.loginUnico("novo");
@@ -128,7 +128,7 @@ class UsuarioControllerTest extends IntegracaoBase {
 
     @Test
     void naoInativaProprioUsuario403() throws Exception {
-        UsuarioModel eu = usuarios.criar(PerfilUsuario.FINANCEIRO);
+        UsuarioModel eu = usuarios.criar(PerfilUsuario.COORDENACAO);
         String token = usuarios.token(mvc, eu);
         mvc.perform(patch("/usuarios/" + eu.getUsuarioId() + "/status").header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"INATIVO\"}"))
@@ -150,7 +150,7 @@ class UsuarioControllerTest extends IntegracaoBase {
         String tokenAlvo = usuarios.token(mvc, alvo);
         mvc.perform(put("/usuarios/" + alvo.getUsuarioId()).header("Authorization", bearer(tokenDe(PerfilUsuario.ADMIN)))
                         .header("If-Match", "\"" + alvo.getVersao() + "\"").contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario(alvo.getLogin(), PerfilUsuario.FINANCEIRO, null)))
+                        .content(corpoUsuario(alvo.getLogin(), PerfilUsuario.COORDENACAO, null)))
                 .andExpect(status().isOk());
         mvc.perform(get("/usuarios/me").header("Authorization", bearer(tokenAlvo))).andExpect(status().isUnauthorized());
     }
@@ -198,11 +198,11 @@ class UsuarioControllerTest extends IntegracaoBase {
     void filtroPorPerfilEStatusPaginado() throws Exception {
         String prefixo = "pag" + UUID.randomUUID().toString().substring(0, 6);
         for (int i = 0; i < 12; i++) {
-            usuarios.criar(prefixo + "-" + i, PerfilUsuario.FINANCEIRO, StatusUsuario.ATIVO);
+            usuarios.criar(prefixo + "-" + i, PerfilUsuario.COORDENACAO, StatusUsuario.ATIVO);
         }
-        usuarios.criar(prefixo + "-inativo", PerfilUsuario.FINANCEIRO, StatusUsuario.INATIVO);
+        usuarios.criar(prefixo + "-inativo", PerfilUsuario.COORDENACAO, StatusUsuario.INATIVO);
         mvc.perform(get("/usuarios").header("Authorization", bearer(tokenDe(PerfilUsuario.ADMIN)))
-                        .param("login", prefixo).param("perfil", "FINANCEIRO").param("status", "ATIVO"))
+                        .param("login", prefixo).param("perfil", "COORDENACAO").param("status", "ATIVO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(10))
                 .andExpect(jsonPath("$.page.totalElements").value(12));

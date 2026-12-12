@@ -42,7 +42,7 @@ class RecuperacaoSenhaTest extends IntegracaoBase {
     JdbcTemplate jdbc;
 
     private UsuarioModel comEmail() {
-        UsuarioModel u = usuarios.criar(PerfilUsuario.FINANCEIRO);
+        UsuarioModel u = usuarios.criar(PerfilUsuario.COORDENACAO);
         u.setEmail("rec-" + UUID.randomUUID().toString().substring(0, 8) + "@igreja.test");
         return repositorio.saveAndFlush(u);
     }

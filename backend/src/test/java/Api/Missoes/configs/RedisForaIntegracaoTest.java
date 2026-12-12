@@ -49,7 +49,7 @@ class RedisForaIntegracaoTest {
 
     @Test
     void loginFuncionaComRedisParado() throws Exception {
-        UsuarioModel u = usuarios.criar(PerfilUsuario.FINANCEIRO);
+        UsuarioModel u = usuarios.criar(PerfilUsuario.COORDENACAO);
         usuarios.token(mvc, u);
     }
 
