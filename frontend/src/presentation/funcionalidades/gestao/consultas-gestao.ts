@@ -10,6 +10,7 @@ import type {
 import type {
   AcessoAgente,
   DadosAgente,
+  DadosCadastroApoio,
   DadosTalao,
   SituacaoAgente,
   SituacaoTalao,
@@ -52,6 +53,40 @@ export function useOpcoesApoio(tipo: TipoCadastroApoio, busca: string) {
   )
 }
 
+/** Quantas letras esperar antes de pesquisar áreas e congregações. */
+export const MINIMO_PESQUISA_APOIO = 2
+/** Quantas sugestões pedir à API (o resto aparece digitando mais). */
+export const LIMITE_SUGESTOES_APOIO = 8
+
+/**
+ * Sugestões da pesquisa de área ou congregação. O termo já chega com a pausa da digitação aplicada; abaixo do
+ * mínimo de letras não consulta nada. Cada termo é uma consulta própria: o React Query cancela a anterior
+ * (o sinal vai até o fetch) e nunca mostra a resposta de um termo antigo. O mesmo termo não se repete
+ * enquanto a resposta for recente.
+ */
+export function useSugestoesApoio(tipo: TipoCadastroApoio, termo: string) {
+  const { apoio } = useCasosDeUso().gestao
+  const limpo = termo.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+  return useQuery({
+    queryKey: [...chavesGestao.apoio(tipo), 'sugestoes', limpo],
+    queryFn: ({ signal }) => apoio.sugerir(tipo, limpo, LIMITE_SUGESTOES_APOIO, signal),
+    enabled: limpo.length >= MINIMO_PESQUISA_APOIO,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
+
+/** Uma área ou congregação pelo id (o nome de um filtro que veio na URL). */
+export function useCadastroApoio(tipo: TipoCadastroApoio, id: string | undefined) {
+  const { apoio } = useCasosDeUso().gestao
+  return useQuery({
+    queryKey: [...chavesGestao.apoio(tipo), 'detalhe', id ?? ''],
+    queryFn: () => apoio.buscar(tipo, id as string),
+    enabled: Boolean(id),
+    staleTime: 5 * 60_000,
+  })
+}
+
 /** Todas as áreas ou congregações (para filtros e para o cadastro do agente). */
 export function useTodosApoio(tipo: TipoCadastroApoio, soAtivas = false) {
   const { apoio } = useCasosDeUso().gestao
@@ -62,23 +97,56 @@ export function useTodosApoio(tipo: TipoCadastroApoio, soAtivas = false) {
   })
 }
 
+/**
+ * Áreas e congregações se afetam (a congregação mostra a área; a área conta as congregações) e aparecem nos
+ * agentes: gravar em uma recarrega as duas listas e a dos agentes.
+ */
+function useAoMudarApoio(tipo: TipoCadastroApoio) {
+  const cliente = useQueryClient()
+  return {
+    gravado: (item?: { id: string }) => {
+      if (item) cliente.setQueryData([...chavesGestao.apoio(tipo), 'detalhe', item.id], item)
+      void cliente.invalidateQueries({ queryKey: ['apoio'] })
+      void cliente.invalidateQueries({ queryKey: chavesGestao.agentes })
+    },
+    excluido: (id: string) => {
+      aposExcluir(cliente, chavesGestao.apoio(tipo), id)
+      void cliente.invalidateQueries({ queryKey: ['apoio'] })
+    },
+  }
+}
+
 export function useSalvarCadastroApoio(tipo: TipoCadastroApoio) {
   const { apoio } = useCasosDeUso().gestao
-  const cliente = useQueryClient()
+  const aoMudar = useAoMudarApoio(tipo)
   return useMutation({
-    mutationFn: ({ nome, edicao }: { nome: string; edicao?: { id: string; versao: number } }) =>
-      apoio.salvar(tipo, nome, edicao),
-    onSuccess: (item) => aposGravar(cliente, chavesGestao.apoio(tipo), item),
+    mutationFn: ({
+      dados,
+      edicao,
+    }: {
+      dados: DadosCadastroApoio
+      edicao?: { id: string; versao: number }
+    }) => apoio.salvar(tipo, dados, edicao),
+    onSuccess: aoMudar.gravado,
   })
 }
 
 export function useAtivoCadastroApoio(tipo: TipoCadastroApoio) {
   const { apoio } = useCasosDeUso().gestao
-  const cliente = useQueryClient()
+  const aoMudar = useAoMudarApoio(tipo)
   return useMutation({
     mutationFn: ({ id, ativo }: { id: string; ativo: boolean }) =>
       apoio.alterarAtivo(tipo, id, ativo),
-    onSuccess: (item) => aposGravar(cliente, chavesGestao.apoio(tipo), item),
+    onSuccess: aoMudar.gravado,
+  })
+}
+
+export function useExcluirCadastroApoio(tipo: TipoCadastroApoio) {
+  const { apoio } = useCasosDeUso().gestao
+  const aoMudar = useAoMudarApoio(tipo)
+  return useMutation({
+    mutationFn: (id: string) => apoio.excluir(tipo, id),
+    onSuccess: (_resposta, id) => aoMudar.excluido(id),
   })
 }
 
@@ -91,6 +159,26 @@ export function useListaAgentes(
     queryKey: [...chavesGestao.agentes, 'lista', filtros, paginacao],
     queryFn: () => agentes.listar(filtros, paginacao),
     placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * Sugestões de agente para um campo de pesquisa (ativos e inativos): só consulta a partir de 2 letras e traz
+ * poucos nomes.
+ */
+export function useSugestoesAgentes(termo: string) {
+  const { agentes } = useCasosDeUso().gestao
+  const limpo = termo.trim().replace(/\s+/g, ' ')
+  return useQuery({
+    queryKey: [...chavesGestao.agentes, 'sugestoes', limpo.toLocaleLowerCase('pt-BR')],
+    queryFn: () =>
+      agentes.listar(
+        { nome: limpo },
+        { pagina: 0, tamanho: 8, ordenarPor: 'nome', direcao: 'asc' },
+      ),
+    enabled: limpo.length >= 2,
+    staleTime: 60_000,
+    retry: false,
   })
 }
 

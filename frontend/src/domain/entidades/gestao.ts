@@ -1,4 +1,4 @@
-/** Áreas e congregações: só nome e situação. */
+/** Áreas e congregações. Toda congregação pertence a uma área. */
 export type TipoCadastroApoio = 'areas' | 'congregacoes'
 
 export interface CadastroApoio {
@@ -6,6 +6,16 @@ export interface CadastroApoio {
   nome: string
   ativo: boolean
   versao: number
+  /** Só congregação: a área a que pertence (ausente em congregação antiga ainda sem área). */
+  area?: { id: string; nome: string; ativo: boolean }
+  /** Só na listagem de áreas: quantas congregações a área tem. */
+  totalCongregacoes?: number
+}
+
+/** O que se cadastra ou edita: o nome e, numa congregação, a área (obrigatória). */
+export interface DadosCadastroApoio {
+  nome: string
+  areaId?: string
 }
 
 export interface Referencia {
@@ -71,6 +81,8 @@ export interface Talao {
   observacoes?: string
   criadoEm: Date
   versao: number
+  /** Quando foi entregue ao agente atual (só enquanto está com um agente). */
+  entregueEm?: Date
 }
 
 export interface DadosTalao {

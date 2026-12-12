@@ -15,6 +15,7 @@ import type {
   Agente,
   Associacao,
   CadastroApoio,
+  DadosCadastroApoio,
   DadosAgente,
   DadosTalao,
   MeuTalao,
@@ -43,6 +44,8 @@ export interface CadastroApoioDto {
   nome: string
   ativo: boolean
   versao: number
+  area?: { id: string; nome: string; ativo: boolean } | null
+  totalCongregacoes?: number | null
 }
 
 export interface AgenteDto {
@@ -70,6 +73,7 @@ export interface TalaoDto {
   observacoes?: string | null
   criadoEm: DataHoraApi
   versao: number
+  entregueEm?: DataHoraApi | null
 }
 
 export interface AssociacaoDto {
@@ -93,7 +97,14 @@ const opcional = (valor: string | null | undefined) => valor ?? undefined
 const textoOuNada = (valor: string | undefined) => (valor?.trim() ? valor.trim() : undefined)
 
 export function lerCadastroApoio(dto: CadastroApoioDto): CadastroApoio {
-  return { id: dto.id, nome: dto.nome, ativo: dto.ativo, versao: dto.versao }
+  return {
+    id: dto.id,
+    nome: dto.nome,
+    ativo: dto.ativo,
+    versao: dto.versao,
+    area: dto.area ?? undefined,
+    totalCongregacoes: dto.totalCongregacoes ?? undefined,
+  }
 }
 
 export function lerAgente(dto: AgenteDto): Agente {
@@ -124,6 +135,7 @@ export function lerTalao(dto: TalaoDto): Talao {
     observacoes: opcional(dto.observacoes),
     criadoEm: lerDataHora(dto.criadoEm),
     versao: dto.versao,
+    entregueEm: dto.entregueEm ? lerDataHora(dto.entregueEm) : undefined,
   }
 }
 
@@ -180,27 +192,37 @@ export class RepositorioCadastrosApoioApi implements RepositorioCadastrosApoio {
     tipo: TipoCadastroApoio,
     filtros: FiltrosCadastroApoio,
     paginacao: Paginacao<'nome'>,
+    sinal?: AbortSignal,
   ): Promise<Pagina<CadastroApoio>> {
     const dto = await this.http.requisitar<PaginaDto<CadastroApoioDto>>(`/${tipo}`, {
       parametros: { ...filtros, ...escreverPaginacao(paginacao, { nome: 'nome' }) },
+      sinal,
     })
     return lerPagina(dto, lerCadastroApoio)
   }
 
-  async criar(tipo: TipoCadastroApoio, nome: string): Promise<CadastroApoio> {
+  async buscar(tipo: TipoCadastroApoio, chave: string): Promise<CadastroApoio> {
+    return lerCadastroApoio(await this.http.requisitar<CadastroApoioDto>(`/${tipo}/${id(chave)}`))
+  }
+
+  async criar(tipo: TipoCadastroApoio, dados: DadosCadastroApoio): Promise<CadastroApoio> {
     return lerCadastroApoio(
-      await this.http.requisitar<CadastroApoioDto>(`/${tipo}`, { metodo: 'POST', corpo: { nome } }),
+      await this.http.requisitar<CadastroApoioDto>(`/${tipo}`, { metodo: 'POST', corpo: dados }),
     )
   }
 
-  async renomear(tipo: TipoCadastroApoio, chave: string, nome: string, v: number) {
+  async atualizar(tipo: TipoCadastroApoio, chave: string, dados: DadosCadastroApoio, v: number) {
     return lerCadastroApoio(
       await this.http.requisitar<CadastroApoioDto>(`/${tipo}/${id(chave)}`, {
         metodo: 'PUT',
-        corpo: { nome },
+        corpo: dados,
         cabecalhos: versao(v),
       }),
     )
+  }
+
+  async excluir(tipo: TipoCadastroApoio, chave: string): Promise<void> {
+    await this.http.requisitar<void>(`/${tipo}/${id(chave)}`, { metodo: 'DELETE' })
   }
 
   async alterarAtivo(tipo: TipoCadastroApoio, chave: string, ativo: boolean) {

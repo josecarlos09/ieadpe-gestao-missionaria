@@ -13,6 +13,7 @@ import type {
   AcessoAgente,
   CadastroApoio,
   DadosAgente,
+  DadosCadastroApoio,
   DadosTalao,
   SituacaoAgente,
   SituacaoTalao,
@@ -39,6 +40,24 @@ export class GerenciarCadastrosApoio {
   }
 
   /**
+   * Sugestões para a pesquisa com autocompletar: só as primeiras `limite` áreas ou congregações cujo nome
+   * contém o texto (a API ignora maiúsculas e acentos). Nunca traz a lista inteira.
+   */
+  sugerir(tipo: TipoCadastroApoio, texto: string, limite: number, sinal?: AbortSignal) {
+    return this.repositorio.listar(
+      tipo,
+      { nome: texto.trim().replace(/\s+/g, ' ') },
+      { pagina: 0, tamanho: limite, ordenarPor: 'nome', direcao: 'asc' },
+      sinal,
+    )
+  }
+
+  /** Uma área ou congregação pelo id (ex.: o nome do filtro que veio na URL). */
+  buscar(tipo: TipoCadastroApoio, id: string) {
+    return this.repositorio.buscar(tipo, id)
+  }
+
+  /**
    * Todas as áreas ou congregações (página a página, a API devolve no máximo 20 por vez), em ordem de nome.
    * Para os filtros e o cadastro do agente; `soAtivas` esconde as inativadas.
    */
@@ -57,15 +76,27 @@ export class GerenciarCadastrosApoio {
     return itens
   }
 
-  salvar(tipo: TipoCadastroApoio, nome: string, edicao?: { id: string; versao: number }) {
-    const limpo = nome.trim().replace(/\s+/g, ' ')
+  /** Nome aparado; numa congregação vai junto a área (a de uma área nunca leva). */
+  salvar(
+    tipo: TipoCadastroApoio,
+    dados: DadosCadastroApoio,
+    edicao?: { id: string; versao: number },
+  ) {
+    const limpo: DadosCadastroApoio = {
+      nome: dados.nome.trim().replace(/\s+/g, ' '),
+      ...(tipo === 'congregacoes' ? { areaId: dados.areaId } : {}),
+    }
     return edicao
-      ? this.repositorio.renomear(tipo, edicao.id, limpo, edicao.versao)
+      ? this.repositorio.atualizar(tipo, edicao.id, limpo, edicao.versao)
       : this.repositorio.criar(tipo, limpo)
   }
 
   alterarAtivo(tipo: TipoCadastroApoio, id: string, ativo: boolean) {
     return this.repositorio.alterarAtivo(tipo, id, ativo)
+  }
+
+  excluir(tipo: TipoCadastroApoio, id: string) {
+    return this.repositorio.excluir(tipo, id)
   }
 }
 

@@ -34,7 +34,10 @@ export function Trilha({
     ? (ITENS_MENU.find((item) => item.caminho === voltar) ??
       ITENS_MENU.find((item) => item.caminho !== '/' && voltar.startsWith(`${item.caminho}/`)))
     : undefined
-  const daTela = ITENS_MENU.find((item) => item.caminho === caminho)
+  // Uma aba com endereço próprio ("/areas-congregacoes/areas") ainda é a seção do menu.
+  const daTela =
+    ITENS_MENU.find((item) => item.caminho === caminho) ??
+    ITENS_MENU.find((item) => item.caminho !== '/' && caminho.startsWith(`${item.caminho}/`))
   // Volta para o Início (ex.: Alterar minha senha): "Início › …", sem o grupo Vendas.
   const grupo = pai?.caminho === '/' ? undefined : (pai ?? daTela)?.grupo
   const ultimo = nome ?? titulo

@@ -60,4 +60,18 @@ describe('GerenciarCadastrosApoio.todos', () => {
       expect.objectContaining({ pagina: 1 }),
     )
   })
+  it('sugerir pede só a primeira página, limitada, com o texto aparado e o sinal de cancelamento', async () => {
+    const listar = vi
+      .fn()
+      .mockResolvedValue({ itens: [], numero: 0, tamanho: 8, totalItens: 0, totalPaginas: 0 })
+    const casos = new GerenciarCadastrosApoio({ listar } as unknown as RepositorioCadastrosApoio)
+    const sinal = new AbortController().signal
+    await casos.sugerir('congregacoes', '  vila   kennedy ', 8, sinal)
+    expect(listar).toHaveBeenCalledWith(
+      'congregacoes',
+      { nome: 'vila kennedy' },
+      { pagina: 0, tamanho: 8, ordenarPor: 'nome', direcao: 'asc' },
+      sinal,
+    )
+  })
 })

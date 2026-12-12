@@ -1,17 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { KeyRound, MapPinned, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import type { Agente, CadastroApoio } from '@/domain/entidades/gestao'
-import { CabecalhoPagina } from '@/presentation/componentes/cabecalho-pagina'
 import {
   CartaoResumo,
   LayoutFormulario,
   LinhaResumo,
   LinhasResumo,
+  SecaoFormulario,
 } from '@/presentation/componentes/layout-formulario'
 import { SeloAgente } from '@/presentation/componentes/selos-status'
 import { AvisoErro } from '@/presentation/componentes/ui/aviso'
@@ -24,7 +23,6 @@ import {
   GrupoCampo,
   Selecao,
 } from '@/presentation/componentes/ui/campos'
-import { Cartao, DescricaoCartao, TituloCartao } from '@/presentation/componentes/ui/cartao'
 import { EsqueletoFormulario } from '@/presentation/componentes/ui/esqueleto'
 import { aplicarErrosNoFormulario } from '@/presentation/lib/erros'
 import { formatarData } from '@/presentation/lib/formatadores'
@@ -42,8 +40,8 @@ import {
 } from './esquema-agente'
 
 /**
- * Cadastro (/agentes/novo) e edição (/agentes/:id/editar) do agente missionário. Congregação e área são escolhidas
- * de forma independente. O acesso ao sistema é opcional e só nasce aqui no cadastro (depois, pelo detalhe).
+ * Cadastro (/agentes/novo) e edição (/agentes/:id/editar) do agente missionário. A área vem da congregação
+ * escolhida (só uma congregação antiga, ainda sem área, deixa escolher a área à mão). O acesso ao sistema é opcional e só nasce aqui no cadastro (depois, pelo detalhe).
  */
 export function PaginaFormularioAgente() {
   const { id } = useParams()
@@ -63,6 +61,18 @@ export function PaginaFormularioAgente() {
   const { errors } = formulario.formState
   const criarAcesso = useWatch({ control: formulario.control, name: 'criarAcesso' })
   const senha = useWatch({ control: formulario.control, name: 'senha' })
+  const congregacaoId = useWatch({ control: formulario.control, name: 'congregacaoId' })
+  const areaDaCongregacao = congregacoes.data?.find((c) => c.id === congregacaoId)?.area
+
+  // Escolher a congregação define a área: a API recusa agente numa congregação de outra área.
+  useEffect(() => {
+    if (areaDaCongregacao && formulario.getValues('areaId') !== areaDaCongregacao.id) {
+      formulario.setValue('areaId', areaDaCongregacao.id, {
+        shouldDirty: true,
+        shouldValidate: true,
+      })
+    }
+  }, [areaDaCongregacao, formulario])
 
   useEffect(() => {
     if (agente.data) formulario.reset(paraValoresAgente(agente.data))
@@ -100,17 +110,15 @@ export function PaginaFormularioAgente() {
   const voltar = editando ? `/agentes/${id}` : '/agentes'
   return (
     <>
-      <CabecalhoPagina
-        titulo={editando ? 'Editar agente' : 'Novo agente missionário'}
-        descricao={
-          editando
-            ? agente.data?.nome
-            : 'Dados pessoais, a congregação e a área onde o agente atua.'
-        }
-      />
       <form noValidate onSubmit={formulario.handleSubmit(enviar)}>
         <LayoutFormulario
-          resumo={<ResumoAgente agente={agente.data} />}
+          titulo={editando ? 'Editar agente' : 'Novo agente missionário'}
+          descricao={
+            editando
+              ? agente.data?.nome
+              : 'Dados pessoais, a congregação e a área onde o agente atua.'
+          }
+          resumo={agente.data && <ResumoAgente agente={agente.data} />}
           erro={salvar.isError ? salvar.error : undefined}
           acoes={
             <>
@@ -129,12 +137,11 @@ export function PaginaFormularioAgente() {
             </>
           }
         >
-          <Cartao aria-labelledby="titulo-dados" className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <TituloCartao id="titulo-dados" icone={UserRound}>
-                Dados pessoais
-              </TituloCartao>
-            </div>
+          <SecaoFormulario
+            titulo="Dados pessoais"
+            descricao="Quem é o agente e como falar com ele."
+            colunas={2}
+          >
             <GrupoCampo
               rotulo="Nome completo"
               obrigatorio
@@ -143,15 +150,21 @@ export function PaginaFormularioAgente() {
             >
               {(a11y) => <CampoTexto autoComplete="off" {...a11y} {...campo('nome')} />}
             </GrupoCampo>
-            <GrupoCampo rotulo="CPF" erro={errors.cpf?.message} dica="Opcional.">
+            <GrupoCampo rotulo="CPF" erro={errors.cpf?.message}>
               {(a11y) => <CampoCpf {...a11y} {...campo('cpf')} />}
             </GrupoCampo>
-            <GrupoCampo rotulo="Telefone" erro={errors.telefone?.message} dica="Opcional. Com DDD.">
+            <GrupoCampo rotulo="Telefone" erro={errors.telefone?.message} dica="Com DDD.">
               {(a11y) => <CampoTelefone {...a11y} {...campo('telefone')} />}
             </GrupoCampo>
-            <GrupoCampo rotulo="E-mail" erro={errors.email?.message} dica="Opcional.">
+            <GrupoCampo rotulo="E-mail" erro={errors.email?.message}>
               {(a11y) => (
-                <CampoTexto type="email" autoComplete="off" {...a11y} {...campo('email')} />
+                <CampoTexto
+                  type="email"
+                  autoComplete="off"
+                  data-sensivel
+                  {...a11y}
+                  {...campo('email')}
+                />
               )}
             </GrupoCampo>
             <GrupoCampo
@@ -161,25 +174,25 @@ export function PaginaFormularioAgente() {
             >
               {(a11y) => <CampoTexto type="date" {...a11y} {...campo('dataCadastro')} />}
             </GrupoCampo>
-          </Cartao>
+          </SecaoFormulario>
 
-          <Cartao aria-labelledby="titulo-vinculo" className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <TituloCartao id="titulo-vinculo" icone={MapPinned}>
-                Vínculo
-              </TituloCartao>
-              <DescricaoCartao className="mt-0.5">
-                Escolhidos separadamente. Faltando opção? Cadastre em{' '}
+          <SecaoFormulario
+            titulo="Vínculo"
+            colunas={2}
+            descricao={
+              <>
+                Onde o agente atua. A área vem da congregação. Faltando opção? Cadastre em{' '}
                 <Link
                   viewTransition
-                  to="/configuracoes"
+                  to="/areas-congregacoes"
                   className="font-semibold text-tinta underline"
                 >
-                  Configurações
+                  Áreas e Congregações
                 </Link>
                 .
-              </DescricaoCartao>
-            </div>
+              </>
+            }
+          >
             <EscolhaApoio
               rotulo="Congregação"
               erro={errors.congregacaoId?.message}
@@ -187,34 +200,44 @@ export function PaginaFormularioAgente() {
               atual={agente.data?.congregacao}
               registro={campo('congregacaoId')}
             />
-            <EscolhaApoio
-              rotulo="Área"
-              erro={errors.areaId?.message}
-              opcoes={areas.data}
-              atual={agente.data?.area}
-              registro={campo('areaId')}
-            />
+            {areaDaCongregacao ? (
+              <GrupoCampo rotulo="Área" dica="Definida pela congregação.">
+                {(a11y) => (
+                  <>
+                    <CampoTexto
+                      {...a11y}
+                      value={areaDaCongregacao.nome}
+                      readOnly
+                      className="bg-gelo"
+                    />
+                    <input type="hidden" {...campo('areaId')} />
+                  </>
+                )}
+              </GrupoCampo>
+            ) : (
+              <EscolhaApoio
+                rotulo="Área"
+                erro={errors.areaId?.message}
+                opcoes={areas.data}
+                atual={agente.data?.area}
+                registro={campo('areaId')}
+              />
+            )}
             <GrupoCampo
               rotulo="Observações"
               erro={errors.observacoes?.message}
-              dica="Opcional."
+
               className="sm:col-span-2"
             >
               {(a11y) => <AreaTexto rows={3} maxLength={500} {...a11y} {...campo('observacoes')} />}
             </GrupoCampo>
-          </Cartao>
+          </SecaoFormulario>
 
           {!editando && (
-            <Cartao aria-labelledby="titulo-acesso" className="grid gap-4">
-              <div>
-                <TituloCartao id="titulo-acesso" icone={KeyRound}>
-                  Acesso ao sistema
-                </TituloCartao>
-                <DescricaoCartao className="mt-0.5">
-                  Opcional. Com acesso, o agente consulta os próprios talões e contribuições; nunca
-                  lança nada.
-                </DescricaoCartao>
-              </div>
+            <SecaoFormulario
+              titulo="Acesso ao sistema"
+              descricao="Opcional. Com acesso, o agente consulta os próprios talões e contribuições; nunca lança nada."
+            >
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-borda-campo p-3.5 has-[:checked]:border-acao has-[:checked]:bg-acao-suave">
                 <input type="checkbox" className="size-5 accent-acao" {...campo('criarAcesso')} />
                 <span className="font-semibold text-texto-forte">Criar acesso ao sistema</span>
@@ -259,7 +282,7 @@ export function PaginaFormularioAgente() {
                   </GrupoCampo>
                 </div>
               )}
-            </Cartao>
+            </SecaoFormulario>
           )}
         </LayoutFormulario>
       </form>
@@ -310,16 +333,7 @@ function EscolhaApoio({
   )
 }
 
-function ResumoAgente({ agente }: { agente?: Agente }) {
-  if (!agente)
-    return (
-      <CartaoResumo titulo="Depois do cadastro">
-        <DescricaoCartao>
-          Na página do agente você entrega talões a ele. Se criar o acesso, a tela mostra o login e
-          a senha uma única vez, para repassar.
-        </DescricaoCartao>
-      </CartaoResumo>
-    )
+function ResumoAgente({ agente }: { agente: Agente }) {
   return (
     <CartaoResumo titulo="Como está agora">
       <LinhasResumo>

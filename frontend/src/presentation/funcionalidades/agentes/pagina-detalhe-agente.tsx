@@ -10,8 +10,8 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import type { Agente } from '@/domain/entidades/gestao'
@@ -24,7 +24,6 @@ import { Cartao, DescricaoCartao, TituloCartao } from '@/presentation/componente
 import { EsqueletoFormulario } from '@/presentation/componentes/ui/esqueleto'
 import { EstadoVazio } from '@/presentation/componentes/ui/estado-vazio'
 import { Folha } from '@/presentation/componentes/ui/folha'
-import { Iniciais } from '@/presentation/componentes/ui/iniciais'
 import { useConfirmar } from '@/presentation/contexto/confirmacao'
 import { avisarErro } from '@/presentation/lib/erros'
 import { formatarData, formatarMoeda, ouTraco } from '@/presentation/lib/formatadores'
@@ -104,33 +103,59 @@ function Ficha({ agente }: { agente: Agente }) {
 function TaloesDoAgente({ agente, aoEntregar }: { agente: Agente; aoEntregar: () => void }) {
   const taloes = useTaloesComAgente(agente.id)
   const itens = taloes.data ?? []
+  const secao = useRef<HTMLElement>(null)
+  const { hash } = useLocation()
+
+  // Vindo do número de talões na lista (#taloes-vinculados): rola até aqui quando os talões chegam.
+  useEffect(() => {
+    if (hash === '#taloes-vinculados' && taloes.data)
+      secao.current?.scrollIntoView({ block: 'start' })
+  }, [hash, taloes.data])
+
   return (
-    <Cartao aria-labelledby="titulo-taloes" className="grid gap-3">
-      <div className="flex items-start justify-between gap-3">
+    <Cartao
+      ref={secao}
+      id="taloes-vinculados"
+      aria-labelledby="titulo-taloes"
+      className="grid scroll-mt-4 gap-3 overflow-hidden p-0 lg:p-0"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <div>
           <TituloCartao id="titulo-taloes" icone={BookOpen}>
-            Talões em mãos
+            Talões vinculados
+            {taloes.data && (
+              <span className="ml-2 rounded-full bg-acao-suave px-2 py-0.5 text-xs font-semibold text-acao numeros">
+                {itens.length}
+              </span>
+            )}
           </TituloCartao>
           <DescricaoCartao className="mt-0.5">
-            Talões que estão com o agente agora. A prestação de contas é feita ao fim do mês ou do
-            talão.
+            Todos os talões que estão com o agente agora. A prestação de contas é feita ao fim do
+            mês ou do talão.
           </DescricaoCartao>
-          <Link
-            viewTransition
-            to={`/contribuicoes?agenteId=${agente.id}`}
-            className="mt-1 inline-block text-sm font-semibold text-tinta underline"
-          >
-            Ver prestações de contas
-          </Link>
         </div>
+        <Link
+          viewTransition
+          to={`/contribuicoes?agenteId=${agente.id}`}
+          className="text-sm font-semibold text-tinta underline-offset-2 hover:underline"
+        >
+          Ver prestações de contas
+        </Link>
       </div>
       {taloes.isError ? (
-        <AvisoErro erro={taloes.error} aoTentarDeNovo={() => void taloes.refetch()} />
+        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+          <AvisoErro erro={taloes.error} aoTentarDeNovo={() => void taloes.refetch()} />
+        </div>
       ) : itens.length === 0 ? (
         <EstadoVazio
           embutido
           icone={BookOpen}
-          titulo={taloes.isFetching ? 'Carregando…' : 'Nenhum talão com o agente.'}
+          titulo={taloes.isFetching ? 'Carregando talões…' : 'Nenhum talão com o agente.'}
+          descricao={
+            taloes.isFetching
+              ? undefined
+              : 'Os talões entregues a ele aparecem aqui, quantos forem.'
+          }
           acao={
             agente.situacao === 'ATIVO' && !taloes.isFetching
               ? { rotulo: 'Entregar talão', icone: Plus, aoClicar: aoEntregar }
@@ -138,32 +163,52 @@ function TaloesDoAgente({ agente, aoEntregar }: { agente: Agente; aoEntregar: ()
           }
         />
       ) : (
-        <ul aria-label="Talões com o agente" className="grid gap-2 sm:grid-cols-2">
-          {itens.map((talao) => (
-            <li key={talao.id}>
-              <Link
-                viewTransition
-                to={`/taloes/${talao.id}`}
-                className="flex items-center justify-between gap-3 rounded-lg border border-borda bg-superficie px-4 py-3 transition-colors hover:border-borda-forte hover:bg-gelo"
-              >
-                <span>
-                  <span className="block text-xs font-semibold tracking-wide text-suave uppercase">
-                    Talão
-                  </span>
-                  <span className="block text-lg font-semibold text-texto-forte numeros">
+        <div>
+          <div
+            aria-hidden
+            className="hidden grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem] gap-4 border-y border-borda bg-chao/60 px-5 py-2 text-xs font-medium text-suave sm:grid"
+          >
+            <span>Talão</span>
+            <span className="text-right">Valor</span>
+            <span>Situação</span>
+            <span>Entregue em</span>
+          </div>
+          <ul
+            aria-label="Talões vinculados"
+            className="divide-y divide-borda max-sm:border-t max-sm:border-borda"
+          >
+            {itens.map((talao) => (
+              <li key={talao.id}>
+                <Link
+                  viewTransition
+                  to={`/taloes/${talao.id}`}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-gelo/70 focus-visible:bg-gelo focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem] sm:px-5"
+                >
+                  <span className="font-semibold text-texto-forte numeros">
+                    <span className="sr-only">Talão </span>
                     {talao.numero}
                   </span>
-                </span>
-                <span className="text-right">
-                  <span className="block font-semibold text-tinta numeros">
+                  <span className="text-right font-semibold text-tinta numeros">
                     {formatarMoeda(talao.valorFace)}
                   </span>
-                  <SeloTalao situacao={talao.situacao} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span>
+                    <SeloTalao situacao={talao.situacao} />
+                  </span>
+                  <span className="text-right text-sm text-suave numeros sm:text-left">
+                    {talao.entregueEm ? (
+                      <>
+                        <span className="sm:sr-only">Entregue em </span>
+                        {formatarData(talao.entregueEm)}
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Cartao>
   )
@@ -172,24 +217,23 @@ function TaloesDoAgente({ agente, aoEntregar }: { agente: Agente; aoEntregar: ()
 function CartaoDados({ agente }: { agente: Agente }) {
   return (
     <Cartao className="grid gap-4">
-      <div className="flex items-center gap-3">
-        <Iniciais nome={agente.nome} apagado={agente.situacao === 'INATIVO'} />
-        <div className="min-w-0">
-          <p className="font-semibold break-words text-texto-forte">{agente.nome}</p>
-          <SeloAgente situacao={agente.situacao} />
-        </div>
+      <div className="flex items-start justify-between gap-3">
+        <TituloCartao>Dados do agente</TituloCartao>
+        <SeloAgente situacao={agente.situacao} />
       </div>
       <dl className="grid gap-3 text-sm">
         <Dado icone={MapPinned} rotulo="Congregação / Área">
           {agente.congregacao.nome} · {agente.area.nome}
         </Dado>
         <Dado icone={Phone} rotulo="Telefone">
-          {ouTraco(formatarTelefone(agente.telefone))}
+          <span data-sensivel>{ouTraco(formatarTelefone(agente.telefone))}</span>
         </Dado>
         <Dado icone={Mail} rotulo="E-mail">
-          {ouTraco(agente.email)}
+          <span data-sensivel>{ouTraco(agente.email)}</span>
         </Dado>
-        <Dado rotulo="CPF">{ouTraco(formatarCpf(agente.cpf))}</Dado>
+        <Dado rotulo="CPF">
+          <span data-sensivel>{ouTraco(formatarCpf(agente.cpf))}</span>
+        </Dado>
         <Dado rotulo="Cadastrado em">{formatarData(agente.dataCadastro)}</Dado>
         {agente.observacoes && <Dado rotulo="Observações">{agente.observacoes}</Dado>}
       </dl>
@@ -242,15 +286,14 @@ function CartaoAcesso({ agente }: { agente: Agente }) {
     )
   }
 
+  // Quem já tem acesso não ganha cartão nenhum (o login e a senha se cuidam em Usuários). O cartão só
+  // aparece para criar o acesso, e continua montado até fechar o aviso com a senha recém-criada.
+  if (agente.usuarioLogin && !criado) return null
+
   return (
     <Cartao className="grid gap-3">
       <TituloCartao icone={KeyRound}>Acesso ao sistema</TituloCartao>
-      {agente.usuarioLogin ? (
-        <DescricaoCartao>
-          Entra com o login <strong className="text-texto-forte">{agente.usuarioLogin}</strong> e vê
-          só os próprios talões e contribuições. Senha esquecida? Redefina em Usuários.
-        </DescricaoCartao>
-      ) : (
+      {agente.usuarioLogin ? null : (
         <>
           <DescricaoCartao>
             Sem acesso. Com ele, o agente acompanha os próprios talões pelo celular.

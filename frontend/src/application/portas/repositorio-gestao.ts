@@ -4,6 +4,7 @@ import type {
   Associacao,
   CadastroApoio,
   DadosAgente,
+  DadosCadastroApoio,
   DadosTalao,
   MeuTalao,
   SituacaoAgente,
@@ -17,6 +18,8 @@ import type { Pagina, Paginacao } from '@/domain/paginacao'
 export interface FiltrosCadastroApoio {
   nome?: string
   ativo?: boolean
+  /** Só congregações: as de uma área. */
+  areaId?: string
 }
 
 export interface RepositorioCadastrosApoio {
@@ -24,15 +27,20 @@ export interface RepositorioCadastrosApoio {
     tipo: TipoCadastroApoio,
     filtros: FiltrosCadastroApoio,
     paginacao: Paginacao<'nome'>,
+    /** Cancela o pedido (ex.: a pesquisa mudou antes da resposta chegar). */
+    sinal?: AbortSignal,
   ): Promise<Pagina<CadastroApoio>>
-  criar(tipo: TipoCadastroApoio, nome: string): Promise<CadastroApoio>
-  renomear(
+  buscar(tipo: TipoCadastroApoio, id: string): Promise<CadastroApoio>
+  criar(tipo: TipoCadastroApoio, dados: DadosCadastroApoio): Promise<CadastroApoio>
+  atualizar(
     tipo: TipoCadastroApoio,
     id: string,
-    nome: string,
+    dados: DadosCadastroApoio,
     versao: number,
   ): Promise<CadastroApoio>
   alterarAtivo(tipo: TipoCadastroApoio, id: string, ativo: boolean): Promise<CadastroApoio>
+  /** Exclui de vez; a API recusa (409) se agentes, prestações ou congregações usam o registro. */
+  excluir(tipo: TipoCadastroApoio, id: string): Promise<void>
 }
 
 export interface FiltrosAgentes {
