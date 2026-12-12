@@ -5,10 +5,11 @@ import java.util.Optional;
 
 /** Relatórios oferecidos; o identificador vai na URL (/relatorios/{identificador}). */
 public enum TipoRelatorio {
-    ARRECADACAO_PERIODO("arrecadacao-periodo", "Arrecadação no período"),
+    ARRECADACAO_PERIODO("arrecadacao-periodo", "Arrecadação por período"),
     POR_AGENTE("por-agente", "Arrecadação por agente"),
     POR_AREA("por-area", "Arrecadação por área"),
     POR_CONGREGACAO("por-congregacao", "Arrecadação por congregação"),
+    POR_TALAO("por-talao", "Arrecadação por talão"),
     GERAL("geral", "Relatório geral de Caruaru");
 
     private final String identificador;

@@ -19,12 +19,13 @@ import java.util.UUID;
 
 import static Api.Missoes.suporte.UsuariosTeste.bearer;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Painel: os indicadores filtrados por área contam só os lançamentos daquela área e ignoram estornos. */
+/** Painel: os indicadores filtrados por área contam só os lançamentos daquela área. */
 class PainelControllerTest extends IntegracaoBase {
 
     @Autowired
@@ -60,11 +61,12 @@ class PainelControllerTest extends IntegracaoBase {
     }
 
     @Test
-    void indicadoresDaAreaIgnoramEstornadas() throws Exception {
+    void indicadoresDaAreaIgnoramPrestacoesExcluidas() throws Exception {
         AgenteModel ag = cadastros.agente("Painel");
         prestar(ag, 10, 4);
-        String estornar = prestar(ag, 50, 2);
-        postar("/prestacoes/" + estornar + "/estorno", "{\"motivo\":\"erro\"}").andExpect(status().isOk());
+        String excluida = prestar(ag, 50, 2);
+        mvc.perform(delete("/prestacoes/" + excluida).header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent());
         prestar(cadastros.agente("Outra área"), 100, 9);
         mvc.perform(get("/painel").param("areaId", ag.getArea().getId().toString())
                         .header("Authorization", bearer(token)))
@@ -77,7 +79,15 @@ class PainelControllerTest extends IntegracaoBase {
                 .andExpect(jsonPath("$.porArea", hasSize(1)))
                 .andExpect(jsonPath("$.porArea[0].valor").value(40.0))
                 .andExpect(jsonPath("$.desempenhoAgentes[0].nome").value(ag.getNome()))
-                .andExpect(jsonPath("$.ultimasPrestacoes", hasSize(2)));
+                .andExpect(jsonPath("$.ultimasPrestacoes", hasSize(1)))
+                // Folhas por valor de face: a de R$ 50 foi excluída e a de R$ 100 é de outra área.
+                .andExpect(jsonPath("$.vendasPorValor", hasSize(5)))
+                .andExpect(jsonPath("$.vendasPorValor[1].valorFace").value(10.0))
+                .andExpect(jsonPath("$.vendasPorValor[1].folhas").value(4))
+                .andExpect(jsonPath("$.vendasPorValor[1].valor").value(40.0))
+                .andExpect(jsonPath("$.vendasPorValor[3].valorFace").value(50.0))
+                .andExpect(jsonPath("$.vendasPorValor[3].folhas").value(0))
+                .andExpect(jsonPath("$.vendasPorValor[4].folhas").value(0));
     }
 
     @Test
@@ -105,7 +115,15 @@ class PainelControllerTest extends IntegracaoBase {
                 .andExpect(jsonPath("$.ate").value(hoje.toString()))
                 .andExpect(jsonPath("$.indicadores.folhasVendidas").value(3))
                 .andExpect(jsonPath("$.indicadores.arrecadado").value(30.0))
+                .andExpect(jsonPath("$.vendasPorValor[1].folhas").value(3))
+                .andExpect(jsonPath("$.vendasPorValor[4].folhas").value(0))
                 .andExpect(jsonPath("$.porCongregacao", hasSize(1)));
+        // Congregação e área juntas: as duas condições valem ao mesmo tempo.
+        mvc.perform(get("/painel").param("congregacaoId", congregacao)
+                        .param("areaId", ag.getArea().getId().toString()).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.indicadores.folhasVendidas").value(3))
+                .andExpect(jsonPath("$.vendasPorValor[1].folhas").value(3));
         // Um período que termina ontem não mistura a prestação de hoje.
         mvc.perform(get("/painel").param("desde", hoje.minusDays(20).toString())
                         .param("ate", hoje.minusDays(1).toString())
@@ -113,6 +131,7 @@ class PainelControllerTest extends IntegracaoBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.indicadores.folhasVendidas").value(0))
                 .andExpect(jsonPath("$.indicadores.arrecadado").value(0))
+                .andExpect(jsonPath("$.vendasPorValor[1].folhas").value(0))
                 .andExpect(jsonPath("$.porCongregacao", hasSize(0)));
     }
 

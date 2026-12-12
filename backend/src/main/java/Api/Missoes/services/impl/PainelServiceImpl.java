@@ -6,6 +6,7 @@ import Api.Missoes.dtos.PainelResponseDto.Grupo;
 import Api.Missoes.dtos.PainelResponseDto.Indicadores;
 import Api.Missoes.dtos.PainelResponseDto.Mes;
 import Api.Missoes.dtos.PainelResponseDto.Situacao;
+import Api.Missoes.dtos.PainelResponseDto.VendaPorValor;
 import Api.Missoes.dtos.PrestacaoResponseDto;
 import Api.Missoes.exceptions.RegraNegocioException;
 import Api.Missoes.services.PainelService;
@@ -28,13 +29,15 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Indicadores conforme a seção 2 da spec: tudo que vem de prestação de contas exclui as estornadas; "entregues" são
- * talões distintos com prestação no período; "distribuídos" são entregas (associações) iniciadas no período.
+ * Indicadores conforme a seção 2 da spec: "entregues" são talões distintos com prestação no período; "distribuídos"
+ * são entregas (associações) iniciadas no período.
  */
 @Service
 public class PainelServiceImpl implements PainelService {
 
     private static final int TOPO = 10;
+    /** Valores de face existentes (ck_talao_valor_face). */
+    private static final int[] VALORES_FACE = {2, 10, 20, 50, 100};
 
     private final NamedParameterJdbcTemplate jdbc;
     private final PrestacaoService prestacoes;
@@ -63,11 +66,11 @@ public class PainelServiceImpl implements PainelService {
         Map<String, Object> soma = jdbc.queryForMap("SELECT count(*) AS q, coalesce(sum(p.quantidade_folhas),0) AS f, "
                 + "coalesce(sum(p.valor_total),0) AS v, count(DISTINCT p.talao_id) AS entregues, "
                 + "count(DISTINCT p.talao_id) FILTER (WHERE p.finaliza_talao) AS finalizados "
-                + "FROM tb_prestacao_contas p WHERE NOT p.estornada" + filtro + periodo, p);
+                + "FROM tb_prestacao_contas p WHERE TRUE" + filtro + periodo, p);
         BigDecimal hojeValor = valor("SELECT coalesce(sum(p.valor_total),0) FROM tb_prestacao_contas p "
-                + "WHERE NOT p.estornada AND p.data_prestacao = :hoje" + filtro, p);
+                + "WHERE p.data_prestacao = :hoje" + filtro, p);
         BigDecimal mesValor = valor("SELECT coalesce(sum(p.valor_total),0) FROM tb_prestacao_contas p "
-                + "WHERE NOT p.estornada AND p.data_prestacao BETWEEN :inicioMes AND :hoje" + filtro, p);
+                + "WHERE p.data_prestacao BETWEEN :inicioMes AND :hoje" + filtro, p);
         long distribuidos = numero("SELECT count(*) FROM tb_associacao_talao s JOIN tb_agente a ON a.agente_id = "
                 + "s.agente_id WHERE s.inicio::date BETWEEN :desde AND :ate" + filtroAgente, p);
         long comAgente = numero("SELECT count(*) FROM tb_talao t JOIN tb_agente a ON a.agente_id = t.agente_atual_id "
@@ -84,25 +87,25 @@ public class PainelServiceImpl implements PainelService {
         List<Mes> evolucao = evolucao(fim, filtro, p);
         List<Grupo> porArea = grupos("SELECT r.area_id AS id, r.nome, sum(p.valor_total) AS v, "
                 + "sum(p.quantidade_folhas) AS f FROM tb_prestacao_contas p JOIN tb_area r ON r.area_id = p.area_id "
-                + "WHERE NOT p.estornada" + filtro + periodo + " GROUP BY r.area_id, r.nome ORDER BY v DESC", p);
+                + "WHERE TRUE" + filtro + periodo + " GROUP BY r.area_id, r.nome ORDER BY v DESC", p);
         List<Grupo> porCongregacao = grupos("SELECT c.congregacao_id AS id, c.nome, sum(p.valor_total) AS v, "
                 + "sum(p.quantidade_folhas) AS f FROM tb_prestacao_contas p JOIN tb_congregacao c "
-                + "ON c.congregacao_id = p.congregacao_id WHERE NOT p.estornada" + filtro + periodo
+                + "ON c.congregacao_id = p.congregacao_id WHERE TRUE" + filtro + periodo
                 + " GROUP BY c.congregacao_id, c.nome ORDER BY v DESC LIMIT " + TOPO, p);
         List<Grupo> agentes = grupos("SELECT a.agente_id AS id, a.nome, sum(p.valor_total) AS v, "
                 + "sum(p.quantidade_folhas) AS f FROM tb_prestacao_contas p JOIN tb_agente a "
-                + "ON a.agente_id = p.agente_id WHERE NOT p.estornada" + filtro + periodo
+                + "ON a.agente_id = p.agente_id WHERE TRUE" + filtro + periodo
                 + " GROUP BY a.agente_id, a.nome ORDER BY v DESC LIMIT " + TOPO, p);
         List<Situacao> situacoes = jdbc.query("SELECT situacao, count(*) AS q FROM tb_talao GROUP BY situacao "
                 + "ORDER BY situacao", p, (rs, i) -> new Situacao(rs.getString("situacao"), rs.getLong("q")));
 
         List<PrestacaoResponseDto> ultimas = prestacoes.listar(
-                        new FiltroPrestacoes(null, null, areaId, congregacaoId, null, null, null),
+                        new FiltroPrestacoes(null, null, areaId, congregacaoId, null, null),
                         PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "registradoEm")))
                 .map(PrestacaoResponseDto::de).getContent();
 
         return new PainelResponseDto(inicio, fim, indicadores, evolucao, porArea, porCongregacao, agentes,
-                situacoes, ultimas);
+                situacoes, ultimas, vendasPorValor(filtro + periodo, p));
     }
 
     private List<Mes> evolucao(LocalDate fim, String filtro, MapSqlParameterSource p) {
@@ -112,7 +115,7 @@ public class PainelServiceImpl implements PainelService {
                 .addValue("ini", primeiro.atDay(1)).addValue("fimSerie", ultimo.atEndOfMonth());
         Map<String, Object[]> porMes = new HashMap<>();
         jdbc.query("SELECT to_char(p.data_prestacao, 'YYYY-MM') AS mes, sum(p.valor_total) AS v, "
-                + "sum(p.quantidade_folhas) AS f FROM tb_prestacao_contas p WHERE NOT p.estornada"
+                + "sum(p.quantidade_folhas) AS f FROM tb_prestacao_contas p WHERE TRUE"
                 + filtro + " AND p.data_prestacao BETWEEN :ini AND :fimSerie GROUP BY 1", q, rs -> {
                     porMes.put(rs.getString("mes"), new Object[]{rs.getBigDecimal("v"), rs.getLong("f")});
                 });
@@ -123,6 +126,21 @@ public class PainelServiceImpl implements PainelService {
                     : new Mes(m.toString(), dinheiro(v[0]), (Long) v[1]));
         }
         return meses;
+    }
+
+    /** Folhas vendidas por valor de face no mesmo período e filtros dos demais indicadores (uma consulta só). */
+    private List<VendaPorValor> vendasPorValor(String filtro, MapSqlParameterSource p) {
+        Map<Integer, Object[]> porValor = new HashMap<>();
+        jdbc.query("SELECT p.valor_unitario::int AS face, sum(p.quantidade_folhas) AS f, sum(p.valor_total) AS v "
+                + "FROM tb_prestacao_contas p WHERE TRUE" + filtro + " GROUP BY 1", p, rs -> {
+                    porValor.put(rs.getInt("face"), new Object[]{rs.getLong("f"), rs.getBigDecimal("v")});
+                });
+        List<VendaPorValor> vendas = new ArrayList<>();
+        for (int face : VALORES_FACE) {
+            Object[] v = porValor.get(face);
+            vendas.add(new VendaPorValor(dinheiro(face), v == null ? 0 : (Long) v[0], dinheiro(v == null ? 0 : v[1])));
+        }
+        return vendas;
     }
 
     private static String filtroPrestacao(UUID area, UUID cong) {

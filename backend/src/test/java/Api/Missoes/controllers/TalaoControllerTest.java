@@ -34,7 +34,7 @@ class TalaoControllerTest extends IntegracaoBase {
 
     @BeforeEach
     void preparar() throws Exception {
-        token = usuarios.token(mvc, usuarios.criar(PerfilUsuario.FINANCEIRO));
+        token = usuarios.token(mvc, usuarios.criar(PerfilUsuario.COORDENACAO));
         numero = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 
@@ -171,6 +171,32 @@ class TalaoControllerTest extends IntegracaoBase {
                         .content("{\"numero\":\"" + numero + "X\",\"valorFace\":10,\"observacoes\":\"capa rasgada\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.numero").value(numero + "X"))
                 .andExpect(jsonPath("$.observacoes").value("capa rasgada"));
+    }
+
+    /** Um agente com vários talões (1 → N): todos aparecem, com a data da entrega, e a contagem bate. */
+    @Test
+    void agenteComVariosTaloesMostraTodosComDataDeEntrega() throws Exception {
+        var agente = cadastros.agente("Rute");
+        for (String sufixo : new String[]{"A", "B", "C"})
+            associar(criar(numero + sufixo, 10), agente.getAgenteId()).andExpect(status().is2xxSuccessful());
+        String devolvido = criar(numero + "D", 20);
+        associar(devolvido, agente.getAgenteId());
+        postar("/taloes/" + devolvido + "/associacao/encerrar", "{\"motivo\":\"DEVOLUCAO\"}")
+                .andExpect(status().is2xxSuccessful());
+
+        mvc.perform(get("/taloes").param("agenteAtualId", agente.getAgenteId().toString())
+                        .param("situacao", "COM_AGENTE").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].entregueEm").isNotEmpty())
+                .andExpect(jsonPath("$.content[2].entregueEm").isNotEmpty());
+        mvc.perform(get("/agentes/" + agente.getAgenteId()).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.quantidadeTaloesComAgente").value(3));
+        // Devolvido: não está com ninguém, então não tem entrega em aberto; o histórico continua.
+        mvc.perform(get("/taloes/" + devolvido).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.entregueEm").doesNotExist())
+                .andExpect(jsonPath("$.agenteAtual").doesNotExist());
+        mvc.perform(get("/taloes/" + devolvido + "/associacoes").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

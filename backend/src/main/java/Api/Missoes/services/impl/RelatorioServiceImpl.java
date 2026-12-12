@@ -2,197 +2,279 @@ package Api.Missoes.services.impl;
 
 import Api.Missoes.documents.RelatorioExcelDocument;
 import Api.Missoes.documents.RelatorioPdfDocument;
-import Api.Missoes.dtos.FiltroPrestacoes;
 import Api.Missoes.dtos.RelatorioDto;
 import Api.Missoes.dtos.RelatorioDto.Coluna;
+import Api.Missoes.dtos.RelatorioDto.FiltroAplicado;
+import Api.Missoes.dtos.RelatorioDto.Historico;
+import Api.Missoes.dtos.RelatorioDto.LinhaHistorico;
+import Api.Missoes.dtos.RelatorioDto.Resumo;
 import Api.Missoes.enums.OperacaoAuditoria;
 import Api.Missoes.enums.TipoRelatorio;
+import Api.Missoes.exceptions.NotFoundException;
 import Api.Missoes.exceptions.RegraNegocioException;
-import Api.Missoes.models.PrestacaoContasModel;
+import Api.Missoes.exceptions.RelatorioLimiteException;
+import Api.Missoes.repositorys.RelatorioConsultaRepository;
+import Api.Missoes.repositorys.RelatorioConsultaRepository.Indicadores;
+import Api.Missoes.repositorys.RelatorioConsultaRepository.Recorte;
+import Api.Missoes.repositorys.RelatorioConsultaRepository.ValorMensal;
 import Api.Missoes.services.AuditoriaService;
 import Api.Missoes.services.ExtratoTalaoService;
-import Api.Missoes.services.PrestacaoService;
 import Api.Missoes.services.RelatorioService;
 import Api.Missoes.services.UsuarioService;
+import Api.Missoes.utils.FormatoBrasileiro;
 import Api.Missoes.utils.Relogio;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
+/**
+ * Monta os seis relatórios a partir das consultas de {@link RelatorioConsultaRepository} e entrega o mesmo
+ * {@link RelatorioDto} para a tela, o PDF e o Excel.
+ *
+ * <p>Regras dos totais: prestações, folhas e valor são somados linha a linha; talões, agentes e congregações vêm
+ * dos indicadores do recorte (contados sem repetição no banco), porque o mesmo talão pode aparecer em duas linhas
+ * (talão transferido, agente que mudou de área).</p>
+ */
 @Service
 public class RelatorioServiceImpl implements RelatorioService {
 
-    private static final long DIAS_MAXIMOS = 366;
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter ARQUIVO = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final String[] MESES = {"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out",
+            "nov", "dez"};
+    /** Colunas cujo total é contado sem repetição, e não somado por linha. */
+    private static final Set<String> DISTINTOS = Set.of("taloes", "agentes", "congregacoes");
 
-    private final NamedParameterJdbcTemplate jdbc;
-    private final PrestacaoService prestacoes;
+    private final RelatorioConsultaRepository consultas;
     private final AuditoriaService auditoria;
     private final UsuarioService usuarios;
     private final RelatorioPdfDocument pdf;
     private final RelatorioExcelDocument excel;
+    private final int periodoMaximoDias;
+    private final int maxLinhas;
 
-    public RelatorioServiceImpl(NamedParameterJdbcTemplate jdbc, PrestacaoService prestacoes,
-                                AuditoriaService auditoria, UsuarioService usuarios, RelatorioPdfDocument pdf,
-                                RelatorioExcelDocument excel) {
-        this.jdbc = jdbc;
-        this.prestacoes = prestacoes;
+    public RelatorioServiceImpl(RelatorioConsultaRepository consultas, AuditoriaService auditoria,
+                                UsuarioService usuarios, RelatorioPdfDocument pdf, RelatorioExcelDocument excel,
+                                @Value("${aplicacao.relatorios.periodo-maximo-dias:366}") int periodoMaximoDias,
+                                @Value("${aplicacao.relatorios.max-linhas:10000}") int maxLinhas) {
+        this.consultas = consultas;
         this.auditoria = auditoria;
         this.usuarios = usuarios;
         this.pdf = pdf;
         this.excel = excel;
+        this.periodoMaximoDias = periodoMaximoDias;
+        this.maxLinhas = maxLinhas;
+    }
+
+    /** O que cada tipo de relatório contribui: colunas, linhas e, se houver, o histórico mensal. */
+    private record Conteudo(List<Coluna> colunas, List<Map<String, Object>> linhas, Historico historico) {
+
+        Conteudo(List<Coluna> colunas, List<Map<String, Object>> linhas) {
+            this(colunas, linhas, null);
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public RelatorioDto gerar(TipoRelatorio tipo, Filtros f) {
         validar(f);
-        MapSqlParameterSource p = new MapSqlParameterSource().addValue("desde", f.desde()).addValue("ate", f.ate())
-                .addValue("area", f.areaId()).addValue("cong", f.congregacaoId()).addValue("agente", f.agenteId());
-        String filtro = " WHERE NOT p.estornada AND p.data_prestacao BETWEEN :desde AND :ate"
-                + (f.areaId() == null ? "" : " AND p.area_id = :area")
-                + (f.congregacaoId() == null ? "" : " AND p.congregacao_id = :cong")
-                + (f.agenteId() == null ? "" : " AND p.agente_id = :agente");
-        List<Coluna> colunas;
-        List<Map<String, Object>> linhas;
-        RelatorioDto.Historico historico = null;
-        switch (tipo) {
-            case ARRECADACAO_PERIODO -> {
-                colunas = List.of(RelatorioDto.data("data", "Data"), RelatorioDto.texto("talao", "Talão"),
-                        RelatorioDto.texto("agente", "Agente"), RelatorioDto.texto("congregacao", "Congregação"),
-                        RelatorioDto.texto("area", "Área"), RelatorioDto.moeda("valorFolha", "Valor da folha"),
-                        RelatorioDto.inteiro("folhas", "Folhas"), RelatorioDto.moeda("valor", "Valor"));
-                linhas = new ArrayList<>();
-                for (PrestacaoContasModel pc : prestacoes.todas(new FiltroPrestacoes(f.agenteId(), null, f.areaId(),
-                        f.congregacaoId(), f.desde(), f.ate(), false))) {
-                    Map<String, Object> l = new LinkedHashMap<>();
-                    l.put("data", pc.getDataPrestacao().toString());
-                    l.put("talao", pc.getTalao().getNumero());
-                    l.put("agente", pc.getAgente().getNome());
-                    l.put("congregacao", pc.getCongregacao().getNome());
-                    l.put("area", pc.getArea().getNome());
-                    l.put("valorFolha", pc.getValorUnitario());
-                    l.put("folhas", pc.getQuantidadeFolhas());
-                    l.put("valor", pc.getValorTotal());
-                    linhas.add(l);
-                }
-            }
-            case POR_AGENTE -> {
-                colunas = agrupadas("Agente", true);
-                historico = historico("p.agente_id", "a.nome", "JOIN tb_agente a ON a.agente_id = p.agente_id",
-                        filtro, p, f);
-                linhas = consultar("SELECT a.nome, c.nome AS extra, count(*) AS prestacoes, "
-                        + "count(DISTINCT p.talao_id) AS taloes, sum(p.quantidade_folhas) AS folhas, "
-                        + "sum(p.valor_total) AS valor FROM tb_prestacao_contas p JOIN tb_agente a "
-                        + "ON a.agente_id = p.agente_id JOIN tb_congregacao c ON c.congregacao_id = a.congregacao_id"
-                        + filtro + " GROUP BY a.agente_id, a.nome, c.nome ORDER BY valor DESC, a.nome", p, true);
-            }
-            case POR_AREA -> {
-                colunas = agrupadas("Área", false);
-                linhas = consultar("SELECT r.nome, count(*) AS prestacoes, count(DISTINCT p.talao_id) AS taloes, "
-                        + "sum(p.quantidade_folhas) AS folhas, sum(p.valor_total) AS valor FROM tb_prestacao_contas p "
-                        + "JOIN tb_area r ON r.area_id = p.area_id" + filtro
-                        + " GROUP BY r.area_id, r.nome ORDER BY valor DESC, r.nome", p, false);
-            }
-            case POR_CONGREGACAO -> {
-                // Congregação não pertence a área (decisão de 09/12/2026): uma linha por congregação.
-                colunas = agrupadas("Congregação", false);
-                linhas = consultar("SELECT c.nome, count(*) AS prestacoes, "
-                        + "count(DISTINCT p.talao_id) AS taloes, sum(p.quantidade_folhas) AS folhas, "
-                        + "sum(p.valor_total) AS valor FROM tb_prestacao_contas p JOIN tb_congregacao c "
-                        + "ON c.congregacao_id = p.congregacao_id" + filtro
-                        + " GROUP BY c.congregacao_id, c.nome ORDER BY valor DESC, c.nome", p, false);
-                historico = historico("p.congregacao_id", "c.nome",
-                        "JOIN tb_congregacao c ON c.congregacao_id = p.congregacao_id", filtro, p, f);
-            }
-            case GERAL -> {
-                colunas = List.of(RelatorioDto.texto("nome", "Valor da folha"),
-                        RelatorioDto.inteiro("prestacoes", "Prestações"), RelatorioDto.inteiro("taloes", "Talões"),
-                        RelatorioDto.inteiro("folhas", "Folhas"), RelatorioDto.moeda("valor", "Valor"));
-                linhas = new ArrayList<>();
-                for (Map<String, Object> l : consultar("SELECT p.valor_unitario AS face, count(*) AS prestacoes, "
-                        + "count(DISTINCT p.talao_id) AS taloes, sum(p.quantidade_folhas) AS folhas, "
-                        + "sum(p.valor_total) AS valor FROM tb_prestacao_contas p" + filtro
-                        + " GROUP BY p.valor_unitario ORDER BY p.valor_unitario", p, false)) {
-                    l.put("nome", "Talões de " + Api.Missoes.documents.ExtratoTalaoDocument.moeda(
-                            (BigDecimal) l.remove("face")));
-                    linhas.add(l);
-                }
-            }
-            default -> throw new IllegalStateException();
-        }
-        Map<String, Object> totais = new LinkedHashMap<>();
-        for (Coluna c : colunas) {
-            if (("moeda".equals(c.tipo()) || "inteiro".equals(c.tipo())) && !"valorFolha".equals(c.chave())) {
-                totais.put(c.chave(), somar(linhas, c));
-            }
-        }
-        if (totais.containsKey("taloes")) {
-            // Somar por linha contaria duas vezes o talão transferido (ou de agente que mudou de área).
-            Long distintos = jdbc.queryForObject("SELECT count(DISTINCT p.talao_id) FROM tb_prestacao_contas p"
-                    + filtro, p, Long.class);
-            totais.put("taloes", distintos == null ? 0L : distintos);
-        }
-        return new RelatorioDto(tipo.identificador(), tipo.titulo(), descreverFiltros(f), colunas, linhas, totais,
-                Relogio.agora(), historico);
+        Recorte r = new Recorte(f.desde(), f.ate(), f.areaId(), f.congregacaoId(), f.agenteId(), f.talao());
+        List<FiltroAplicado> aplicados = filtrosAplicados(f);
+        Indicadores ind = consultas.indicadores(r);
+        Conteudo c = switch (tipo) {
+            case ARRECADACAO_PERIODO -> arrecadacaoNoPeriodo(r, ind);
+            case POR_AGENTE -> porAgente(r);
+            case POR_AREA -> porArea(r);
+            case POR_CONGREGACAO -> porCongregacao(r);
+            case POR_TALAO -> porTalao(r);
+            case GERAL -> geral(r);
+        };
+        String periodo = FormatoBrasileiro.data(f.desde()) + " a " + FormatoBrasileiro.data(f.ate());
+        return new RelatorioDto(tipo.identificador(), tipo.titulo(), resumoDosFiltros(periodo, aplicados), periodo,
+                aplicados, new Resumo(ind.valor(), ind.prestacoes(), ind.taloes(), ind.folhas(), ind.agentes(),
+                ind.congregacoes(), ind.areas()), c.colunas(), c.linhas(), totais(c.colunas(), c.linhas(), ind),
+                Relogio.agora(), c.historico());
     }
 
-    private static final String[] MESES = {"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov",
-            "dez"};
+    // ----- Os seis relatórios -----
 
-    /** Valor por mês do período para cada grupo; linhas na ordem do maior total. */
-    private RelatorioDto.Historico historico(String chave, String nome, String junta, String filtro,
-                                             MapSqlParameterSource p, Filtros f) {
-        List<java.time.YearMonth> meses = new ArrayList<>();
-        for (var m = java.time.YearMonth.from(f.desde()); !m.isAfter(java.time.YearMonth.from(f.ate()));
-             m = m.plusMonths(1)) {
+    private Conteudo arrecadacaoNoPeriodo(Recorte r, Indicadores ind) {
+        if (ind.prestacoes() > maxLinhas) {
+            throw new RelatorioLimiteException("O relatório teria " + FormatoBrasileiro.inteiro(ind.prestacoes())
+                    + " prestações; o limite é " + FormatoBrasileiro.inteiro(maxLinhas)
+                    + ". Escolha um período menor ou filtre por área, congregação ou agente.",
+                    Map.of("periodo", "Linhas demais para um relatório."));
+        }
+        return new Conteudo(List.of(RelatorioDto.data("data", "Data"), RelatorioDto.texto("talao", "Talão"),
+                RelatorioDto.texto("agente", "Agente"), RelatorioDto.texto("congregacao", "Congregação"),
+                RelatorioDto.texto("area", "Área"), RelatorioDto.moeda("valorFolha", "Valor da folha"),
+                RelatorioDto.inteiro("folhas", "Folhas"), RelatorioDto.moeda("valor", "Valor")),
+                consultas.prestacoes(r));
+    }
+
+    private Conteudo porAgente(Recorte r) {
+        List<Coluna> colunas = List.of(RelatorioDto.texto("nome", "Agente"),
+                RelatorioDto.texto("extra", "Congregação atual"), RelatorioDto.inteiro("prestacoes", "Prestações"),
+                RelatorioDto.inteiro("taloes", "Talões"), RelatorioDto.inteiro("folhas", "Folhas"),
+                RelatorioDto.moeda("valor", "Valor"));
+        return new Conteudo(colunas, consultas.porAgente(r), historico(consultas.mensalPorAgente(r), r));
+    }
+
+    private Conteudo porArea(Recorte r) {
+        List<Coluna> colunas = List.of(RelatorioDto.texto("nome", "Área"),
+                RelatorioDto.inteiro("congregacoes", "Congregações"), RelatorioDto.inteiro("agentes", "Agentes"),
+                RelatorioDto.inteiro("prestacoes", "Prestações"), RelatorioDto.inteiro("taloes", "Talões"),
+                RelatorioDto.inteiro("folhas", "Folhas"), RelatorioDto.moeda("valor", "Valor"));
+        return new Conteudo(colunas, consultas.porArea(r));
+    }
+
+    /** Uma linha por congregação, com a área ao lado (sem subtotais: o total por área é o relatório por área). */
+    private Conteudo porCongregacao(Recorte r) {
+        List<Coluna> colunas = List.of(RelatorioDto.texto("nome", "Congregação"), RelatorioDto.texto("area", "Área"),
+                RelatorioDto.inteiro("agentes", "Agentes"), RelatorioDto.inteiro("prestacoes", "Prestações"),
+                RelatorioDto.inteiro("taloes", "Talões"), RelatorioDto.inteiro("folhas", "Folhas"),
+                RelatorioDto.moeda("valor", "Valor"));
+        return new Conteudo(colunas, consultas.porCongregacao(r), historico(consultas.mensalPorCongregacao(r), r));
+    }
+
+    /** Uma linha por talão: quem prestou contas dele, quantas folhas e quanto, e a última prestação. */
+    private Conteudo porTalao(Recorte r) {
+        List<Coluna> colunas = List.of(RelatorioDto.texto("talao", "Talão"), RelatorioDto.texto("agente", "Agente"),
+                RelatorioDto.texto("congregacao", "Congregação"), RelatorioDto.moeda("valorFolha", "Valor da folha"),
+                RelatorioDto.data("ultima", "Última prestação"), RelatorioDto.inteiro("prestacoes", "Prestações"),
+                RelatorioDto.inteiro("folhas", "Folhas"), RelatorioDto.moeda("valor", "Valor"));
+        return new Conteudo(colunas, consultas.porTalao(r));
+    }
+
+    /** Visão geral do campo: o que entrou em cada valor de folha. */
+    private Conteudo geral(Recorte r) {
+        List<Coluna> colunas = List.of(RelatorioDto.texto("nome", "Valor da folha"),
+                RelatorioDto.inteiro("agentes", "Agentes"), RelatorioDto.inteiro("prestacoes", "Prestações"),
+                RelatorioDto.inteiro("taloes", "Talões"), RelatorioDto.inteiro("folhas", "Folhas"),
+                RelatorioDto.moeda("valor", "Valor"));
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> l : consultas.porValorFolha(r)) {
+            Map<String, Object> linha = new LinkedHashMap<>();
+            linha.put("nome", "Talões de " + FormatoBrasileiro.moeda((BigDecimal) l.remove("face")));
+            linha.putAll(l);
+            linhas.add(linha);
+        }
+        return new Conteudo(colunas, linhas);
+    }
+
+    // ----- Totais, filtros e histórico -----
+
+    private static Map<String, Object> totais(List<Coluna> colunas, List<Map<String, Object>> linhas,
+                                              Indicadores ind) {
+        Map<String, Function<Indicadores, Long>> distintos = Map.of("taloes", Indicadores::taloes,
+                "agentes", Indicadores::agentes, "congregacoes", Indicadores::congregacoes);
+        Map<String, Object> totais = new LinkedHashMap<>();
+        for (Coluna c : colunas) {
+            if (!c.numerica() || "valorFolha".equals(c.chave())) continue;
+            if (DISTINTOS.contains(c.chave())) {
+                totais.put(c.chave(), distintos.get(c.chave()).apply(ind));
+            } else if ("moeda".equals(c.tipo())) {
+                BigDecimal s = BigDecimal.ZERO.setScale(2);
+                for (Map<String, Object> l : linhas) s = s.add((BigDecimal) l.get(c.chave()));
+                totais.put(c.chave(), s);
+            } else {
+                long s = 0;
+                for (Map<String, Object> l : linhas) s += ((Number) l.get(c.chave())).longValue();
+                totais.put(c.chave(), s);
+            }
+        }
+        return totais;
+    }
+
+    /** Valor por mês de cada grupo; linhas na ordem do maior total. */
+    private static Historico historico(List<ValorMensal> valores, Recorte r) {
+        List<YearMonth> meses = new ArrayList<>();
+        for (YearMonth m = YearMonth.from(r.desde()); !m.isAfter(YearMonth.from(r.ate())); m = m.plusMonths(1)) {
             meses.add(m);
         }
         Map<String, BigDecimal[]> porGrupo = new LinkedHashMap<>();
         Map<String, String> nomes = new LinkedHashMap<>();
-        jdbc.query("SELECT " + chave + "::text AS chave, " + nome + " AS nome, "
-                + "to_char(p.data_prestacao, 'YYYY-MM') AS mes, sum(p.valor_total) AS valor "
-                + "FROM tb_prestacao_contas p " + junta + filtro + " GROUP BY 1, 2, 3", p, rs -> {
-            String k = rs.getString("chave");
-            nomes.put(k, rs.getString("nome"));
-            BigDecimal[] v = porGrupo.computeIfAbsent(k, x -> zeros(meses.size()));
-            int i = meses.indexOf(java.time.YearMonth.parse(rs.getString("mes")));
-            v[i] = v[i].add(rs.getBigDecimal("valor"));
-        });
-        List<RelatorioDto.LinhaHistorico> linhas = new ArrayList<>();
+        for (ValorMensal v : valores) {
+            nomes.put(v.chave(), v.nome());
+            BigDecimal[] linha = porGrupo.computeIfAbsent(v.chave(), x -> zeros(meses.size()));
+            int i = meses.indexOf(v.mes());
+            linha[i] = linha[i].add(v.valor());
+        }
         BigDecimal[] totais = zeros(meses.size());
+        List<LinhaHistorico> linhas = new ArrayList<>();
         for (var e : porGrupo.entrySet()) {
-            BigDecimal total = BigDecimal.ZERO;
+            BigDecimal total = BigDecimal.ZERO.setScale(2);
             for (int i = 0; i < meses.size(); i++) {
                 total = total.add(e.getValue()[i]);
                 totais[i] = totais[i].add(e.getValue()[i]);
             }
-            linhas.add(new RelatorioDto.LinhaHistorico(nomes.get(e.getKey()), List.of(e.getValue()), total));
+            linhas.add(new LinhaHistorico(nomes.get(e.getKey()), List.of(e.getValue()), total));
         }
-        linhas.sort(java.util.Comparator.comparing(RelatorioDto.LinhaHistorico::total).reversed()
-                .thenComparing(RelatorioDto.LinhaHistorico::rotulo));
+        linhas.sort(Comparator.comparing(LinhaHistorico::total).reversed().thenComparing(LinhaHistorico::rotulo));
         List<String> rotulos = meses.stream().map(m -> MESES[m.getMonthValue() - 1] + "/" + m.getYear()).toList();
-        return new RelatorioDto.Historico(rotulos, linhas, List.of(totais));
+        return new Historico(rotulos, linhas, List.of(totais));
     }
 
     private static BigDecimal[] zeros(int n) {
         BigDecimal[] v = new BigDecimal[n];
-        java.util.Arrays.fill(v, BigDecimal.ZERO.setScale(2));
+        Arrays.fill(v, BigDecimal.ZERO.setScale(2));
         return v;
     }
+
+    /** Nome de cada recorte escolhido; um id que não existe é 404 (e não um relatório vazio enganoso). */
+    private List<FiltroAplicado> filtrosAplicados(Filtros f) {
+        List<FiltroAplicado> lista = new ArrayList<>();
+        anexar(lista, "Área", f.areaId(), consultas::nomeDaArea, "Área não encontrada.");
+        anexar(lista, "Congregação", f.congregacaoId(), consultas::nomeDaCongregacao, "Congregação não encontrada.");
+        anexar(lista, "Agente", f.agenteId(), consultas::nomeDoAgente, "Agente não encontrado.");
+        if (f.talao() != null) {
+            if (!consultas.talaoExiste(f.talao())) throw new NotFoundException("Talão nº " + f.talao()
+                    + " não encontrado.");
+            lista.add(new FiltroAplicado("Talão", "nº " + f.talao()));
+        }
+        return List.copyOf(lista);
+    }
+
+    private static void anexar(List<FiltroAplicado> lista, String rotulo, UUID id,
+                               Function<UUID, Optional<String>> nome, String naoEncontrado) {
+        if (id == null) return;
+        lista.add(new FiltroAplicado(rotulo, nome.apply(id).orElseThrow(() -> new NotFoundException(naoEncontrado))));
+    }
+
+    private static String resumoDosFiltros(String periodo, List<FiltroAplicado> aplicados) {
+        StringBuilder s = new StringBuilder("Período: ").append(periodo);
+        for (FiltroAplicado a : aplicados) s.append(" · ").append(a.rotulo()).append(": ").append(a.valor());
+        return s.toString();
+    }
+
+    private void validar(Filtros f) {
+        if (f.desde() == null || f.ate() == null) {
+            throw new RegraNegocioException("Informe o período do relatório.");
+        }
+        if (f.ate().isBefore(f.desde())) {
+            throw new RegraNegocioException("A data final do período é anterior à inicial.");
+        }
+        if (ChronoUnit.DAYS.between(f.desde(), f.ate()) + 1 > periodoMaximoDias) {
+            throw new RegraNegocioException("O período do relatório pode ter no máximo " + periodoMaximoDias
+                    + " dias.");
+        }
+    }
+
+    // ----- Arquivos -----
 
     @Override
     @Transactional
@@ -201,14 +283,12 @@ public class RelatorioServiceImpl implements RelatorioService {
             throw new RegraNegocioException("Formato inválido. Use pdf ou xlsx.");
         }
         RelatorioDto r = gerar(tipo, f);
-        String emitidoPor = usuarios.buscarAutenticado().getLogin();
+        String emitidoPor = usuarios.buscarAutenticado().getNome();
         String base = "relatorio-" + tipo.identificador() + "-" + ARQUIVO.format(f.desde()) + "-"
                 + ARQUIVO.format(f.ate());
-        ExtratoTalaoService.Arquivo arquivo = switch (formato) {
-            case "pdf" -> new ExtratoTalaoService.Arquivo(base + ".pdf", pdf.gerar(r, emitidoPor));
-            case "xlsx" -> new ExtratoTalaoService.Arquivo(base + ".xlsx", excel.gerar(r, emitidoPor));
-            default -> throw new RegraNegocioException("Formato inválido. Use pdf ou xlsx.");
-        };
+        ExtratoTalaoService.Arquivo arquivo = "pdf".equals(formato)
+                ? new ExtratoTalaoService.Arquivo(base + ".pdf", pdf.gerar(r, emitidoPor))
+                : new ExtratoTalaoService.Arquivo(base + ".xlsx", excel.gerar(r, emitidoPor));
         Map<String, Object> detalhe = new LinkedHashMap<>();
         detalhe.put("tipo", tipo.identificador());
         detalhe.put("formato", formato);
@@ -217,76 +297,5 @@ public class RelatorioServiceImpl implements RelatorioService {
         detalhe.put("valor", r.totais().get("valor"));
         auditoria.registrar(OperacaoAuditoria.RELATORIO_GERADO, "RELATORIO", null, null, detalhe);
         return arquivo;
-    }
-
-    private static void validar(Filtros f) {
-        if (f.desde() == null || f.ate() == null) {
-            throw new RegraNegocioException("Informe o período do relatório.");
-        }
-        if (f.ate().isBefore(f.desde())) {
-            throw new RegraNegocioException("A data final do período é anterior à inicial.");
-        }
-        if (ChronoUnit.DAYS.between(f.desde(), f.ate()) + 1 > DIAS_MAXIMOS) {
-            throw new RegraNegocioException("O período do relatório pode ter no máximo 366 dias.");
-        }
-    }
-
-    private static List<Coluna> agrupadas(String nome, boolean extra) {
-        List<Coluna> c = new ArrayList<>();
-        c.add(RelatorioDto.texto("nome", nome));
-        if (extra) c.add(RelatorioDto.texto("extra", "Congregação atual"));
-        c.add(RelatorioDto.inteiro("prestacoes", "Prestações"));
-        c.add(RelatorioDto.inteiro("taloes", "Talões"));
-        c.add(RelatorioDto.inteiro("folhas", "Folhas"));
-        c.add(RelatorioDto.moeda("valor", "Valor"));
-        return c;
-    }
-
-    private List<Map<String, Object>> consultar(String sql, MapSqlParameterSource p, boolean extra) {
-        return jdbc.query(sql, p, (rs, i) -> {
-            Map<String, Object> l = new LinkedHashMap<>();
-            if (hasColumn(rs, "face")) l.put("face", rs.getBigDecimal("face").setScale(2, RoundingMode.HALF_UP));
-            if (hasColumn(rs, "nome")) l.put("nome", rs.getString("nome"));
-            if (extra) l.put("extra", rs.getString("extra"));
-            l.put("prestacoes", rs.getLong("prestacoes"));
-            l.put("taloes", rs.getLong("taloes"));
-            l.put("folhas", rs.getLong("folhas"));
-            l.put("valor", rs.getBigDecimal("valor").setScale(2, RoundingMode.HALF_UP));
-            return l;
-        });
-    }
-
-    private static boolean hasColumn(java.sql.ResultSet rs, String nome) throws java.sql.SQLException {
-        var meta = rs.getMetaData();
-        for (int i = 1; i <= meta.getColumnCount(); i++) {
-            if (meta.getColumnLabel(i).equalsIgnoreCase(nome)) return true;
-        }
-        return false;
-    }
-
-    private static Object somar(List<Map<String, Object>> linhas, Coluna c) {
-        if ("moeda".equals(c.tipo())) {
-            BigDecimal s = BigDecimal.ZERO.setScale(2);
-            for (Map<String, Object> l : linhas) s = s.add((BigDecimal) l.get(c.chave()));
-            return s;
-        }
-        long s = 0;
-        for (Map<String, Object> l : linhas) s += ((Number) l.get(c.chave())).longValue();
-        return s;
-    }
-
-    private String descreverFiltros(Filtros f) {
-        StringBuilder s = new StringBuilder("Período: ").append(DATA.format(f.desde())).append(" a ")
-                .append(DATA.format(f.ate()));
-        anexar(s, "Área", "SELECT nome FROM tb_area WHERE area_id = :id", f.areaId());
-        anexar(s, "Congregação", "SELECT nome FROM tb_congregacao WHERE congregacao_id = :id", f.congregacaoId());
-        anexar(s, "Agente", "SELECT nome FROM tb_agente WHERE agente_id = :id", f.agenteId());
-        return s.toString();
-    }
-
-    private void anexar(StringBuilder s, String rotulo, String sql, UUID id) {
-        if (id == null) return;
-        List<String> nome = jdbc.queryForList(sql, new MapSqlParameterSource("id", id), String.class);
-        s.append(" · ").append(rotulo).append(": ").append(nome.isEmpty() ? "—" : nome.getFirst());
     }
 }

@@ -40,6 +40,10 @@ public class TalaoModel implements Serializable {
     @Column(length = 500)
     private String observacoes;
 
+    /** Quando foi entregue ao agente atual (a associação aberta; o índice uk_associacao_aberta garante uma só). */
+    @org.hibernate.annotations.Formula("(SELECT a.inicio FROM tb_associacao_talao a WHERE a.talao_id = talao_id AND a.fim IS NULL)")
+    private LocalDateTime entregueEm;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm;
 
@@ -70,6 +74,7 @@ public class TalaoModel implements Serializable {
     public void setSituacao(SituacaoTalao situacao) { this.situacao = situacao; }
     public AgenteModel getAgenteAtual() { return agenteAtual; }
     public void setAgenteAtual(AgenteModel agenteAtual) { this.agenteAtual = agenteAtual; }
+    public LocalDateTime getEntregueEm() { return entregueEm; }
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
     public LocalDateTime getCriadoEm() { return criadoEm; }

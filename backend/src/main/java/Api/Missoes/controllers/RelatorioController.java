@@ -37,8 +37,9 @@ public class RelatorioController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @RequestParam(required = false) UUID areaId, @RequestParam(required = false) UUID congregacaoId,
-            @RequestParam(required = false) UUID agenteId) {
-        return ResponseEntity.ok(servico.gerar(tipo(tipo), new Filtros(desde, ate, areaId, congregacaoId, agenteId)));
+            @RequestParam(required = false) UUID agenteId, @RequestParam(required = false) String talao) {
+        return ResponseEntity.ok(servico.gerar(tipo(tipo),
+                new Filtros(desde, ate, areaId, congregacaoId, agenteId, talao)));
     }
 
     @GetMapping("/{tipo}/arquivo")
@@ -47,8 +48,9 @@ public class RelatorioController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @RequestParam(required = false) UUID areaId, @RequestParam(required = false) UUID congregacaoId,
-            @RequestParam(required = false) UUID agenteId) {
-        var arquivo = servico.arquivo(tipo(tipo), new Filtros(desde, ate, areaId, congregacaoId, agenteId), formato);
+            @RequestParam(required = false) UUID agenteId, @RequestParam(required = false) String talao) {
+        var arquivo = servico.arquivo(tipo(tipo), new Filtros(desde, ate, areaId, congregacaoId, agenteId, talao),
+                formato);
         return ArquivoHttp.anexo(arquivo, "xlsx".equals(formato) ? XLSX : MediaType.APPLICATION_PDF);
     }
 }
